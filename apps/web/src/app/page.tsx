@@ -39,16 +39,16 @@ export default function OverviewPage({ searchParams }: { searchParams: Search })
             <Link href="/indicators/cpi" className="text-accent underline">Explore the indicators</Link>
           </div>
         </div>
-        {/* Square logo, shown at its own aspect ratio. Mobile: small, above the text; wider screens: beside it. */}
+        {/* Landscape logo, shown at its own aspect ratio. Mobile: small, above the text; wider screens: beside it. */}
         <Image
           src="/logo.png"
           alt="ArthaSense AI logo"
-          width={1254}
-          height={1254}
+          width={1629}
+          height={965}
           preload
-          sizes="(min-width: 1024px) 176px, (min-width: 640px) 136px, 96px"
+          sizes="(min-width: 1024px) 288px, (min-width: 640px) 208px, 160px"
           data-testid="hero-logo"
-          className="order-first h-24 w-24 shrink-0 object-contain sm:order-none sm:h-34 sm:w-34 lg:h-44 lg:w-44"
+          className="order-first h-auto w-40 shrink-0 object-contain sm:order-none sm:w-52 lg:w-72"
         />
       </header>
       <Suspense fallback={<div aria-hidden className="mt-8 h-96 animate-pulse rounded-md border border-rule bg-surface" />}>

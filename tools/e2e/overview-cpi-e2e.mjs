@@ -53,10 +53,10 @@ for (const w of WIDTHS) {
     const img = p.getByTestId("hero-logo");
     const info = await img.evaluate((el) => ({ complete: el.complete, nw: el.naturalWidth, nh: el.naturalHeight, w: el.getBoundingClientRect().width, h: el.getBoundingClientRect().height, alt: el.alt, src: el.currentSrc }));
     ok(`overview ${tag}: logo loaded`, info.complete && info.nw > 0, `${info.nw}x${info.nh} ${info.src.slice(-60)}`);
-    ok(`overview ${tag}: logo keeps 1:1 aspect ratio`, Math.abs(info.w - info.h) < 1 && info.nw === info.nh, `${info.w}x${info.h}`);
+    ok(`overview ${tag}: logo keeps aspect ratio`, Math.abs(info.w / info.h - info.nw / info.nh) < 0.02 && info.nw === 1629 && info.nh === 965, `${info.w}x${info.h} (nat ${info.nw}x${info.nh})`);
     ok(`overview ${tag}: logo alt text`, info.alt === "ArthaSense AI logo");
-    const expected = w >= 1024 ? 176 : w >= 640 ? 136 : 96;
-    ok(`overview ${tag}: logo size ${expected}px`, Math.abs(info.w - expected) < 1, info.w);
+    const expected = w >= 1024 ? 288 : w >= 640 ? 208 : 160;
+    ok(`overview ${tag}: logo width ${expected}px`, Math.abs(info.w - expected) < 1, info.w);
     const lb = await box(p, '[data-testid="hero-logo"]');
     const h1 = await box(p, "h1");
     const tourBtn = await box(p, 'header[data-tour="hero"] button');

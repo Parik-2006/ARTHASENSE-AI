@@ -1,235 +1,149 @@
-# ArthaSense AI
+# 📈 ArthaSense AI
 
-Indian economic intelligence: official statistics with their sources, forecasts from evaluated
-models, and a public record of how accurate those forecasts were.
-
-> **Status:** CPI, WPI, IIP and quarterly GDP/GVA are ingested from official MoSPI/OEA sources. Index-level forecasts
-> (naive, seasonal naive, drift, ETS, ARIMA, SARIMA, XGBoost) are backtested on identical origins and stored. CPI is
-> forecast on MoSPI's official 2024-base linked history (Back series 2013–2024 + Current series). See
-> [`docs/FINAL-PROJECT-STATUS.md`](docs/FINAL-PROJECT-STATUS.md) and
-> [`docs/OVERVIEW-CPI-IMPROVEMENTS-REPORT.md`](docs/OVERVIEW-CPI-IMPROVEMENTS-REPORT.md) for what is done and what is not.
+> **Indian Economic Intelligence & Evaluated Macroeconomic Forecasting.**
+> *Official MoSPI statistics with full provenance, rolling-origin ML backtests, and a public record of forecast accuracy.*
 
 | | URL |
-|---|---|
-| Live website (Vercel) | <https://arthasense-ai.vercel.app> |
-| Live API (Render) | <https://arthasense-ai.onrender.com> (`/healthz`, `/docs`, `/api/v1/...`) |
-| Database | Supabase PostgreSQL (private connection string, never in this repository) |
+| :--- | :--- |
+| **Live Website (Vercel)** | <https://arthasense-ai.vercel.app> |
+| **Live API (Render)** | <https://arthasense-ai.onrender.com> (`/healthz`, `/docs`, `/api/v1/...`) |
+| **Database (Supabase)** | PostgreSQL 16 (Session pooler, TLS — private URL, never in Git) |
 
-Deployment, environment variables and the first-time database setup: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
-Safe Git routine: [`docs/GIT-WORKFLOW.md`](docs/GIT-WORKFLOW.md).
+---
 
-Everything here runs for **zero cost**. No paid APIs, databases, hosting or GPUs are required.
+## 📖 Project Objective
 
-## Repository layout
+Macroeconomic dashboards often suffer from poor transparency and unreliable forecasts:
+* **Unverified Numbers:** Data is blended across old and new base years without documenting linking factors or revisions.
+* **Black-Box Forecasts:** Predictions are shown without backtesting, baselines, uncertainty intervals, or past accuracy records.
+* **Live Compute Risk:** Running heavy ML models on page load slows down apps and drives up hosting costs.
 
-```
-apps/web/              Next.js 16 + TypeScript + Tailwind 4: Overview, Indicators, Forecasts, Intelligence
-  public/logo.png      Overview hero logo
-services/api/          FastAPI, read-only: health, indicators (CPI/WPI/IIP/GDP), forecasting results
-pipeline/
-  ingest/              MoSPI/OEA ingestion (CPI 2024 Current + Back, CPI 2012, WPI, IIP, NAS GDP/GVA), linking factors
-  forecasting/         models, rolling-origin backtests, suites, persistence, CLI (offline only)
-  research/            gap-checked series loader (incl. the CPI official linked history), exports, quality
-  verify/ sourceaudit/ discovery/ audit/   read-only source probes and audits
-db/                    SQL migrations, migration runner, guarded transfer/verify tools
-tools/                 reproduction, evidence, import and verification scripts; tools/e2e = browser suites
-docs/                  methodology, verification and release reports
-reports/               curated evidence (screenshots, JSON); bulky probe output stays git-ignored
-.github/workflows/     CI (ruff, pytest, ESLint, typecheck, vitest, build) and source verification
-```
+**The Solution:**
+**ArthaSense AI** separates **offline ingestion & evaluation** from **read-only serving**. Official government series are fetched, validated, SHA-256 snapshotted, and backtested across 8 core models on identical rolling origins — then served at **zero cost** through a lightweight FastAPI backend and Next.js 16 frontend.
 
-Production: web on Vercel (`apps/web`), API on Render (`services/api`), PostgreSQL on Supabase. Their settings live in
-those dashboards and in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md); there are no secrets in this repository.
+---
 
-## Prerequisites (all free)
+## ⚙️ Forecasting & Evaluation Methodology
 
-- Git, Node.js 22 LTS, Python 3.11+ (3.12 recommended)
-- PostgreSQL 16, either through Docker Desktop / Docker Engine (`docker compose`) or a native install
+Every indicator index level ($y_t$) is evaluated using **rolling-origin backtesting** across identical origins ($o$) and horizons ($h$):
 
-## First-time setup
+$$\hat{y}_{o+h \mid o} = f_{\text{model}}\!\left(y_{1:o}\right), \qquad \text{PI}_{1-\alpha} = \left[\hat{y}_{o+h \mid o}^{\text{low}},\; \hat{y}_{o+h \mid o}^{\text{high}}\right]$$
 
-```bash
-git clone https://github.com/<owner>/ArthaSense-AI.git
-cd ArthaSense-AI
-cp .env.example .env              # edit POSTGRES_PASSWORD and the two URLs to match
+* **Zero Data Leakage:** Future observations never enter training windows; AICc orders and ML features fit strictly on $y_{1:o}$.
+* **Strict Eligibility Rules:** Minimum **12 months** of training data and **5 usable origins** to report any metric (fewer than 12 origins is labeled *"indicative, not rankable"*).
+* **Index Levels Only:** Official inflation/growth rates are never mixed with or replaced by forecast index levels.
+* **Honest Model Set (8 Core Algorithms):**
+  * **Baselines:** Naive · Seasonal Naive · Drift
+  * **Statistical (AICc):** ETS · ARIMA · SARIMA
+  * **ML Direct (v4):** Random Forest · XGBoost
+  * **Optional Stubs (Disabled):** Chronos-2 · TimesFM 2.5 *(not installed; zero fabricated outputs)*
 
-# 1. Database
-docker compose up -d db           # or start your native PostgreSQL 16
-#    Native install only: create the databases yourself, for example:
-#    createdb arthasense && createdb arthasense_test
+---
 
-# 2. Python (API + pipeline)
-python -m venv .venv
-source .venv/bin/activate         # Windows: .venv\Scripts\activate
-pip install -r requirements-dev.txt
-python -m db.migrate              # reads ARTHASENSE_DATABASE_URL from your shell
+## 🌍 Official Economic Coverage
 
-# 3. Web
-cd apps/web && npm ci && cd ../..
-```
+ArthaSense AI tracks four official All-India macroeconomic indicators directly from **MoSPI eSankhyiki** (`https://api.mospi.gov.in`):
 
-`db.migrate` and the tests read environment variables, not `.env`. Load them first:
-`set -a; source .env; set +a` on macOS/Linux. On Windows PowerShell, set them with `$env:NAME="..."`.
+| Indicator | Base Year & Frequency | Scope & Key Challenge | ArthaSense Solution |
+| :--- | :--- | :--- | :--- |
+| **📊 CPI** | Base 2024 · Monthly | Current series alone is too short for backtesting. | **Linked History:** Combines official Back series (2013–2024) + Current series with documented linking factors. |
+| **🏭 WPI** | Base 2022–23 · Monthly | Headline wholesale price index with regime shifts. | **Revision-Safe:** Immutable SHA-256 snapshots track every update without overwriting history. |
+| **⚙️ IIP** | Base 2022–23 · Monthly | Industrial production spans multiple sub-sectors. | **Sector Breakdown:** Stores General + 4 economic sectors separately with index and growth views. |
+| **💹 GDP & GVA** | Base 2022–23 · Quarterly | Quarterly seasonality requires distinct lag sets. | **Frequency-Aware:** Automatically applies quarterly seasonality (`m = 4`) and lag features in ML models. |
 
-## Run locally
+---
 
-```bash
-# terminal 1: API on http://127.0.0.1:8000  (docs at /docs)
-cd services/api && uvicorn app.main:app --reload
+## 📊 Complete Workflow Architecture
 
-# terminal 2: web on http://localhost:3000
-cd apps/web && npm run dev
-```
+![ArthaSense AI - Complete System & Forecasting Workflow Architecture](docs/images/arthasense-architecture.png)
 
-Open <http://localhost:3000/status>. It should show Web, API and Database all green.
+The diagram illustrates the complete end-to-end architecture — from official **MoSPI eSankhyiki** ingestion and **offline rolling-origin ML backtesting** into versioned **PostgreSQL 16 (Supabase)** storage, through the read-only **FastAPI (Render)** service and **Next.js 16 SSR/BFF (Vercel)** dashboard, guarded by GitHub Actions CI and Playwright/reproducibility audits.
 
-Health endpoints:
+---
 
-| URL | Meaning |
-|---|---|
-| `GET :8000/health` | Always 200 while the API runs. `database.status` is `ok`, `unavailable` or `not_configured` |
-| `GET :8000/health/ready` | 200 only when the database is reachable, otherwise 503 |
-| `GET :3000/api/health` | Web app liveness |
+## 🛠️ Tech Stack
 
-## Tests
+* **Frontend:** Next.js 16, React 19, TypeScript 5, Tailwind CSS 4 *(hosted on Vercel)*
+* **Backend API:** Python 3.12, FastAPI, Pydantic v2, psycopg 3 *(read-only, hosted on Render)*
+* **Database:** PostgreSQL 16 *(Supabase Session Pooler + TLS in prod, Docker locally)*
+* **Forecasting & ML:** NumPy, pandas, SciPy, statsmodels, scikit-learn, XGBoost *(offline CPU-only)*
+* **Data Source:** MoSPI eSankhyiki Public REST API (`api.mospi.gov.in`)
+* **CI/CD & QA:** GitHub Actions (`ruff`, `pytest`, `ESLint`, `typecheck`, `vitest`, `next build`), Playwright E2E, axe WCAG 2.1 AA
 
-```bash
-pytest -q                          # integration tests need ARTHASENSE_TEST_DATABASE_URL
-ruff check . && ruff format --check .
-cd apps/web && npm run lint && npm run typecheck && npm test && npm run build
-```
+---
 
-CI runs the same steps on every push and pull request (`.github/workflows/ci.yml`).
+## 🚀 How to Run Locally
 
-Browser suites (real Chrome via `playwright-core`, installed in a scratch folder; see `tools/e2e/README.md`), against a
-production build and a local API:
+1. **Clone the Repository**
+   ```bash
+   git clone https://github.com/Parik-2006/ARTHASENSE-AI.git
+   cd ARTHASENSE-AI
+   cp .env.example .env   # edit POSTGRES_PASSWORD and database URLs
+   ```
 
-```bash
-WEB=http://127.0.0.1:3124 API=http://127.0.0.1:8775 node tools/e2e/overview-cpi-e2e.mjs   # logo, 2026 comparison, CPI
-WEB=http://127.0.0.1:3124 API=http://127.0.0.1:8775 node tools/e2e/forecasts-e2e.mjs      # Forecasts V3
-WEB=http://127.0.0.1:3124 API=http://127.0.0.1:8775 node tools/e2e/forecasts-a11y.mjs     # axe, WCAG 2.1 AA
-python tools/forecast_reproduce.py      # refits every stored run (read-only) and diffs it with the database
-```
+2. **Start PostgreSQL 16 (Docker)**
+   ```bash
+   docker compose up -d db
+   ```
 
-## CPI ingestion (2024 base)
+3. **Set Up Python Environment & Migrate Database**
+   ```bash
+   python -m venv .venv
+   # Windows: .venv\Scripts\activate  |  macOS/Linux: source .venv/bin/activate
+   pip install -r requirements-dev.txt
+   python -m db.migrate   # reads ARTHASENSE_DATABASE_URL from your shell
+   ```
 
-Fetches monthly CPI from the official MoSPI API, validates it, and stores it in PostgreSQL.
-Only **All India / Combined / CPI (General)**, base year 2024, series `Current` is requested.
+4. **Install Frontend Dependencies**
+   ```bash
+   cd apps/web && npm ci && cd ../..
+   ```
 
-- Endpoint: `GET https://api.mospi.gov.in/api/cpi/getCPIData`
-  (`base_year=2024, series=Current, state_code=1, sector_code=3, division_code=0, year=..., limit=10, page=...`)
-- Needs one variable: `ARTHASENSE_DATABASE_URL` (in `.env`; the CLI reads it, nothing is printed).
-- CPI **index** and year-on-year **inflation** are stored as two separate series.
-  A missing value is never stored as 0 (inflation is `null` in 2025 because the 2024 base has no prior year).
-- Each distinct dataset retrieved becomes one row in `releases` (key contains a SHA-256 of the data).
-  Re-running with unchanged data changes nothing; changed data creates a new snapshot and keeps the old one.
-  `published_at` stays `NULL`: the API gives no publication date, so none is invented.
+5. **Run API & Web App**
+   ```bash
+   # Terminal 1 — FastAPI on http://127.0.0.1:8000 (Swagger docs at /docs)
+   cd services/api && uvicorn app.main:app --reload
 
-```powershell
-docker compose up -d db                                    # start PostgreSQL
-.\.venv\Scripts\python.exe -m db.migrate                   # apply migrations (set ARTHASENSE_DATABASE_URL first)
-.\.venv\Scripts\python.exe -m pipeline.ingest.cpi --year 2025 --dry-run   # fetch + validate, DB untouched
-.\.venv\Scripts\python.exe -m pipeline.ingest.cpi --year 2025             # real ingestion
-.\.venv\Scripts\python.exe -m pipeline.ingest.cpi --help                  # --start-year/--end-year (max 5 years)
-```
+   # Terminal 2 — Next.js on http://localhost:3000
+   cd apps/web && npm run dev
+   ```
 
-View the stored data:
+6. **Verify Health & Tests**
+   * Open `http://localhost:3000/status` to verify Web, API, and Database are all green.
+   * Run offline pipelines:
+     ```bash
+     python -m pipeline.ingest.cpi --year 2025 --dry-run
+     python -m pipeline.forecasting.cli suite --name all --indicator all --save
+     python -m pipeline.verify
+     ```
+   * Run test suites:
+     ```bash
+     pytest -q && ruff check .
+     cd apps/web && npm run lint && npm run typecheck && npm test && npm run build
+     ```
 
-```powershell
-docker compose exec db psql -U arthasense -d arthasense -c "SELECT s.unit, o.period_date, o.value, r.release_key FROM observations o JOIN series s ON s.id=o.series_id JOIN releases r ON r.id=o.release_id ORDER BY o.period_date;"
-```
+---
 
-Call the API (start it as in "Run locally"):
+## ☁️ Deployment
 
-```powershell
-Invoke-RestMethod "http://127.0.0.1:8000/api/v1/indicators/cpi?limit=12" | ConvertTo-Json -Depth 6
-```
+ArthaSense AI runs entirely on **free tiers ($0 cost)**:
 
-Query options: `start`, `end` (dates), `limit` (1-240 newest months), `release_key` (one snapshot).
-By default each month uses the most recently retrieved snapshot; every value reports its
-`release_key` and `retrieved_at`. An empty database returns an empty list plus a note.
+1. **Database — Supabase:** Create a PostgreSQL 16 project, copy the **Session Pooler** URL (port `5432`, TLS), run `db.migrate`, and copy verified data via `db.transfer` (dry run first).
+2. **Backend API — Render:** Connect the repo (`main`), build with `pip install -r requirements.txt`, start with `uvicorn app.main:app --app-dir services/api --host 0.0.0.0 --port $PORT`, set `ARTHASENSE_DATABASE_URL` and `ARTHASENSE_CORS_ORIGINS`, and use `/healthz` as the health check path.
+3. **Frontend — Vercel:** Import `apps/web`, set server-side `ARTHASENSE_API_URL=https://arthasense-ai.onrender.com`, and deploy.
 
-Tests: `pytest -q` (mocked HTTP; integration tests need `ARTHASENSE_TEST_DATABASE_URL`, a database
-whose name contains `test`, which they wipe).
+Full step-by-step instructions and environment variables live in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
-Known limitations: one series only (no sectors, states or divisions); no publication dates;
-the page-size minimum (10) and `page` parameter were verified live for 2025 only; IIP, WPI and GDP are not yet ingested.
+---
 
-## WPI, IIP and research data (Phases 4-6)
+### 📄 License & Attribution
 
-Same pattern as CPI: official MoSPI API, validation, release-aware PostgreSQL storage, read-only API
-endpoints and a dashboard each. Details, verified source contracts and limits:
-[docs/phase4-6-sources-and-research-data.md](docs/phase4-6-sources-and-research-data.md).
+Licensed under the **MIT License** — see [`LICENSE`](LICENSE) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).  
+*ArthaSense AI is a research and decision-support project, not investment advice.*
 
-```powershell
-.\.venv\Scripts\python.exe -m pipeline.ingest.wpi --year 2025 --dry-run       # WPI headline, base 2022-23
-.\.venv\Scripts\python.exe -m pipeline.ingest.iip --year 2025 --dry-run       # IIP General + sectors
-.\.venv\Scripts\python.exe -m pipeline.ingest.history wpi --start-year 2023 --end-year 2026 --dry-run
-.\.venv\Scripts\python.exe -m pipeline.research quality                       # data-quality report
-.\.venv\Scripts\python.exe -m pipeline.research export                        # CSV exports in data/exports/
-```
+## 🤝 Contributing & Issues
 
-API: `GET /api/v1/indicators/wpi`, `/iip`, `/iip/sectors`, and `/cpi?series=back`.
-Pages: <http://localhost:5000/indicators> (overview), `/indicators/cpi`, `/indicators/wpi`, `/indicators/iip`.
+This project is open for viewing. **Direct changes to `main` are restricted.**
 
-## Forecasting, dashboard and research (Phases 7-9)
-
-Index-level forecasts for CPI, WPI and IIP with rolling-origin backtesting, honest uncertainty and
-reproducible experiments. Index LEVELS are forecast; official inflation/growth rates are never forecast or
-mixed with them. Install the forecasting dependencies with `pip install -r requirements-dev.txt`.
-
-```powershell
-.\.venv\Scripts\python.exe -m db.migrate                                     # applies 0002_forecasting.sql
-.\.venv\Scripts\python.exe -m pipeline.forecasting.cli models                # models, minimum history, availability
-.\.venv\Scripts\python.exe -m pipeline.forecasting.cli backtest --indicator wpi --models naive,ets --horizons 1,3
-.\.venv\Scripts\python.exe -m pipeline.forecasting.cli forecast --indicator iip --model ets --horizon 3
-.\.venv\Scripts\python.exe -m pipeline.forecasting.cli suite --name all --indicator all --save   # reproducible suites
-.\.venv\Scripts\python.exe -m pipeline.forecasting.cli suite --name all --indicator cpi --history linked --save  # CPI
-.\.venv\Scripts\python.exe -m pipeline.forecasting.report --out docs/research/generated        # tables + figures
-```
-
-Nothing is written to PostgreSQL unless `--save` is given. Rules (documented in `docs/PROGRESS-phases-7-9.md`):
-at least 12 months of training, at least 5 usable origins to report any metric, fewer than 12 origins is
-"indicative, not rankable"; models are compared only on identical data and origins; a horizon that cannot be
-validated on the available history is refused. CPI's Current series alone (22 months) is too short, so CPI is
-trained with `--history linked` on MoSPI's official Back series (same 2024 base, documented linking factor) followed by
-the Current series, and its `linked_current` suite scores only Current-series months. `--save` writes only to a local
-database unless `--allow-host` names another host.
-Chronos-2 and TimesFM 2.5 are optional lazy adapters that report "unavailable" (they need PyTorch and a
-0.5-1 GB download that has not been approved); no output is ever invented for them.
-
-API (read-only, stored results): `GET /api/v1/forecasting/models|series|runs|runs/{id}|forecasts|forecasts/latest|scores|comparison`.
-Pages: `/forecasting`, `/forecasting/{cpi,wpi,iip}`, `/forecasting/comparison`, `/forecasting/experiments`,
-`/intelligence`. Research draft and generated tables: `docs/research/`. Deployment notes: `docs/DEPLOYMENT.md`.
-
-## Verify the data sources (M1)
-
-```bash
-python -m pipeline.verify --list   # what will be checked
-python -m pipeline.verify          # ~20 small read-only GETs; report saved to reports/verification/
-```
-
-Or run **Actions → Verify data sources → Run workflow** on GitHub, then download the report artifact.
-
-## Ground rules
-
-- No secrets, model weights or bulk data in Git (see `.gitignore`).
-- No fabricated numbers. UI development uses clearly labelled demo values (`<DemoBadge />`).
-- Old-base and new-base statistics are stored as separate series and combined only with
-  official linking factors.
-- Forecasts are produced offline and stored. The website never runs a model on page load.
-
-Team roles: [`docs/roles.md`](docs/roles.md).
-
-## Licence and attribution
-
-MIT, see [`LICENSE`](LICENSE). This project draws on
-[adhishthite/india-economic-dashboard](https://github.com/adhishthite/india-economic-dashboard)
-and [nso-india/esankhyiki-mcp](https://github.com/nso-india/esankhyiki-mcp), both MIT. Their notices
-and exactly what is used from each are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
-
-ArthaSense AI is a research and decision-support project, not investment advice.
-
-## Contributing / Git workflow
-
-Work on `main`; see [docs/GIT-WORKFLOW.md](docs/GIT-WORKFLOW.md) for the safe fetch, check, commit and push routine (no force pushes, secrets never committed). GitHub's default branch is still `master`; the project lives on `main`.
+* **Found a bug?** Please [Open a New Issue](https://github.com/Parik-2006/ARTHASENSE-AI/issues/new) and describe the problem.
+* **Want to contribute?** Please Fork the repo and submit a Pull Request (PR) for review. See [`docs/GIT-WORKFLOW.md`](docs/GIT-WORKFLOW.md) for the safe Git routine.

@@ -128,7 +128,7 @@ export function forecastsToCsvV4(
   const lines = rows.map((r) => {
     const y = impliedYoy(r.target_date, r.forecast, m.history);
     return [
-      m.indicator, "model_forecast_not_official", "quarterly", periodLabel(r.target_date, "quarterly"), r.target_date, r.forecast, y === null ? null : y.toFixed(4),
+      m.indicator, process.env.NEXT_PUBLIC_ARTHASENSE_LOCAL_FIXTURES === "1" ? "synthetic_test_forecast" : "model_forecast_not_official", "quarterly", periodLabel(r.target_date, "quarterly"), r.target_date, r.forecast, y === null ? null : y.toFixed(4),
       r.lower_80, r.upper_80, r.lower_95, r.upper_95, r.interval_method, r.origin_date, m.latest ? periodLabel(m.latest.period, "quarterly") : null, m.latest?.value ?? null,
       m.run.horizon, m.modelId, m.modelName, m.run.model_label ?? null, m.run.id, m.run.training_start, m.run.training_cutoff, m.run.dataset_fingerprint, m.run.created_at,
       m.baseYear, m.seriesId, m.publisher, "₹ crore", m.reliability,

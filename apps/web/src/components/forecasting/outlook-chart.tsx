@@ -71,7 +71,7 @@ export function tooltipLines(
   return {
     title: label(p.period, true),
     value: value(p.value),
-    source: p.forecast ? `Model estimate · ${modelName}` : `Official · ${officialSource}`,
+    source: p.forecast ? `Model estimate · ${modelName}` : officialSource === "Synthetic GDP" ? officialSource : `Official · ${officialSource}`,
     ranges,
   };
 }
@@ -152,7 +152,7 @@ export function OutlookChart({
   const b80 = band("lower_80", "upper_80");
   const xt = monthTicks(n0, n1, plotW, quarterly ? 84 : 76, quarterly);
   const fcSpan = fc.length ? `${label(fc[0].period)} to ${label(fc[fc.length - 1].period)}` : "";
-  const summary = `${name}: official values from ${label(hist[0].period)} to ${label(last.period)}${fc.length ? `, then ${fc.length} ${fc.length === 1 ? word[0] : word[1]} of model estimates (${fcSpan})` : ""}.`;
+  const summary = `${name}: ${officialSource === "Synthetic GDP" ? "synthetic" : "official"} values from ${label(hist[0].period)} to ${label(last.period)}${fc.length ? `, then ${fc.length} ${fc.length === 1 ? word[0] : word[1]} of model estimates (${fcSpan})` : ""}.`;
 
   const svg = (
     <svg width={width} height={H} aria-hidden className="block overflow-visible">

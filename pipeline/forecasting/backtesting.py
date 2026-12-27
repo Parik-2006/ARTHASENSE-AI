@@ -82,7 +82,7 @@ def run_backtest(
     origins: list[OriginForecast] = []
     failures: list[dict[str, Any]] = []
     unavailable = None
-    if len(y) != len(periods) or max_h < 1:
+    if len(y) != len(periods) or max_h < 1 or (window is not None and window < 1):
         raise ValueError("invalid period count or horizon")
     infer_frequency(periods)
     for i in origin_indices(len(y), initial_train, step):
@@ -102,8 +102,10 @@ def run_backtest(
         try:
             res = model.fit(train_y, train_p).predict(max_h)
             res.validate(max_h)
-        except ModelUnavailable:
-            unavailable = "model unavailable"
+        except ModelUnavailable as exc:
+            unavailable = (
+                "weights not approved" if str(exc) == "weights not approved" else "model unavailable"
+            )
             failures.append({"origin_idx": i, "reason": unavailable, "kind": "error"})
             break
         except Exception as exc:  # any model failure is recorded per origin, never hidden or fatal
@@ -143,6 +145,8 @@ class HorizonEvaluation:
 
 
 def evaluate_horizon(res: BacktestResult, y: np.ndarray, periods: list[date], h: int) -> HorizonEvaluation:
+    if not 1 <= h <= res.max_h:
+        raise ValueError("horizon outside fitted range")
     y = np.asarray(y, dtype=float)
     used = [o for o in res.origins if o.origin_idx + h - 1 < len(y) and np.isfinite(y[o.origin_idx + h - 1])]
     n = len(used)

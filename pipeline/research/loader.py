@@ -14,7 +14,7 @@ Guarantees (each covered by tests):
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Literal
 
@@ -73,7 +73,7 @@ def vintage_at(revisions: list[Vintage], cutoff: datetime) -> dict[date, Point]:
         raise ValueError("origin requires a timezone")
     chosen = {}
     for item in sorted(revisions, key=lambda v: (v.available, v.point.retrieved_at)):
-        if item.available <= cutoff and item.point.period < cutoff.date():
+        if item.available <= cutoff and item.point.period < cutoff.astimezone(UTC).date():
             chosen[item.point.period] = item.point
     return chosen
 

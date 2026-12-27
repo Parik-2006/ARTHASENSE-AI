@@ -25,7 +25,7 @@ async function Data() {
   const status: StatusMap = {};
   loaded.forEach((d) => {
     const s = summarize(d);
-    defaults[d.id] = s.selected ? { model: s.selected.view.model, horizon: s.selected.view.horizon } : null;
+    defaults[d.id] = s.selected?.evidence.set ? { model: s.selected.view.model, horizon: s.selected.view.horizon, runId: s.selected.evidence.set.model.run_id } : null;
     status[d.id] = d.status;
   });
   const firstError = results.find((r) => !r.ok);

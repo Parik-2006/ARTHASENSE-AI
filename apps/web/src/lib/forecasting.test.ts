@@ -90,6 +90,8 @@ describe("formatting and exports", () => {
     expect(csv).toContain('"unavailable: weights, not downloaded"');
     expect(csv.split("\r\n")[1]).toMatch(/,,,,/); // empty metrics stay empty
     expect(comparisonToCsv(cmp(1, 2).groups[0])).toContain("wpi,3,naive,true,23,2");
+    expect(comparisonToCsv({ ...cmp(1, 2).groups[0], indicator: "gdp" })).toContain("INR crore,quarters,percent,ratio,fraction");
+    expect(runsToCsv([run({ indicator: "wpi" })])).toContain("index points,months,percent,ratio");
   });
 });
 
@@ -158,7 +160,8 @@ describe("deterministic statements (only from stored numbers)", () => {
 describe("loadErrorText", () => {
   it("names the real cause for an unmigrated database, and otherwise blames the connection", () => {
     const migrated = loadErrorText("experiments", "API answered HTTP 503: forecasting tables not migrated: run python -m db.migrate");
-    expect(migrated).toContain("migration 0002 has not been applied");
+    expect(migrated).toBe("Forecasting setup is incomplete. Please try again later.");
+    expect(migrated).not.toContain("db.migrate");
     expect(migrated).not.toContain("API connection");
     expect(loadErrorText("experiments", "ECONNREFUSED")).toBe("Unable to load experiments. Please check the API connection.");
     expect(loadErrorText("experiments", "")).toContain("check the API connection");

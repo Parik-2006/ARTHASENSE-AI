@@ -29,6 +29,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="flex min-h-screen flex-col bg-bg text-ink">
+        {process.env.NEXT_PUBLIC_ARTHASENSE_LOCAL_FIXTURES === "1" && (
+          <aside className="bg-warn px-4 py-2 text-center text-white" role="note">
+            Local test preview · GDP figures and GDP forecasts are synthetic, including exports. Other series use cached snapshots with incomplete coverage.
+          </aside>
+        )}
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-surface focus:px-3 focus:py-2"

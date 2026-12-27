@@ -41,7 +41,7 @@ const DEFAULT_HORIZON = { monthly: 6, quarterly: 4 } as const;
 
 export type ComparisonMap = Record<string, Comparison | null>; // key `${indicator}-${horizon}`
 /** The model (and horizon) the Forecasts pages use by default, from the same rule (chooseView). */
-export type DefaultMap = Partial<Record<ForecastId, { model: string; horizon: number } | null>>;
+export type DefaultMap = Partial<Record<ForecastId, { model: string; horizon: number; runId: number } | null>>;
 export type StatusMap = Partial<Record<ForecastId, ModelStatus[]>>;
 
 /** Error metrics in the series' own unit: GDP errors are ₹ crore with Indian digit grouping; index errors as before. */
@@ -239,7 +239,7 @@ export function ComparisonView({
                             {m.model_name}
                             {m.model === BASELINE && <span className="ml-2 rounded border border-rule px-1.5 text-[10px] uppercase tracking-wide text-ink-muted">baseline</span>}
                             {best === m.model && <span className="ml-2 rounded border border-ok px-1.5 text-[10px] uppercase tracking-wide text-ok">lowest error</span>}
-                            {defaultModel === m.model && (
+                            {defaultModel === m.model && def?.runId === m.run_id && (
                               <span data-tour="fc-default" data-testid="default-badge" className="ml-2 rounded border border-accent bg-accent px-1.5 text-[10px] uppercase tracking-wide text-accent-ink">
                                 selected default
                               </span>

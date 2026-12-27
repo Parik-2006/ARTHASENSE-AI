@@ -214,6 +214,8 @@ def test_qualification_uses_observed_counts_and_persistable_ids(monkeypatch):
     assert len(forecasts) == 1 and forecasts[0].horizon == 1
     assert forecasts[0].config["evaluation_ids"] == {"1": checked[0].experiment_id}
     assert not v4_future_records(ts, "wpi", "current", evaluations=[])[0]
+    checked[0].rows[0]["actual"] = None
+    assert not v4_future_records(ts, "wpi", "current", evaluations=checked)[0]
     monkeypatch.setattr(_Flaky, "predict", lambda self, h: ForecastResult(np.full(h, np.nan)))
     monkeypatch.setattr(registry, "build", lambda *a, **kw: _Flaky())
     failed = backtest_records(ts, "wpi", "naive", (1,), initial_train=18, config_set="v4")[0]

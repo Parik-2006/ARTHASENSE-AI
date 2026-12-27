@@ -3,7 +3,7 @@
 import { inLakhCrore } from "@/lib/forecast-meta";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useMemo } from "react";
+import { useMemo, useTransition } from "react";
 import { HelpTip } from "@/components/guide/help-tip";
 import { OutlookChart } from "@/components/forecasting/outlook-chart";
 import { Segmented } from "@/components/forecasting/segmented";
@@ -118,7 +118,7 @@ export function plainMeaning(o: {
   const when = pl(last.target_date, true);
   if (o.yoy !== undefined) {
     out.push(
-      `${o.modelName} estimates ${what} at ${v(last.forecast)} in ${when}${o.yoy === null ? "" : `, ${o.yoy >= 0 ? "up" : "down"} ${Math.abs(o.yoy).toFixed(1)}% on the same quarter a year earlier (calculated by ArthaSense from official and forecast levels)`}.`,
+      `${o.modelName} estimates ${what} at ${v(last.forecast)} in ${when}${o.yoy === null ? "" : `, ${o.yoy >= 0 ? "up" : "down"} ${Math.abs(o.yoy).toFixed(1)}% on the same quarter a year earlier (calculated by ArthaSense from historical and forecast levels)`}.`,
     );
   } else if (o.latest && c && c.pct !== null) {
     const rel =
@@ -205,9 +205,10 @@ export function ForecastExplorer({
     [views, comparisons, latest?.period, filters.model, filters.horizon, M],
   );
 
+  const [changingView, startTransition] = useTransition();
   const push = (patch: Partial<ForecastFilters>) => {
     const qs = withView(serializeForecastFilters({ ...filters, ...patch }), view).toString();
-    router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    startTransition(() => router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false }));
   };
   const nameOf = (id: string) => models.find((m) => m.id === id)?.name ?? id;
 
@@ -236,7 +237,8 @@ export function ForecastExplorer({
   const meaning = plainMeaning({ short: shortName, modelName, latest, rows, evidence: ev, ...(quarterly ? { value: (v: number) => M.value(v), period: pl, what: "real GDP", yoy } : {}) });
   const unavailable = CORE_MODELS.map((id) => status.find((x) => x.model === id)).filter((x): x is ModelStatus => !!x && x.status !== "available" && !avail.models.includes(x.model));
   const bt = ev.set ? runs.find((r) => r.id === ev.set!.model.run_id) : undefined;
-  const officialLabel = source.short;
+  const syntheticGDP = quarterly && process.env.NEXT_PUBLIC_ARTHASENSE_LOCAL_FIXTURES === "1";
+  const officialLabel = syntheticGDP ? "Synthetic GDP" : source.short;
 
   const download = () => {
     const meta = {
@@ -259,7 +261,7 @@ export function ForecastExplorer({
       {/* 1. KPI strip */}
       <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-rule bg-rule lg:grid-cols-4" data-testid="kpis">
         <div className="bg-surface p-4" data-tour="fx-official">
-          <dt className="text-sm text-ink-muted">Latest official</dt>
+          <dt className="text-sm text-ink-muted">{syntheticGDP ? "Latest synthetic GDP" : "Latest official"}</dt>
           <dd className="figure mt-1 text-2xl font-medium tracking-tight">{latest ? big(latest.value) : "—"}</dd>
           <dd className="mt-1 text-xs text-ink-muted">{latest ? `${pl(latest.period, true)} · ${quarterly ? M.unit(baseYear) : `base ${baseYear} = 100`}` : "No data"}</dd>
         </div>
@@ -366,7 +368,7 @@ export function ForecastExplorer({
       <section className="rounded-md border border-rule bg-surface" aria-labelledby="fx-chart-title">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule px-5 py-3">
           <h2 id="fx-chart-title" className="text-sm font-semibold tracking-tight">
-            {indexName}: official history and {periodAdj(horizon, M.frequency)} forecast
+            {indexName}: {syntheticGDP ? "synthetic history" : "official history"} and {periodAdj(horizon, M.frequency)} forecast
           </h2>
           <div className="flex items-center gap-2 text-xs">
             <span className="text-ink-muted">History</span>
@@ -398,7 +400,7 @@ export function ForecastExplorer({
           {!hasInterval && <p className="mt-2 text-xs text-warn">Uncertainty interval unavailable: this model provides no uncertainty range, so no band is drawn.</p>}
         </div>
         <p className="border-t border-rule px-5 py-2 text-xs text-ink-muted">
-          Official data: {officialLabel}, base {baseYear}. Forecast: {modelName}, run #{cur.run.id}
+          {syntheticGDP ? "Synthetic GDP test data" : `Official data: ${officialLabel}, base ${baseYear}`}. Forecast: {modelName}, run #{cur.run.id}
           {cur.partial ? ` (first ${horizon} of ${cur.run.horizon} stored ${quarterly ? "quarters" : "months"})` : ""}, made from {origin ? pl(origin, true) : "an unrecorded period"} data.
           {trainingHistory && <span data-testid="training-history"> {trainingLine(trainingHistory)}</span>}
         </p>
@@ -421,7 +423,7 @@ export function ForecastExplorer({
 
       {/* Data connection */}
       <p className="text-sm text-ink-muted" data-testid="data-connection">
-        Historical observations come from the same official series shown in Indicators. Forecasts are separately generated statistical estimates, not official data
+        Historical observations come from the same {syntheticGDP ? "synthetic" : "official"} series shown in Indicators. Forecasts are separately generated statistical estimates, not official data
         and not guaranteed.{" "}
         <Link href={historyHref} className="whitespace-nowrap text-accent underline">
           View historical {shortName} →
@@ -532,8 +534,8 @@ export function ForecastExplorer({
           <Panel title="Forecast table">
             <div className="-mt-1 mb-3 flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm text-ink-muted">{periodsText(rows.length, M.frequency)} of forecasts · model-generated, not official</p>
-              <button type="button" onClick={download} className={`rounded border border-rule px-3 py-1.5 text-sm hover:bg-bg ${focusRing}`}>
-                Download CSV
+              <button type="button" onClick={download} disabled={changingView} aria-busy={changingView} className={`rounded border border-rule px-3 py-1.5 text-sm hover:bg-bg ${focusRing}`}>
+                {changingView ? "Updating forecast…" : "Download CSV"}
               </button>
             </div>
             <div className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-accent" role="region" aria-label="Forecast table (scrollable)" tabIndex={0}>
@@ -576,7 +578,7 @@ export function ForecastExplorer({
             )}
             {quarterly && (
               <p className="mt-3 text-xs text-ink-muted">
-                Growth is never forecast directly: the model forecasts the real GDP level, and year-on-year growth is the forecast level divided by the official level of the
+                Growth is never forecast directly: the model forecasts the real GDP level, and year-on-year growth is the forecast level divided by the historical level of the
                 same quarter one year earlier, minus one. It is not quarter-on-quarter growth, which for this unadjusted series mostly reflects the season.
               </p>
             )}

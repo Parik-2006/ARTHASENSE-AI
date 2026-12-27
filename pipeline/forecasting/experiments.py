@@ -234,6 +234,8 @@ def backtest_records(
     mcfg = {**_model_config(model_id, freq, config_set), **(overrides or {})}
     fp = dataset_fingerprint(ts)
     max_h = max(horizons)
+    if min(horizons) < 1 or step < 1 or initial_train < 1 or (window is not None and window < 1):
+        raise ValueError("positive horizons, step, window and training size required")
     base_cfg = {"initial_train": initial_train, "step": step, "window": window, "levels": list(LEVELS)}
     need = spec.cls.min_train(**mcfg)
     ok_here, why_not = registry.availability(model_id)
@@ -603,10 +605,27 @@ def v4_future_records(
             and r.config.get("model") == _model_config(mid, ts.freq, "v4")
             and r.config.get("initial_train") == start
             and r.config.get("config_set") == "v4"
+            and r.model_version == registry.get_spec(mid).cls.version
+            and r.config.get("pipeline_version") == CODE_VERSION
+            and r.config.get("evaluation_policy") == "retrospective_" + ts.snapshot_policy
+            and r.config.get("frequency", "M") == ts.freq
+            and r.config.get("step") == 1
+            and r.config.get("window") is None
+            and r.config.get("origin_counts", {}).get("eligible") == r.n_origins
+            and r.config.get("origin_counts", {}).get("failed") == 0
+            and r.training_cutoff < ts.periods[-1]
+            and r.origins_fingerprint
             and r.n_origins >= MIN_ORIGINS_EVALUATE
             and len(r.rows) == r.n_origins
             and r.metrics.get("mae", {}).get("n") == r.n_origins
+            and r.metrics["mae"].get("value") is not None
             and np.isfinite(r.metrics["mae"]["value"])
+            and all(
+                row["origin_date"] < row["target_date"] <= ts.periods[-1]
+                and row["step"] == r.horizon
+                and all(row.get(k) is not None and np.isfinite(row[k]) for k in ("point", "actual"))
+                for row in r.rows
+            )
         }
         h = max(eligible, default=0)
         if h < 1:

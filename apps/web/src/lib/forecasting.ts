@@ -327,7 +327,7 @@ export function parseComparison(v: unknown): Comparison | null {
 /** User-facing text for a failed forecasting request: say "not migrated" instead of blaming the connection. */
 export function loadErrorText(what: string, error: string): string {
   if (error.includes("not migrated"))
-    return `Forecasting is not set up in this database yet (migration 0002 has not been applied). Run python -m db.migrate, then reload.`;
+    return "Forecasting setup is incomplete. Please try again later.";
   return `Unable to load ${what}. Please check the API connection.`;
 }
 
@@ -375,10 +375,15 @@ export function forecastsToCsv(rows: ForecastRow[], model: string, indicator: st
   return [head.join(","), ...lines].join("\r\n") + "\r\n";
 }
 
+function levelUnit(indicator: string | null) {
+  return indicator === "gdp" ? "INR crore" : indicator ? "index points" : null;
+}
+
 export function runsToCsv(runs: Run[]): string {
   const head = ["run_id", "indicator", "model", "kind", "status", "horizon", "suite", "n_origins", "training_start", "training_cutoff", "mae", "rmse", "mase", "smape", "runtime_seconds", "created_at", "note"];
+  head.push("mae_rmse_unit", "horizon_unit", "smape_unit", "mase_unit");
   const lines = runs.map((r) =>
-    [r.id, r.indicator, r.model, r.kind, r.status, r.horizon, r.suite, r.n_origins, r.training_start, r.training_cutoff, r.metrics.mae ?? null, r.metrics.rmse ?? null, r.metrics.mase ?? null, r.metrics.smape ?? null, r.runtime_seconds, r.created_at, r.error]
+    [r.id, r.indicator, r.model, r.kind, r.status, r.horizon, r.suite, r.n_origins, r.training_start, r.training_cutoff, r.metrics.mae ?? null, r.metrics.rmse ?? null, r.metrics.mase ?? null, r.metrics.smape ?? null, r.runtime_seconds, r.created_at, r.error, levelUnit(r.indicator), r.indicator === "gdp" ? "quarters" : "months", "percent", "ratio"]
       .map((v) => cell(v as string | number | null))
       .join(","),
   );
@@ -388,8 +393,9 @@ export function runsToCsv(runs: Run[]): string {
 export function comparisonToCsv(g: ComparisonGroup): string {
   const metrics = ["mae", "rmse", "mase", "smape", "bias", "coverage_80", "coverage_95"];
   const head = ["indicator", "horizon", "model", "is_baseline", "n_origins", ...metrics, "vs_naive_mae_pct", "runtime_seconds"];
+  head.push("mae_rmse_bias_unit", "horizon_unit", "smape_unit", "mase_unit", "coverage_unit","backtest_run_id");
   const lines = g.models.map((m) =>
-    [g.indicator, g.horizon, m.model, m.is_baseline ? "true" : "false", m.n_origins, ...metrics.map((k) => m.metrics[k] ?? null), m.vs_baseline_mae_pct, m.runtime_seconds]
+    [g.indicator, g.horizon, m.model, m.is_baseline ? "true" : "false", m.n_origins, ...metrics.map((k) => m.metrics[k] ?? null), m.vs_baseline_mae_pct, m.runtime_seconds, levelUnit(g.indicator), g.indicator === "gdp" ? "quarters" : "months", "percent", "ratio", "fraction", m.run_id]
       .map((v) => cell(v as string | number | null))
       .join(","),
   );

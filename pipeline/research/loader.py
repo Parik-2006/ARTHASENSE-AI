@@ -60,9 +60,10 @@ class Vintage:
 
 def load_vintages(conn: psycopg.Connection, code: str) -> list[Vintage]:
     rows = conn.execute(
-        """SELECT o.period_date, o.value, r.release_key, r.retrieved_at, r.published_at
+        """SELECT o.period_date, o.value, r.release_key, r.retrieved_at, greatest(r.published_at,
+           (SELECT min(pe.published_at) FROM publication_evidence pe WHERE pe.observation_id=o.id))
            FROM observations o JOIN series s ON s.id=o.series_id JOIN releases r ON r.id=o.release_id
-           WHERE s.code=%s ORDER BY o.period_date, r.retrieved_at, r.id""",
+           WHERE s.code=%s AND r.release_key !~* '^synthetic' ORDER BY o.period_date, r.retrieved_at, r.id""",
         (code,),
     )
     return [Vintage(Point(*r[:4]), r[4]) for r in rows]
@@ -207,7 +208,7 @@ def load_series(
              FROM observations o
              JOIN series s ON s.id = o.series_id
              JOIN releases r ON r.id = o.release_id
-            WHERE s.code = %s
+            WHERE s.code = %s AND r.release_key !~* '^synthetic'
               AND (%s::date IS NULL OR o.period_date >= %s::date)
               AND (%s::date IS NULL OR o.period_date <= %s::date)
             ORDER BY o.period_date, r.retrieved_at, r.id""",

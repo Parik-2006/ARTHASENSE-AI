@@ -349,3 +349,56 @@ def test_year_on_year_growth_compares_the_same_quarter_a_year_earlier():
     yoy = (levels[date(2026, 4, 1)] / levels[date(2025, 4, 1)] - 1) * 100
     qoq = (levels[date(2026, 4, 1)] / levels[date(2025, 7, 1)] - 1) * 100
     assert round(yoy, 1) == 7.8 and round(qoq, 1) != 7.8  # QoQ is never labelled as YoY
+
+
+def test_v4_excludes_fixture_release_keys():
+    from dataclasses import replace
+
+    from pipeline.forecasting.experiments import dataset_fingerprint
+
+    ts = ts_of(seasonal_walk(30), months(30))
+    with pytest.raises(ValueError, match="Synthetic"):
+        dataset_fingerprint(
+            replace(ts, points=(replace(ts.points[0], release_key="synthetic-local-gdp"), *ts.points[1:]))
+        )
+
+
+def test_mixed_frequency_late_month_and_revisions():
+    from pipeline.forecasting.release_features import feature_at
+    from pipeline.research.loader import Point, Vintage
+
+    def v(y, m, value, at):
+        return Vintage(Point(date(y, m, 1), Decimal(value), str(value), at), at)
+
+    known = datetime(2025, 4, 12, tzinfo=UTC)
+    late = datetime(2025, 5, 12, tzinfo=UTC)
+    hist = [v(y, m, 100 if y == 2024 else 110, known) for y in (2024, 2025) for m in (1, 2, 3)]
+    hist.extend([v(2025, 3, 200, late), v(2025, 4, 120, late), v(2024, 4, 100, known)])
+    origin = datetime(2025, 5, 10, tzinfo=UTC)
+    assert feature_at(hist, origin, False)["months"] == [date(2025, 3, 1)]
+    assert feature_at(hist, origin, True)["yoy"] == pytest.approx(0.1)
+    assert feature_at(hist, late, True)["partial_excluded"]
+    assert feature_at(hist, late, True)["yoy"] == pytest.approx(0.4)
+    assert feature_at([], origin, True) is None
+
+
+def test_release_regression_uses_available_labels_only():
+    from pipeline.forecasting.release_features import evaluate, shift
+    from pipeline.research.loader import Point, Vintage
+
+    periods = [shift(date(2010, 1, 1), i) for i in range(60)]
+    observations = [
+        Vintage(
+            Point(d, Decimal(100 + i), str(i), datetime.combine(shift(d, 1), datetime.min.time(), UTC)), None
+        )
+        for i, d in enumerate(periods)
+    ]
+    actuals = {d: 100 + i for i, d in enumerate(periods)}
+    first = evaluate(observations, observations, actuals, False)
+    actuals[periods[-1]] = 999
+    second = evaluate(observations, observations, actuals, False)
+    # At period 13 the previous month has its first YoY pair. Then 18 training rows.
+    assert first["rankable"] and first["eligible"] == len(periods) - 13 - 18
+    assert first["rows"][0]["target"] == periods[31]
+    assert first["rows"][-1]["point"] == second["rows"][-1]["point"]
+    assert first["point_mae"] != second["point_mae"]

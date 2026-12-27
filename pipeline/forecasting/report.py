@@ -296,9 +296,176 @@ def build_figures(conn: psycopg.Connection, runs: list[dict[str, Any]], out: Pat
     return names
 
 
+def verified_tables(conn, out):
+    """Only current verified V4 datasets. Compare like origins within a suite."""
+    import hashlib
+
+    from pipeline.forecasting.backtesting import MIN_ORIGINS_EVALUATE, MIN_ORIGINS_RANK
+    from pipeline.forecasting.experiments import CODE_VERSION, dataset_fingerprint, load_training
+    from pipeline.research.loader import LoaderError
+
+    releases = {}
+    for key, digest in conn.execute("""SELECT r.release_key,a.raw_sha256 FROM releases r
+          JOIN source_artifacts a ON a.release_id=r.id JOIN sources s ON s.id=r.source_id
+          WHERE s.code='mospi' AND a.normalized_sha256=r.content_sha256 AND a.http_status=200
+          AND a.request_url LIKE 'https://api.mospi.gov.in/%' AND r.release_key !~* '^synthetic'"""):
+        file = Path("data/evidence/raw") / digest
+        if not file.is_file() or hashlib.sha256(file.read_bytes()).hexdigest() != digest:
+            raise ValueError("Missing or corrupted source evidence")
+        releases.setdefault(key, set()).add(digest)
+
+    snapshots = {}
+    for ind in INDICATORS:
+        for history in ["current"] if ind == "gdp" else ["current", "linked"]:
+            try:
+                ts = load_training(conn, ind, history)
+            except LoaderError:
+                continue
+            inputs = {p.release_key for p in ts.points}
+            if inputs and inputs <= releases.keys():
+                snapshots[ind, dataset_fingerprint(ts)] = inputs
+    metadata = dict(conn.execute("SELECT id,configuration FROM forecast_runs"))
+    valid = []
+    for r in fetch_runs(conn):
+        cfg = metadata[r["id"]]
+        inputs = snapshots.get((r["indicator"], r["dataset_fingerprint"]))
+        if (
+            inputs
+            and set(cfg.get("input_releases", [])) == inputs
+            and cfg.get("pipeline_version") == CODE_VERSION
+            and cfg.get("config_set") == "v4"
+            and cfg.get("evaluation_policy") == "retrospective_latest"
+        ):
+            valid.append(r)
+
+    def group(r):
+        return tuple(
+            r[k]
+            for k in ("indicator", "suite", "dataset_fingerprint", "origins_fingerprint", "horizon", "seed")
+        )
+
+    def metric(r, key):
+        return r["metrics"].get(key, (None, 0))[0]
+
+    refs = {group(r): metric(r, "mae") for r in valid if r["model"] == "naive" and r["status"] == "completed"}
+    results = []
+    fits = []
+    for r in valid:
+        cfg = metadata[r["id"]]
+        prefix = [r["id"], r["indicator"], r["model"], r["horizon"]]
+        if r["kind"] == "forecast":
+            fits.append(
+                [
+                    *prefix,
+                    r["training_start"],
+                    r["training_cutoff"],
+                    cfg.get("training_count"),
+                    r["runtime_seconds"],
+                    r["dataset_fingerprint"],
+                    r["status"],
+                    json.dumps(cfg["model"], sort_keys=True),
+                ]
+            )
+            continue
+        counts = cfg.get("origin_counts", {})
+        n = counts.get("eligible", 0)
+        ok = (
+            r["status"] == "completed"
+            and n == r["n_origins"]
+            and n >= MIN_ORIGINS_EVALUATE
+            and not counts.get("failed")
+        )
+        ref = refs.get(group(r))
+        mae = metric(r, "mae")
+        change = 100 * (1 - mae / ref) if ok and ref and mae is not None else None
+        status = (
+            ("rankable" if n >= MIN_ORIGINS_RANK and ref is not None else "indicative")
+            if ok
+            else ("excluded" if r["status"] == "completed" else r["status"])
+        )
+        attempts = counts.get("attempted", 0)
+        results.append(
+            [
+                *prefix,
+                r["suite"],
+                cfg["evaluation_policy"],
+                n,
+                attempts,
+                100 * counts["successful"] / attempts if attempts else None,
+                *[
+                    metric(r, k) if ok else None
+                    for k in (*METRICS, "coverage_80", "coverage_95", "width_80", "width_95")
+                ],
+                change,
+                status,
+                r["runtime_seconds"],
+                r["dataset_fingerprint"],
+                r["origins_fingerprint"],
+            ]
+        )
+    heads = ["run", "indicator", "model", "horizon"]
+    write_table(
+        out,
+        "benchmarks",
+        "Historical evaluations",
+        heads
+        + [
+            "suite",
+            "policy",
+            "eligible",
+            "attempts",
+            "execution_pct",
+            *METRICS,
+            "coverage80",
+            "coverage95",
+            "width80",
+            "width95",
+            "mae_gain_pct",
+            "status",
+            "backtest_seconds",
+            "snapshot",
+            "origins",
+        ],
+        results,
+        "GDP in INR crore and quarters. Other levels in index points and months. Coverage is a fraction. Time is shared across horizons. Compare only matching snapshots and origins.",
+    )
+    write_table(
+        out,
+        "training",
+        "Full-history fits",
+        heads
+        + ["first", "last", "observations", "fit_predict_seconds", "snapshot", "status", "configuration"],
+        fits,
+    )
+    with conn.execute("SELECT * FROM prospective_outcomes ORDER BY run_id,target_date,retrieved_at") as cur:
+        write_table(
+            out,
+            "prospective",
+            "Prospective outcomes",
+            [d.name for d in cur.description],
+            [list(row) for row in cur if row[0] in {f[0] for f in fits}],
+        )
+    intervals = conn.execute("""SELECT run_id,step,interval_method, count(*),
+      count(*) FILTER (WHERE lower_80 IS NOT NULL),count(*) FILTER (WHERE lower_95 IS NOT NULL),
+      count(*) FILTER (WHERE lower_80>point_forecast OR upper_80<point_forecast
+          OR lower_95>point_forecast OR upper_95<point_forecast OR lower_95>lower_80 OR upper_95<upper_80
+          OR (lower_80 IS NULL)<>(upper_80 IS NULL) OR (lower_95 IS NULL)<>(upper_95 IS NULL))
+       FROM forecasts GROUP BY 1,2,3 ORDER BY 1,2,3""")
+    ids = {r["id"] for r in valid}
+    write_table(
+        out,
+        "intervals",
+        "Prediction interval audit",
+        ["run", "step", "method", "rows", "available80", "available95", "invalid"],
+        [list(row) for row in intervals if row[0] in ids],
+    )
+    print(f"Verified runs: {len(valid)}. Future fits: {len(fits)}.")
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="python -m pipeline.forecasting.report", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)  # fmt: skip
+    p.add_argument("--verified", action="store_true")
     p.add_argument("--out", default="docs/research/generated")
     args = p.parse_args(argv)
     url = database_url()
@@ -309,11 +476,15 @@ def main(argv: list[str] | None = None) -> int:
     out.mkdir(parents=True, exist_ok=True)
     try:
         with psycopg.connect(url, connect_timeout=5) as conn:
+            conn.read_only = True
+            if args.verified:
+                verified_tables(conn, out)
+                return 0
             runs = fetch_runs(conn)
             md = build_tables(conn, runs, out)
             figs = build_figures(conn, runs, out)
     except psycopg.Error as exc:
-        print(f"Database error: {str(exc).strip().splitlines()[0]}", file=sys.stderr)
+        print(f"Database error: {type(exc).__name__}", file=sys.stderr)
         return 1
     (out / "all_tables.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     print(f"Wrote {len(md)} tables and {len(figs)} figures to {out} from {len(runs)} stored runs")

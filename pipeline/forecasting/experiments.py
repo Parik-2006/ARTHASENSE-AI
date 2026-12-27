@@ -6,6 +6,7 @@ import hashlib
 import json
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
+from time import perf_counter
 from typing import Any
 
 import numpy as np
@@ -48,7 +49,7 @@ DEFAULT_HORIZONS = HORIZONS_BY_FREQ["M"]
 # At least one full seasonal cycle must be observed before anything is evaluated (12 months / 4 quarters).
 MIN_INITIAL_TRAIN_BY_FREQ: dict[str, int] = dict(SEASON_LENGTH)
 MIN_INITIAL_TRAIN = MIN_INITIAL_TRAIN_BY_FREQ["M"]
-CODE_VERSION = "1"
+CODE_VERSION = "2"
 
 # Training histories. "current" (default) = the indicator's current-base series only. "linked" = a documented
 # official extension onto the CURRENT base, stored against the current series (the forecast target) with its
@@ -62,6 +63,8 @@ LINKED_LOADERS = {"cpi": load_cpi_2024_linked, "wpi": load_wpi_2022_23_linked, "
 
 
 def dataset_fingerprint(ts: TimeSeries) -> str:
+    if any(p.release_key.lower().startswith("synthetic") for p in ts.points):
+        raise ValueError("Synthetic release excluded from forecasting")
     body = [
         ts.series_code,
         ts.snapshot_policy,
@@ -243,6 +246,8 @@ def backtest_records(
 
     td = training_data(ts)
     meta = _run_meta(config_set)
+    if config_set == "v4":
+        meta["input_releases"] = sorted({p.release_key for p in ts.points})
     snapshots = None
     policy = "retrospective_" + ts.snapshot_policy
     if vintages is not None:
@@ -427,7 +432,9 @@ def forecast_record(
             f"{model_id} is {limit}); a generated forecast is not a validated forecast"
         )
     model: ForecastModel = registry.build(model_id, seed, freq, config_set)
+    started = perf_counter()
     res = model.fit(y, ts.periods).predict(horizon)
+    fit_predict_seconds = perf_counter() - started
     res.validate(horizon)
     targets = future_periods(ts.periods[-1], horizon, freq)
     fp = dataset_fingerprint(ts)
@@ -461,9 +468,11 @@ def forecast_record(
     cfg["evaluation_policy"] = "retrospective_" + ts.snapshot_policy
     cfg["actual_policy"] = ts.snapshot_policy
     cfg["pipeline_version"] = CODE_VERSION
+    cfg["input_releases"] = sorted({p.release_key for p in ts.points})
+    cfg["training_count"] = len(ts.points)
     return RunRecord(ident, "forecast", indicator, ts.series_code, model_id, spec.name, spec.cls.version,
                      cfg, seed, horizon, "completed", None, None,
-                     ts.snapshot_policy, fp, None, ts.periods[0], ts.periods[-1], 1, 0.0, rows, {}, False,
+                     ts.snapshot_policy, fp, None, ts.periods[0], ts.periods[-1], 1, fit_predict_seconds, rows, {}, False,
                      target_series_code=target_code(ts))  # fmt: skip
 
 

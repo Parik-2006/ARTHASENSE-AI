@@ -93,6 +93,39 @@ const errText = (err: unknown) => {
   return err instanceof Error && /timeout|timed out/i.test(err.message) ? "timed out" : "Service unavailable. Retry shortly.";
 };
 
+export interface Headline {
+  indicator: "GDP" | "CPI" | "WPI" | "IIP";
+  base_year: string;
+  period: string;
+  published_at: string | null;
+  next_release: string | null;
+  checked_at: string | null;
+  retrieved_at: string;
+  classification: string | null;
+  revised_periods: number;
+  check_status: string | null;
+}
+
+export function parseHeadlines(body: unknown): Headline[] {
+  if (!Array.isArray(body)) return [];
+  const validDate = (d: unknown) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}/.test(d) && Number.isFinite(Date.parse(d));
+  return body.filter((r) => r && ["GDP", "CPI", "WPI", "IIP"].includes(r.indicator) &&
+    typeof r.base_year === "string" && /^\d{4}(-\d{2})?$/.test(r.base_year) &&
+    validDate(r.period) && validDate(r.retrieved_at) &&
+    [r.checked_at, r.published_at, r.next_release].every((v) => v === null || validDate(v)) &&
+    Number.isSafeInteger(r.revised_periods) && r.revised_periods >= 0 &&
+    [null, "provisional", "quick", "quarterly", "revised", "final"].includes(r.classification));
+}
+
+export async function getHeadlines(): Promise<Headline[]> {
+  try {
+    const res = await apiGet("/api/v1/data/headlines", { attempts: 1 });
+    return res.status === 200 ? parseHeadlines(res.body) : [];
+  } catch {
+    return [];
+  }
+}
+
 export async function getApiHealth(timeoutMs = 8000): Promise<HealthResult> {
   try {
     const res = await apiGet("/health", { timeoutMs, attempts: 1 });

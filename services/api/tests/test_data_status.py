@@ -58,9 +58,9 @@ def fake_run(monkeypatch, by_marker):
 
 def test_sources_names_publishers_and_marks_planned_datasets(client):
     body = client.get("/api/v1/data/sources").json()
-    assert {s["indicator"] for s in body["sources"]} == {"CPI", "WPI", "IIP"}
+    assert {s["indicator"] for s in body["sources"]} == {"CPI", "WPI", "IIP", "GDP"}
     assert all(s["release_dates_provided"] is False for s in body["sources"])
-    assert {p["indicator"] for p in body["planned"]} == {"GDP / GVA", "RBI repo rate"}
+    assert {p["indicator"] for p in body["planned"]} == {"RBI repo rate"}
     assert "never merged" in body["base_year_note"]
     wpi = next(s for s in body["sources"] if s["indicator"] == "WPI")
     assert "2011-12" in wpi["bases_ingested"] and "not re-verified" in wpi["notes"]

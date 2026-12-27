@@ -705,6 +705,7 @@ def compatible_runs(conn: psycopg.Connection, forecast_id: int) -> dict[int, int
              AND b.n_origins >= %s AND b.n_origins=s.n_samples AND s.metric_value>=0
              AND b.origins_fingerprint <> '' AND b.dataset_fingerprint <> ''
              AND b.configuration->'libraries'=f.configuration->'libraries'
+             AND b.configuration->'input_releases' IS NOT DISTINCT FROM f.configuration->'input_releases'
              AND b.configuration->>'evaluation_policy'='retrospective_' || f.snapshot_policy
              AND b.configuration->>'actual_policy'=f.snapshot_policy
              AND COALESCE(b.configuration->>'frequency','M')=CASE WHEN f.series_id IN

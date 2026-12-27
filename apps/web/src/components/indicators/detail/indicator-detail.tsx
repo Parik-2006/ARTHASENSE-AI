@@ -235,8 +235,9 @@ export function MonthlyDetail({ config, bundles }: { config: IndicatorConfig; bu
     r.period, r.index, ...(rateOfficial ? [r.rate] : []), f4(r.yoyCalc), f4(r.mom),
     ...(k === "iip" ? [sectorKey] : []), data.baseYear, ids[0], config.publisher, r.releaseKey, r.retrievedAt, r.sourceStatus ?? null,
   ]); // prettier-ignore
-  const flagged = w.rows.filter((r) => r.sourceStatus && r.sourceStatus !== "source_final");
+  const flagged = w.rows.filter((r) => r.sourceStatus?.startsWith("source_status_"));
 
+  const documented = w.rows.filter((r) => ["provisional", "quick", "revised", "final"].includes(r.sourceStatus ?? ""));
   const rangeLatest = [...w.rows].reverse().find((r) => r.index !== null) ?? null;
   const rangeRate = [...w.rows].reverse().find((r) => pick(r) !== null) ?? null;
 
@@ -288,6 +289,9 @@ export function MonthlyDetail({ config, bundles }: { config: IndicatorConfig; bu
         </p>
       )}
       {short && <p className="-mt-2 text-xs text-warn">{short}</p>}
+      {documented.length > 0 && (
+        <p className="text-sm text-ink-muted">Release status · {documented.map((r) => `${formatPeriod(r.period)} (${r.sourceStatus})`).join(", ")}</p>
+      )}
       {flagged.length > 0 && (
         <p className="-mt-2 text-xs text-warn">
           The source flags {flagged.map((r) => `${formatPeriod(r.period)} (${(r.sourceStatus ?? "").replace("source_status_", "")})`).join(", ")} in this range. The flag is kept exactly as published; the source API does not define it (see Known limitations under Source details).
@@ -380,7 +384,7 @@ export function gdpSource(d: GdpData): SourceInfo {
     coverage: d.geography,
     baseYear: d.baseYear,
     retrievedAt: at.length ? at[at.length - 1] : null,
-    publishedAt: null,
+    publishedAt: d.observations.map((o) => o.publishedAt).filter((x): x is string => !!x).sort().pop() ?? null,
     snapshots: new Set(d.observations.map((o) => o.releaseKey).filter(Boolean)).size,
     revision: "Quarterly GDP estimates are revised in later releases; the source API gives no revision flag.",
     limitations: d.limitations,

@@ -203,6 +203,7 @@ export function IndicatorDashboard({
   const latestRow = rows.find((r) => r.period === latest?.period);
   const rate = latestRate(rows);
   const retrieved = lastRetrievedAt(rows);
+  const published = rows.map((r) => r.indexSource?.publishedAt).filter((x): x is string => !!x).sort().pop();
   const snapshots = distinctSnapshots(rows);
   // Series without an official rate say why (archive IIP bases store the index only).
   const rateMissing = config.key === "iip" && option?.role === "archive" ? "Official growth is not stored for archive base years." : config.rateMissingText;
@@ -252,7 +253,7 @@ export function IndicatorDashboard({
   // A "Source flag" column appears only when the source supplied its own flag (e.g. CPI 2012 final / F*).
   const hasFlags = rows.some((r) => !!r.indexSource?.status && r.indexSource.status !== "retrieved");
   const flagText = (st?: string | null) =>
-    !st || st === "retrieved" ? "—" : st === "source_final" ? "Final" : st === "source_provisional" ? "Provisional" : st.replace("source_status_", "Flag ") + " (meaning not documented)";
+    !st || st === "retrieved" ? "—" : ["provisional", "quick", "revised", "final"].includes(st) ? st : st === "source_final" ? "Final" : st === "source_provisional" ? "Provisional" : st.replace("source_status_", "Flag ") + " (meaning not documented)";
 
   const sortBtn = (key: TableSort, label: string) => {
     const on = sort.key === key;
@@ -500,7 +501,7 @@ export function IndicatorDashboard({
           <dd>
             From the official MoSPI API; last at{" "}
             <span className="figure">{retrieved ? formatTimestamp(retrieved) : "unknown"}</span>. Official
-            publication time: <span className="text-ink-muted">not provided by the API, so not shown.</span>
+            publication time: <span className="text-ink-muted">{published ? formatTimestamp(published) : "not provided by the API, so not shown."}</span>
           </dd>
           <dt className="text-ink-muted">Snapshots in view</dt>
           <dd>

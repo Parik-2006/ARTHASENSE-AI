@@ -15,6 +15,7 @@
  */
 
 export interface GdpObservation {
+  publishedAt?: string | null;
   fiscalYear: string; // "2025-26"
   quarter: 1 | 2 | 3 | 4;
   /** Real GDP at constant prices (level), in `unit`. null = not published / not stored (never 0). */
@@ -121,6 +122,7 @@ export function parseGdpResponse(body: unknown): GdpData | null {
       growthYoy: num(o.growth_yoy),
       releaseKey: str(src?.release_key),
       retrievedAt: str(src?.retrieved_at),
+      publishedAt: str(src?.published_at),
     });
   }
   return {

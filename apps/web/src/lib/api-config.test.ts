@@ -10,6 +10,17 @@ import {
   readFetchPolicy,
 } from "@/lib/api-config";
 
+describe("Verified economic release metadata", () => {
+  it("accepts published and pending metadata and rejects unsafe or malformed fields", async () => {
+    const { parseHeadlines } = await import("./api");
+    const row = { indicator: "GDP", period: "2026-07-01", base_year: "2022-23", retrieved_at: "2026-12-01", published_at: null,
+      next_release: null, checked_at: null, revised_periods: 0, classification: null };
+    expect(parseHeadlines([row, { ...row, classification: "provisional" }])).toHaveLength(2);
+    expect(parseHeadlines([{ ...row, classification: "private-error" }, { ...row, period: "unknown" }, null])).toEqual([]);
+    expect(parseHeadlines({ error: "unavailable" })).toEqual([]);
+  });
+});
+
 describe("URL handling", () => {
   it("defaults to the local API and strips whitespace and trailing slashes", () => {
     expect(normalizeBaseUrl(undefined)).toBe(LOCAL_API_URL);

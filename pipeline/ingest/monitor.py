@@ -180,7 +180,7 @@ def check_target(
             cap = capture_store(t.ingester, records, year, at, args)
         except (FetchError, ValidationError) as exc:
             report["rejected"] += 1
-            report["failures"].append(f"{year}: {exc}")
+            report["failures"].append(f"{year}: {type(exc).__name__}")
             continue
         previews = preview_year(conn, cap)
         for sp in previews:
@@ -288,10 +288,13 @@ def run(argv: list[str] | None = None, client: MospiClient | None = None, today:
                                 conn.rollback()
                         except Exception as exc:  # noqa: BLE001 - one broken target must not stop the others
                             conn.rollback()
-                            text = str(exc).strip().splitlines()
                             rep = {
                                 "target": t.key,
-                                "failures": [f"{type(exc).__name__}: {text[0] if text else 'no detail'}"],
+                                "failures": [
+                                    "integrity check failed"
+                                    if "integrity check failed" in str(exc).lower()
+                                    else type(exc).__name__
+                                ],
                             }
                             exit_code = 1
                             if a.apply:
@@ -308,7 +311,7 @@ def run(argv: list[str] | None = None, client: MospiClient | None = None, today:
                 if a.apply:
                     lock_conn.execute("SELECT pg_advisory_unlock(hashtext(%s))", (LOCK_KEY,))
     except psycopg.Error as exc:
-        print(f"Database error: {str(exc).splitlines()[0]}", file=sys.stderr)
+        print(f"Database error: {type(exc).__name__}", file=sys.stderr)
         return 1
     finally:
         if own:

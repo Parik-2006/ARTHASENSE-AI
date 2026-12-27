@@ -427,7 +427,7 @@ def get_iip(
     """Monthly IIP for one base year and one category. Categories are never merged."""
     _check_dates(start, end)
     if sector not in IIP_BASES[base_year]:
-        raise HTTPException(status_code=422, detail=f"sector {sector!r} does not exist for base {base_year}")
+        raise HTTPException(status_code=422, detail="Sector unavailable for this base year.")
     codes = list(iip_codes(base_year, sector))
     rows = _fetch(query_series_rows, codes, start, end, release_key, limit * 2)
     observations = _iip_observations(_by_period(rows), base_year, sector, limit)

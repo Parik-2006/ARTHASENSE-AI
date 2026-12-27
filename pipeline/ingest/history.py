@@ -116,8 +116,7 @@ def run(argv: list[str] | None = None, client: MospiClient | None = None) -> int
                 )
                 return 1
             except psycopg.Error as exc:
-                text = str(exc).strip().splitlines()
-                print(f"{year}: FAILED (database error: {text[0] if text else 'unknown'})", file=sys.stderr)
+                print(f"{year}: FAILED (database error: {type(exc).__name__})", file=sys.stderr)
                 return 1
     finally:
         if own:

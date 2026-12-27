@@ -5,10 +5,14 @@ server, so browsers normally never reach it directly; CORS is still configured e
 from ARTHASENSE_CORS_ORIGINS, never a wildcard) for any browser client that does.
 """
 
+import logging
+import os
 from typing import Literal
 
-from fastapi import FastAPI, Response
+from fastapi import FastAPI, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from app import __version__
@@ -41,7 +45,10 @@ def _health() -> Health:
     db = check_database(settings.database_url, settings.db_connect_timeout_s)
     return Health(
         status="ok" if db.status == "ok" else "degraded",
-        database=DatabaseHealth(status=db.status, detail=db.detail),
+        database=DatabaseHealth(
+            status=db.status,
+            detail="PostgreSQL available" if db.status == "ok" else "Service unavailable. Retry later.",
+        ),
     )
 
 
@@ -62,6 +69,21 @@ def create_app() -> FastAPI:
     app.include_router(indicators_router)
     app.include_router(forecasting_router)
     app.include_router(data_status_router)
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(request: Request, exc: RequestValidationError):
+        return JSONResponse({"detail": "Invalid request parameters."}, status_code=422)
+
+    @app.middleware("http")
+    async def protect_diagnostics(request: Request, call_next):
+        try:
+            response = await call_next(request)
+            if os.getenv("ARTHASENSE_LOCAL_FIXTURES") == "1":
+                response.headers["X-ArthaSense-Data"] = "Local preview - GDP is synthetic"
+            return response
+        except Exception as exc:
+            logging.getLogger("arthasense.api").error("Request failed (%s)", type(exc).__name__)
+            return JSONResponse({"detail": "Service unavailable. Retry later."}, status_code=500)
 
     @app.get("/healthz", response_model=Alive, tags=["health"])
     def healthz() -> Alive:

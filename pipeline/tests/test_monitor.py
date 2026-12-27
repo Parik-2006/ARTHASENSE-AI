@@ -241,6 +241,7 @@ def test_store_crash_is_logged_and_does_not_stop_other_targets(db, monkeypatch, 
         ).fetchall()
     assert [r[0] for r in runs] == ["wpi:2022-23", "wpi:2011-12"]  # both attempted, both logged
     assert runs[0][1] == "failed" and "integrity check failed" in runs[0][2]
+    assert "simulated" not in runs[0][2]
     assert runs[1][1] == "success"
     assert stored == [("2011-12", 2)]  # the failed target left nothing behind
     assert json.loads(capsys.readouterr().out)["targets"][0]["failures"]

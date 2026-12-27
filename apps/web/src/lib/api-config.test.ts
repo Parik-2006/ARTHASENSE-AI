@@ -124,7 +124,7 @@ describe("API client against a mocked backend (cold start, retries, errors)", ()
     const f = vi.fn(async () => Promise.reject(new Error("ECONNRESET")));
     vi.stubGlobal("fetch", f);
     const { getIndicator } = await import("@/lib/api");
-    expect(await getIndicator("iip")).toEqual({ ok: false, error: "ECONNRESET" });
+    expect(await getIndicator("iip")).toEqual({ ok: false, error: "Service unavailable. Retry shortly." });
     expect(f).toHaveBeenCalledTimes(3);
   });
 
@@ -135,7 +135,8 @@ describe("API client against a mocked backend (cold start, retries, errors)", ()
     const { getIndicator, apiConfigProblem } = await import("@/lib/api");
     const r = await getIndicator("cpi");
     delete process.env.VERCEL;
-    expect(r.ok === false && r.error).toContain("ARTHASENSE_API_URL is not set on Vercel");
+    expect(r).toEqual({ ok: false, error: "Service configuration unavailable." });
+    expect(JSON.stringify(r)).not.toContain("ARTHASENSE_API_URL");
     expect(apiConfigProblem).toBeTypeOf("function");
   });
 

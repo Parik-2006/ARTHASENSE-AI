@@ -83,11 +83,15 @@ async function apiGet(path: string, opts: { timeoutMs?: number; attempts?: numbe
 
 function httpError(res: ApiResponse): string {
   const detail = (res.body as { detail?: unknown } | null)?.detail;
-  return `API answered HTTP ${res.status}${typeof detail === "string" ? `: ${detail}` : ""}`;
+  const category = detail === "database unavailable" ? detail : typeof detail === "string" ? detail.match(/not migrated|not configured/i)?.[0] : null;
+  return `API answered HTTP ${res.status}${category ? `: ${category}` : ""}`;
 }
 
 /** A failed request on a misconfigured deployment is reported as the configuration problem, which is the real cause. */
-const errText = (err: unknown) => apiConfigProblem() ?? (err instanceof Error ? err.message : String(err));
+const errText = (err: unknown) => {
+  if (apiConfigProblem()) return "Service configuration unavailable.";
+  return err instanceof Error && /timeout|timed out/i.test(err.message) ? "timed out" : "Service unavailable. Retry shortly.";
+};
 
 export async function getApiHealth(timeoutMs = 8000): Promise<HealthResult> {
   try {

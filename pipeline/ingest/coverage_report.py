@@ -182,7 +182,7 @@ def run(argv: list[str] | None = None) -> int:
             rows = conn.execute(SERIES_SQL).fetchall()
             linking = conn.execute("SELECT count(*) FROM linking_factors").fetchone()[0]
     except psycopg.Error as exc:
-        print(f"Database error: {str(exc).splitlines()[0]}", file=sys.stderr)
+        print(f"Database error: {type(exc).__name__}", file=sys.stderr)
         return 1
     text = json.dumps(build_report(rows, linking, host), indent=2) + "\n"
     if a.out:

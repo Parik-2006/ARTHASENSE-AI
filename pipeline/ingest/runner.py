@@ -129,9 +129,8 @@ def run_cli(ing: Ingester, argv: list[str] | None = None, client: MospiClient | 
     try:
         with psycopg.connect(url, connect_timeout=5) as conn:
             stats = ing.store(conn, records, start, end, retrieved_at, args)
-    except Exception as exc:  # never echo the URL; first line of the message only
-        text = str(exc).strip().splitlines()
-        print(f"Status: FAILED (database error: {text[0] if text else type(exc).__name__})", file=sys.stderr)
+    except Exception as exc:  # never echo connection details
+        print(f"Status: FAILED (database error: {type(exc).__name__})", file=sys.stderr)
         return 1
     print(f"Release: {stats.release_key} ({'new' if stats.release_created else 'already existed'})")
     print(f"Inserted observations: {stats.inserted}")

@@ -12,6 +12,31 @@ from app.main import app
 T = datetime(2026, 11, 20, tzinfo=UTC)
 
 
+def test_old_ingestion_exceptions_are_not_public(monkeypatch):
+    row = (
+        1,
+        "cpi",
+        "check",
+        "manual",
+        "failed",
+        None,
+        None,
+        None,
+        T,
+        T,
+        0,
+        0,
+        0,
+        0,
+        0,
+        "private-provider-token",
+    )
+    monkeypatch.setattr(data_status, "_run", lambda *_: (True, [row]))
+    result = data_status.ingestion(1)
+    assert result.runs[0].error == "Update failed. Retry later."
+    assert "private-provider-token" not in result.model_dump_json()
+
+
 @pytest.fixture
 def client(monkeypatch):
     monkeypatch.setenv("ARTHASENSE_DATABASE_URL", "postgresql://u:secret@127.0.0.1:1/x")

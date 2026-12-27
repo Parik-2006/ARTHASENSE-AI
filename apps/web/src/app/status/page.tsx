@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageHeader, Panel, StatusPill } from "@/components/ui/primitives";
-import { API_URL, apiConfigProblem, getApiHealth } from "@/lib/api";
+import { apiConfigProblem, getApiHealth } from "@/lib/api";
 import { apiTone, dbTone } from "@/lib/health";
 
 export const metadata: Metadata = { title: "System status" };
@@ -19,13 +19,12 @@ async function ServiceStatus() {
       <div className="flex items-center justify-between gap-4 py-3">
         <dt>
           API (FastAPI)
-          <span className="figure ml-2 text-xs text-ink-muted">{API_URL}</span>
         </dt>
         <dd className="text-right">
           <StatusPill tone={apiTone(result)}>
-            {result.reachable ? `${result.health.status} · v${result.health.version}` : "Unreachable"}
+            {result.reachable ? result.health.status : "Unreachable"}
           </StatusPill>
-          {!result.reachable && <p className="figure mt-1 text-xs text-ink-muted">{result.error}</p>}
+          {!result.reachable && <p className="figure mt-1 text-xs text-ink-muted">Retry shortly.</p>}
         </dd>
       </div>
       <div className="flex items-center justify-between gap-4 py-3">
@@ -34,9 +33,6 @@ async function ServiceStatus() {
           <StatusPill tone={dbTone(result)}>
             {result.reachable ? result.health.database.status.replace("_", " ") : "Unknown (API unreachable)"}
           </StatusPill>
-          {result.reachable && result.health.database.detail && (
-            <p className="figure mt-1 text-xs text-ink-muted">{result.health.database.detail}</p>
-          )}
         </dd>
       </div>
     </dl>
@@ -47,17 +43,17 @@ export default function StatusPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Developers"
+        eyebrow="Availability"
         title="System status"
-        lede="Live health of the local stack. This page checks the services on every request; it never shows cached results."
+        lede="Current service availability."
       />
       <Panel
         title="Services"
-        footnote="Start the stack with `docker compose up -d db`, then `uvicorn` and `npm run dev`. See README."
+        footnote="If a service is unavailable, please try again shortly."
       >
         {apiConfigProblem() && (
           <p role="alert" className="mb-3 rounded border border-warn px-3 py-2 text-sm text-warn">
-            Configuration problem: {apiConfigProblem()}
+            Service configuration unavailable.
           </p>
         )}
         <Suspense fallback={<p className="py-3 text-sm text-ink-muted">Checking services…</p>}>

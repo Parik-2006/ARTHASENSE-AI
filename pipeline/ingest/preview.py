@@ -254,7 +254,7 @@ def run(argv: list[str] | None = None, client: MospiClient | None = None) -> int
                 previews = []
             conn.rollback()
     except psycopg.Error as exc:
-        print(f"Database error: {str(exc).strip().splitlines()[0]}", file=sys.stderr)
+        print(f"Database error: {type(exc).__name__}", file=sys.stderr)
         return 1
     finally:
         if own:

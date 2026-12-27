@@ -261,8 +261,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
     except psycopg.Error as exc:
-        text = str(exc).strip().splitlines()
-        print(f"Database error: {text[0] if text else 'unknown'}", file=sys.stderr)
+        print(f"Database error: {type(exc).__name__}", file=sys.stderr)
         return 1
     return 0
 

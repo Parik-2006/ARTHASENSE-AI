@@ -240,7 +240,8 @@ def test_unmigrated_database_gives_a_clear_503_not_a_generic_error(migrated_db_u
     for path in ("/series", "/runs", "/models", "/comparison?indicator=wpi&horizon=1"):
         r = c.get("/api/v1/forecasting" + path)
         assert r.status_code == 503, path
-        assert "not migrated" in r.json()["detail"] and "db.migrate" in r.json()["detail"]
+        assert r.json()["detail"] == "Forecasting service not migrated. Retry later."
+        assert "db.migrate" not in r.text
     get_settings.cache_clear()
 
 

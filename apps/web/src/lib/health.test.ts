@@ -11,6 +11,9 @@ const ok = {
 describe("parseApiHealth", () => {
   it("accepts a well-formed payload", () => {
     expect(parseApiHealth(ok)).toEqual(ok);
+    const privateValue = "synthetic-private-provider-error";
+    expect(JSON.stringify(parseApiHealth({ ...ok, service: privateValue, version: privateValue,
+      database: {status: "unavailable", detail: privateValue} }))).not.toContain(privateValue);
   });
 
   it("rejects malformed payloads instead of guessing", () => {

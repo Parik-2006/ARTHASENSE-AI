@@ -300,6 +300,7 @@ class IngestionResponse(BaseModel):
 def ingestion(limit: int = Query(20, ge=1, le=100)) -> IngestionResponse:
     """Most recent ingestion runs (newest first). Empty with `available: false` before migration 0003."""
     ok, rows = _run(RUNS_SQL, {"n": limit})
+    rows = [(*r[:-1], "Update failed. Retry later." if r[-1] else None) for r in rows]
     keys = list(IngestionRun.model_fields)
     return IngestionResponse(
         available=ok, runs=[IngestionRun(**dict(zip(keys, r, strict=True))) for r in rows]

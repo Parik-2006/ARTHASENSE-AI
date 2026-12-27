@@ -141,9 +141,17 @@ def run(src_url: str, dst_url: str, *, apply: bool, confirm_db: str | None, out=
     if same_target(src_url, dst_url):
         raise TransferError("source and target are the same database")
     s_id, d_id = identity(src_url), identity(dst_url)
+    if apply:
+        import os
+
+        from pipeline.ingest.safety import require_allowed_host
+
+        require_allowed_host(dst_url, os.getenv("ARTHASENSE_TRANSFER_HOST"))
     out(f"Source: {s_id}")
     out(f"Target: {d_id}")
     with connect(src_url, read_only=True) as src, connect(dst_url) as dst:
+        if apply and dst.execute("SELECT current_database()").fetchone() != (d_id.database,):
+            raise TransferError("Destination identity mismatch")
         check_preconditions(src, dst)
         out("Migrations: source and target match the repository.")
         src_state, dst_state = state(src), state(dst)

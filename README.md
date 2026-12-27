@@ -72,6 +72,42 @@ The diagram illustrates the complete end-to-end architecture — from official *
 
 ---
 
+## Phase 1 evaluation and local safety
+
+Use separate development and disposable test clusters or roles. Never use the
+application URL as the test URL. A new Docker volume runs `db/init/01-test-db.sql`.
+For existing installations provision a fresh isolated PostgreSQL instance instead
+of repurposing a populated database. As its administrator run that SQL once, then
+use the interactive psql command `\password artha_test`. The test role has CREATEDB
+only because transfer tests create temporary databases. Restrict it to the disposable
+instance. Set ARTHASENSE_TEST_DATABASE_URL in the test shell with explicit loopback
+host, port, role artha_test and database arthasense_test. Reset checks the owner,
+role privileges and disposable database comment before transactional schema reset.
+Set ARTHASENSE_DATABASE_URL separately in the development shell before migrations.
+Remote migrations and transfers require independent ARTHASENSE_MIGRATION_HOST or
+ARTHASENSE_TRANSFER_HOST respectively. The V4 import requires --confirm-host and
+--confirm-db. Historical rollback SQL is rehearsal-only.
+
+Default backtests use the latest stored vintage retrospectively. For single series,
+`python -m pipeline.forecasting.cli backtest --indicator wpi --models naive --point-in-time`
+uses midnight UTC at the start of the first target period. Training uses only
+preceding periods available by then, conservatively taking the later of retrieval
+and known publication. Missing windows are skipped, never filled. The recorded
+origin date denotes the last training period. Scoring uses latest stored actuals,
+not first releases. Revised actuals cannot calibrate historical intervals in this
+mode. Linked histories require retrospective mode. Historical availability may be
+too sparse for any eligible origin.
+
+MAE and RMSE measure level errors, bias is forecast minus actual, sMAPE uses
+absolute magnitudes (two zeros contribute zero), and MASE uses the training
+window's mean absolute one-step change, omitting zero scales. Coverage counts
+in-band actuals and width measures spread. Five eligible origins permit reporting,
+twelve permit ranking on matching snapshots and origins. V4 suites persist exact
+backtest experiment references per horizon in existing JSON configuration.
+Backtest cutoffs precede the final fit. Missing references, including legacy and
+standalone forecasts, do not establish validation. Run the complete V4 suite to
+store matching evidence. No schema migration is needed.
+
 ## 🚀 How to Run Locally
 
 1. **Clone the Repository**

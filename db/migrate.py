@@ -16,6 +16,7 @@ from pathlib import Path
 import psycopg
 
 from db.target import connect
+from pipeline.ingest.safety import require_allowed_host
 
 MIGRATIONS_DIR = Path(__file__).parent / "migrations"
 
@@ -36,8 +37,12 @@ def _applied(conn: psycopg.Connection) -> dict[str, str]:
 
 
 def migrate(database_url: str) -> list[str]:
+    require_allowed_host(database_url, os.getenv("ARTHASENSE_MIGRATION_HOST"))
     applied_now = []
     with connect(database_url) as conn:
+        expected = psycopg.conninfo.conninfo_to_dict(database_url).get("dbname")
+        if not expected or conn.execute("SELECT current_database()").fetchone() != (expected,):
+            raise RuntimeError("Database identity mismatch")
         done = _applied(conn)
         for version, sql, digest in _migrations():
             if version in done:

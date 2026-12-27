@@ -2,6 +2,13 @@
 -- the read-only production export on 2026-11-22: releases.id <= 9, series.id <= 20, observations.id <= 415.
 -- Everything the import created has a larger id. Review the SELECT before COMMIT; expected: 1 / 12 / 9 / 415 / 176 / 1195 / 718.
 BEGIN;
+DO $$
+BEGIN
+  IF current_setting('arthasense.rollback_confirmation', true)
+       IS DISTINCT FROM current_database() || ':2026-11-pre-import' THEN
+    RAISE EXCEPTION 'Historical rollback requires independent destination and release confirmation';
+  END IF;
+END $$;
 DELETE FROM source_artifacts WHERE release_id > 9;
 DELETE FROM observations     WHERE release_id > 9;
 DELETE FROM releases         WHERE id > 9;
@@ -12,4 +19,5 @@ SELECT (SELECT count(*) FROM sources) AS sources, (SELECT count(*) FROM series) 
        (SELECT count(*) FROM observations) AS observations, (SELECT count(*) FROM forecast_runs) AS forecast_runs,
        (SELECT count(*) FROM forecasts) AS forecasts, (SELECT count(*) FROM scores) AS scores,
        (SELECT md5(string_agg(row_to_json(t)::text, '|' ORDER BY row_to_json(t)::text COLLATE "C")) FROM observations t) AS observations_fp;
-COMMIT;
+-- End a reviewed rehearsal safely. Only a separately reviewed recovery copy may commit.
+ROLLBACK;

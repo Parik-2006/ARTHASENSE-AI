@@ -53,10 +53,10 @@ SELECT s.code, s.indicator, s.base_year, s.unit,
                                GROUP BY period_date HAVING count(*) > 1) d) AS months_in_several_snapshots,
        (SELECT count(*) FROM observations o WHERE o.series_id = s.id) AS observations,
        (SELECT count(*) FROM observations o JOIN releases r ON r.id = o.release_id
-         WHERE o.series_id = s.id AND r.published_at IS NULL) AS obs_without_published_at,
+         WHERE o.series_id = s.id AND r.published_at IS NULL AND NOT EXISTS (SELECT 1 FROM publication_evidence pe WHERE pe.observation_id=o.id)) AS obs_without_published_at,
        (SELECT count(*) FROM observations o JOIN releases r ON r.id = o.release_id
          WHERE o.series_id = s.id
-           AND (r.source_url IS NULL OR r.content_sha256 IS NULL)) AS obs_without_source_artifact
+           AND (r.source_url IS NULL OR r.content_sha256 IS NULL OR NOT EXISTS (SELECT 1 FROM source_artifacts sa WHERE sa.release_id=r.id))) AS obs_without_source_artifact
   FROM series s ORDER BY s.indicator, s.base_year DESC, s.code
 """
 
@@ -74,12 +74,15 @@ def analyse_series(
 ) -> dict[str, Any]:
     ns = sorted({_n(m) for m in months})
     have = set(ns)
-    missing = [_ym(n) for n in range(ns[0], ns[-1] + 1) if n not in have] if ns else []
+    stride = 3 if indicator == "GDP" else 1
+    missing = [_ym(n) for n in range(ns[0], ns[-1] + 1, stride) if n not in have] if ns else []
     return {
         "code": code, "indicator": indicator, "base_year": base_year, "unit": unit,
-        "kind": "index" if code.endswith(".index") else "official_rate",
+        "kind": "level" if code.endswith(".level") else "index" if code.endswith(".index") else "official_rate",
+        "frequency": "quarterly" if stride==3 else "monthly",
+        "periods_stored":len(ns),"periods_expected":len(ns)+len(missing),"missing_periods":missing,
         "first": _ym(ns[0]) if ns else None, "last": _ym(ns[-1]) if ns else None,
-        "months_stored": len(ns), "months_in_span": (ns[-1] - ns[0] + 1) if ns else 0,
+        "months_stored": len(ns), "months_in_span": len(ns)+len(missing),
         "missing_months": missing,
         "off_first_of_month": sum(1 for m in months if m.day != 1),
         **extra,
@@ -157,9 +160,46 @@ def build_report(rows: list[tuple[Any, ...]], linking_factors: int, host: str) -
             "published_at_missing_on_every_observation": all(
                 x["observations_without_published_at"] == x["observations"] for x in series
             ),
-            "reason": "The MoSPI API does not return publication dates; none are invented.",
+            "reason": "Bulk MoSPI API snapshots lack publication dates. Selected observation dates are separately verified in publication_evidence.",
         },
     }  # fmt: skip
+
+
+def annual_change(values, period):
+    """Absolute calendar lookup, never the twelfth previous available row."""
+    current = values.get(period)
+    prior = values.get(period.replace(year=period.year - 1))
+    return None if current is None or prior is None or prior == 0 else 100 * (current / prior - 1)
+
+
+def headline_checks(conn):
+    from pipeline.forecasting.experiments import INDICATORS
+    from pipeline.ingest.preview import LATEST_SQL
+
+    out = {}
+    for name, code in INDICATORS.items():
+
+        def series(key):
+            return dict(conn.execute(LATEST_SQL, (key, date(1900, 1, 1), date.max)))
+
+        levels = series(code)
+        if not levels:
+            continue
+        rate_code = code.rsplit(".", 1)[0] + (".inflation_yoy" if name == "cpi" else ".growth_yoy")
+        rates = series(rate_code)
+        changes = {d: annual_change(levels, d) for d in levels}
+        diff = {str(d): float(changes[d] - v) for d, v in rates.items() if changes.get(d) is not None}
+        last = max(levels)
+        out[name] = {
+            "period": str(last),
+            "official_yoy_pct": str(rates[last]) if last in rates else None,
+            "derived_yoy_pct": float(changes[last]) if changes[last] is not None else None,
+            "comparable_rates": len(diff),
+            "max_absolute_difference_pp": max(map(abs, diff.values()), default=None),
+            "review_over_0_1pp": {k: v for k, v in diff.items() if abs(v) > 0.1},
+            "unavailable_calendar_pairs": sum(v is None for v in changes.values()),
+        }
+    return out
 
 
 def run(argv: list[str] | None = None) -> int:
@@ -180,11 +220,22 @@ def run(argv: list[str] | None = None) -> int:
         with psycopg.connect(url, connect_timeout=5) as conn:
             conn.read_only = True
             rows = conn.execute(SERIES_SQL).fetchall()
+            changes = headline_checks(conn)
             linking = conn.execute("SELECT count(*) FROM linking_factors").fetchone()[0]
     except psycopg.Error as exc:
         print(f"Database error: {type(exc).__name__}", file=sys.stderr)
         return 1
-    text = json.dumps(build_report(rows, linking, host), indent=2) + "\n"
+    report = build_report(rows, linking, host)
+    report["headline_change_checks"] = changes
+    for series in report["series"]:
+        series["severity"] = (
+            "CRITICAL"
+            if series["observations_without_source_artifact"] or series["off_first_of_month"]
+            else "WARNING"
+            if series["missing_periods"] or series["observations_without_published_at"]
+            else "INFORMATIONAL"
+        )
+    text = json.dumps(report, indent=2) + "\n"
     if a.out:
         a.out.parent.mkdir(parents=True, exist_ok=True)
         a.out.write_text(text, encoding="utf-8")

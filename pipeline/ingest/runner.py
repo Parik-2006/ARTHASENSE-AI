@@ -59,18 +59,16 @@ def build_parser(ing: Ingester) -> argparse.ArgumentParser:
 def fetch_range(
     ing: Ingester, client: MospiClient, start: int, end: int, delay_s: float, args: argparse.Namespace
 ) -> tuple[list[Any], int, datetime]:
-    """Fetch year by year, validate everything together. Returns (records, raw count, first retrieval)."""
+    """Fetch year by year, validate everything together. Returns (records, raw count, completion time)."""
     raw: list[dict[str, Any]] = []
-    retrieved_at: datetime | None = None
     for i, year in enumerate(range(start, end + 1)):
         if i:
             time.sleep(delay_s)
         result = ing.fetch_year(client, year, delay_s, args)
         if not result.records:
             raise FetchError(f"MoSPI returned no records for {year}")
-        retrieved_at = retrieved_at or result.retrieved_at
         raw.extend(result.records)
-    return ing.validate(raw, start, end, args), len(raw), retrieved_at or datetime.now(UTC)
+    return ing.validate(raw, start, end, args), len(raw), datetime.now(UTC)
 
 
 def make_client() -> MospiClient:

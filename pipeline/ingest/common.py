@@ -110,12 +110,20 @@ def _get_json(
         except httpx.TransportError as exc:  # timeouts, connection errors
             last = type(exc).__name__
             continue
+        if resp.status_code == 429 and "retry-after" in resp.headers:
+            delay = resp.headers["retry-after"]
+            if not delay.isdigit() or int(delay) > 60:
+                raise FetchError("Rate limited. Defer until provider permits another request")
+            if attempt < max_retries:
+                sleep(int(delay))
         if resp.status_code in RETRY_STATUS:
             last = f"HTTP {resp.status_code}"
             continue
         if resp.status_code != 200:
             raise FetchError(f"MoSPI returned HTTP {resp.status_code} (not retried)")
         try:
+            if resp.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
+                raise FetchError("MoSPI returned malformed JSON or unexpected content type")
             payload = resp.json()
         except ValueError:
             raise FetchError("MoSPI returned malformed JSON") from None
@@ -148,7 +156,6 @@ def fetch_paginated(
     sleep = sleep or time.sleep  # resolved per call so tests can patch time.sleep
     if not min_page_size <= page_size <= MAX_PAGE_SIZE:
         raise ValueError(f"page_size must be between {min_page_size} and {MAX_PAGE_SIZE}")
-    retrieved_at = datetime.now(UTC)
     counter = [0]
     collected: list[dict[str, Any]] = []
     seen_keys: set[Any] = set()
@@ -194,7 +201,7 @@ def fetch_paginated(
         page += 1
     if len(collected) != total_records:
         raise FetchError(f"expected {total_records} records, collected {len(collected)}")
-    return PagedResult(collected, total_pages, counter[0], retrieved_at)
+    return PagedResult(collected, total_pages, counter[0], datetime.now(UTC))
 
 
 # ---------------------------------------------------------------------------------------------

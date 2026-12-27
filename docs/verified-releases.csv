@@ -1,0 +1,8 @@
+indicator,period,value,published_at,classification,next_release,document_url
+GDP,2026-07-01,8138585,2026-11-30T16:00:00+05:30,quarterly,2027-02-26,https://www.mospi.gov.in/uploads/latestreleasesfiles/1796035596614-Press%20Note%20on%20GDP%20Estimates%20for%20Q2%202026-27.pdf
+CPI,2026-11-01,110.43,2026-12-14T16:00:00+05:30,provisional,2027-01-12,https://www.mospi.gov.in/uploads/latestreleasesfiles/1797245162241-Press%20Release%20of%20CPI%20for%20November%202026.pdf
+WPI,2026-11-01,113.6,2026-12-14T12:00:00+05:30,provisional,2027-01-14,https://www.eaindustry.nic.in/press_release/press_release_202611.pdf
+IIP,2026-10-01,126.3,2026-11-30T16:00:00+05:30,quick,2026-12-28,https://mospi.gov.in/uploads/latestreleasesfiles/1796035229328-IIP%20Press%20Release%20October%202026.pdf
+CPI,2026-10-01,110.05,2026-11-12T16:00:00+05:30,provisional,,https://mospi.gov.in/uploads/latestreleasesfiles/1794480048335-Press%20Release%20of%20CPI%20for%20October%202026%20.pdf
+CPI,2026-10-01,110.06,2026-12-14T16:00:00+05:30,final,,https://www.mospi.gov.in/uploads/latestreleasesfiles/1797245162241-Press%20Release%20of%20CPI%20for%20November%202026.pdf
+IIP,2026-09-01,123.8,2026-11-30T16:00:00+05:30,revised,,https://mospi.gov.in/uploads/latestreleasesfiles/1796035229328-IIP%20Press%20Release%20October%202026.pdf

@@ -48,6 +48,8 @@ class RecordingClient(MospiClient):
         sha = hashlib.sha256(resp.content).hexdigest()
         raw = self._dir / "raw"
         raw.mkdir(parents=True, exist_ok=True)
+        if (raw / sha).exists() and hashlib.sha256((raw / sha).read_bytes()).hexdigest() != sha:
+            raise ValueError("Archive checksum mismatch")
         if not (raw / sha).exists():
             (raw / sha).write_bytes(resp.content)
         self._log.append(

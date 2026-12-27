@@ -72,6 +72,43 @@ def test_evaluable_horizon_rule():
     assert forecasting._evaluable(30) == [1, 3, 6]  # 30-18-12+1 = 1 < 5 -> 12 dropped
 
 
+@pytest.mark.integration
+def test_verified_forecast_relationship(migrated_db_url):
+    import psycopg
+
+    from pipeline.forecasting.experiments import backtest_records, load_indicator, v4_future_records
+    from pipeline.forecasting.persistence import store_run
+
+    seed_all(migrated_db_url)
+    with psycopg.connect(migrated_db_url) as conn:
+        ts = load_indicator(conn, "wpi")
+        checks = backtest_records(
+            ts, "wpi", "naive", (1, 3), initial_train=18, suite="v4_current", config_set="v4"
+        )
+        future, _ = v4_future_records(ts, "wpi", "current", evaluations=checks)
+        _, fid = store_run(conn, future[0])
+        assert forecasting.compatible_runs(conn, fid) == {}
+        ids = {r.horizon: store_run(conn, r)[1] for r in checks}
+        assert forecasting.compatible_runs(conn, fid) == ids
+        for field in (
+            "model",
+            "frequency",
+            "training_data",
+            "pipeline_version",
+            "evaluation_policy",
+            "actual_policy",
+        ):
+            with conn.transaction(force_rollback=True):
+                conn.execute(
+                    "UPDATE forecast_runs SET configuration="
+                    "jsonb_set(configuration,ARRAY[%s]::text[],'123') WHERE id=%s",
+                    (field, ids[1]),
+                )
+                assert forecasting.compatible_runs(conn, fid) == {3: ids[3]}
+        conn.execute("UPDATE forecast_runs SET status='failed' WHERE id=%s", (ids[1],))
+        assert forecasting.compatible_runs(conn, fid) == {3: ids[3]}
+
+
 # ---- integration: real stored experiments -------------------------------------------------------
 
 

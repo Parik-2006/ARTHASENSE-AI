@@ -361,6 +361,7 @@ def list_series() -> list[SeriesInfo]:
 
 
 class Run(BaseModel):
+    evaluation_runs: dict[int, int] = {}
     id: int
     experiment_id: str | None
     indicator: str | None
@@ -627,6 +628,41 @@ class LatestForecast(BaseModel):
     note: str
 
 
+def compatible_runs(conn: psycopg.Connection, forecast_id: int) -> dict[int, int]:
+    """Resolve only explicit experiment references, independently checking both persisted runs."""
+    matches = conn.execute(
+        """SELECT b.horizon, b.id
+           FROM forecast_runs f
+           JOIN forecast_runs b ON b.series_id=f.series_id AND b.model_name=f.model_name
+             AND b.model_version=f.model_version AND b.random_seed=f.random_seed
+             AND b.snapshot_policy=f.snapshot_policy AND b.dataset_fingerprint=f.dataset_fingerprint
+             AND b.training_start=f.training_start AND b.training_cutoff < f.training_cutoff
+             AND b.experiment_id=f.configuration->'evaluation_ids'->>(b.horizon::text)
+           JOIN scores s ON s.run_id=b.id AND s.metric='mae'
+           WHERE f.id=%s AND f.kind='forecast' AND f.status='completed'
+             AND b.kind='backtest' AND b.status='completed' AND b.horizon BETWEEN 1 AND f.horizon
+             AND b.n_origins >= %s AND b.n_origins=s.n_samples AND s.metric_value>=0
+             AND b.origins_fingerprint IS NOT NULL AND b.dataset_fingerprint <> ''
+             AND b.configuration->'model'=f.configuration->'model'
+             AND b.configuration->'config_set'=f.configuration->'config_set'
+             AND b.configuration->'pipeline_version'=f.configuration->'pipeline_version'
+             AND b.configuration->'evaluation_policy'=f.configuration->'evaluation_policy'
+             AND b.configuration->'actual_policy'=f.configuration->'actual_policy'
+             AND b.configuration->'training_data' IS NOT DISTINCT FROM f.configuration->'training_data'
+             AND b.configuration->'frequency' IS NOT DISTINCT FROM f.configuration->'frequency'
+             AND b.configuration->'initial_train'=f.configuration->'validation_initial_train'
+             AND b.configuration->>'step'='1' AND b.configuration->'window'='null'::jsonb
+             AND b.configuration->'origin_counts'->>'eligible'=b.n_origins::text
+             AND b.configuration->'origin_counts'->>'failed'='0'
+             AND b.n_origins=(SELECT count(*) FROM forecasts p WHERE p.run_id=b.id
+                  AND p.actual_value IS NOT NULL AND p.point_forecast IS NOT NULL
+                  AND p.origin_date<p.target_date AND p.target_date<=f.training_cutoff AND p.step=b.horizon)
+        """,
+        (forecast_id, MIN_ORIGINS_EVALUATE),
+    )
+    return dict(matches.fetchall())
+
+
 @router.get("/forecasts/latest", response_model=LatestForecast)
 def latest_forecast(
     indicator: Indicator, model: ModelId, horizon: Annotated[int, Query(ge=1, le=24)]
@@ -648,10 +684,12 @@ def latest_forecast(
             " interval_method FROM forecasts WHERE run_id=%s AND step <= %s ORDER BY target_date",
             (row[0], horizon),
         ).fetchall()
+        run = _run(row)
+        run.evaluation_runs = compatible_runs(conn, run.id)
     items = [ForecastRow(origin_date=o, target_date=t, step=s, forecast=float(p), actual=None, lower_80=_num(l8),
                          upper_80=_num(u8), lower_95=_num(l95), upper_95=_num(u95), interval_method=m)
              for o, t, s, p, _a, l8, u8, l95, u95, m in rows]  # fmt: skip
-    return LatestForecast(run=_run(row), items=items, note="Genuine future forecast. " + DISCLAIMER)
+    return LatestForecast(run=run, items=items, note="Genuine future forecast. " + DISCLAIMER)
 
 
 class ScoreRow(BaseModel):
@@ -730,7 +768,7 @@ _INSUFFICIENT = (
 @router.get("/model-status", response_model=ModelStatusPage)
 def model_status(indicator: Indicator) -> ModelStatusPage:
     """Status of each of the eight algorithms for one indicator, derived from the stored runs only:
-    available (a validated future forecast is stored), insufficient_history, training_failed, not_trained
+    available (a future forecast is stored), insufficient_history, training_failed, not_trained
     (nothing stored, or backtested without a stored future forecast), unsupported (the model cannot run here)."""
     code = INDICATOR_SERIES[indicator]
     with _db() as conn:
@@ -833,11 +871,14 @@ def comparison(indicator: Indicator, horizon: Annotated[int, Query(ge=1, le=24)]
             " WHERE s.code=%s AND fr.kind='backtest' AND fr.horizon=%s ORDER BY fr.created_at DESC, fr.id DESC",
             (code, horizon),
         ).fetchall()
-        done = [r for r in rows if r[5] == "completed"]
+        done = [
+            r for r in rows if r[5] == "completed" and r[12] and r[13] and (r[9] or 0) >= MIN_ORIGINS_EVALUATE
+        ]
         mets, wins = _metrics_for(conn, [r[0] for r in done]), _windows(conn, [r[0] for r in done])
     grouped: dict[tuple[str | None, str | None], list[tuple]] = {}
     for r in done:
-        grouped.setdefault((r[12], r[13]), []).append(r)
+        if "mae" in mets.get(r[0], {}):
+            grouped.setdefault((r[12], r[13]), []).append(r)
     groups: list[ComparisonGroup] = []
     for (dfp, ofp), members in grouped.items():
         latest_by_model: dict[str, tuple] = {}

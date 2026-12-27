@@ -7,6 +7,7 @@ import { beatsBaseline, INDICATOR_IDS, type IndicatorId, type Statement } from "
 import { forecastStatements, observedStatements } from "@/lib/intelligence";
 import { latestObservation, withMomChange } from "@/lib/indicator";
 import { CONFIGS } from "@/lib/indicators";
+import { matchingComparison } from "@/lib/forecast-evidence";
 
 const TAG: Record<Statement["kind"], string> = {
   observed: "Official / observed",
@@ -61,14 +62,15 @@ async function Section({ id }: { id: IndicatorId }) {
       const horizon = Math.min(run.horizon, 3);
       const [fc, cmp] = await Promise.all([getLatestForecast(id, pick, run.horizon), getComparison(id, horizon)]);
       if (fc.ok && fc.data.run) {
-        const beats = beatsBaseline(cmp.ok ? cmp.data : null, pick);
-        const grp = cmp.ok ? cmp.data.groups.find((g) => g.models.some((m) => m.model === pick)) : undefined;
+        const match = matchingComparison(cmp.ok ? cmp.data : null, fc.data.run, horizon);
+        const grp = match?.groups[0];
+        const beats = grp?.rankable ? beatsBaseline(match, pick) : null;
         forecastBlock = forecastStatements({
           name: config.shortName, modelName: models.data.find((m) => m.id === pick)?.name ?? pick,
           latestIndex: latest?.index ?? null, items: fc.data.items, horizon, run: fc.data.run,
           beatsNaive: beats, backtestOrigins: grp?.n_origins ?? null,
         }); // prettier-ignore
-        note = `Forecast statements use the ${horizon}-month horizon.`;
+        note = `Forecast statements use the ${horizon}-month horizon. ${match ? "Retrospective evaluation." : "Matching evaluation unavailable."}`;
       }
     }
   }

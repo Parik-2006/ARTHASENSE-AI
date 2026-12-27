@@ -142,6 +142,7 @@ export function trainingLine(th: TrainingHistory): string {
 }
 
 export interface Run {
+  evaluation_runs?: Record<number, number>;
   id: number;
   experiment_id: string | null;
   indicator: ForecastId | null;
@@ -218,6 +219,7 @@ export interface ComparedModel {
 }
 
 export interface ComparisonGroup {
+  dataset_fingerprint?: string | null;
   group_id: string;
   indicator: ForecastId;
   horizon: number;
@@ -315,7 +317,9 @@ export function parseModelStatus(v: unknown): ModelStatusPage | null {
 export function parseComparison(v: unknown): Comparison | null {
   if (!rec(v) || !isStr(v.indicator) || !isNum(v.horizon) || !Array.isArray(v.groups) || !Array.isArray(v.excluded)) return null;
   const ok = v.groups.every(
-    (g) => rec(g) && has(g, { group_id: isStr, n_origins: isNum, rankable: (x) => typeof x === "boolean", best: rec, warnings: Array.isArray, models: Array.isArray }),
+    (g) => rec(g) && has(g, { group_id: isStr, n_origins: isNum, rankable: (x) => typeof x === "boolean", best: rec, warnings: Array.isArray, models: Array.isArray })
+      && Array.isArray(g.models) && g.models.every((m: unknown) => rec(m) && isNum(m.run_id) && isStr(m.model)
+        && rec(m.metrics) && Object.values(m.metrics).every(isNum)),
   );
   return ok ? (v as unknown as Comparison) : null;
 }

@@ -18,7 +18,7 @@ import { DEFINITION } from "@/lib/indicator-view";
 
 export const DISCLAIMER =
   "Forecasts are statistical estimates of index levels and real GDP, not official statistics and not guaranteed outcomes. " +
-  "Accuracy figures come from rolling-origin backtests on a short history, so they are indicative.";
+  "Accuracy figures come from retrospective rolling-origin backtests on a short history, so they are indicative.";
 
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 

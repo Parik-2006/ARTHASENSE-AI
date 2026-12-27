@@ -276,6 +276,17 @@ export function pickDefaultV4(
 
 /** Default view: the reader's choice from the URL, else `pickDefaultV4`, with every candidate scored on the SAME
  *  evaluation set. `preferH` = 6 for monthly indicators, 4 for quarterly GDP. */
+/** Match by server-verified run ID. Historical comparison pages can still inspect all groups. */
+export function matchingComparison(c: Comparison | null | undefined, run: Run, horizon: number): Comparison | null {
+  const id = run.evaluation_runs?.[horizon];
+  if (!Number.isInteger(id) || !c || run.kind !== "forecast" || run.status !== "completed" ||
+      !run.dataset_fingerprint || run.indicator !== c.indicator || c.horizon !== horizon || horizon > run.horizon) return null;
+  const groups = c.groups.filter((g) => g.indicator === run.indicator && g.horizon === horizon &&
+    g.dataset_fingerprint === run.dataset_fingerprint && g.n_origins >= MIN_ORIGINS &&
+    g.models.some((m) => m.model === run.model && m.run_id === id && m.n_origins === g.n_origins && Number.isFinite(m.metrics.mae)));
+  return groups.length === 1 ? { ...c, groups } : null;
+}
+
 export function chooseView(
   views: ForecastView[],
   comparisons: Record<number, Comparison | null | undefined>,
@@ -284,9 +295,16 @@ export function chooseView(
   preferH = 6,
   unit: "monthly" | "quarterly" = "monthly",
 ): { view: ForecastView; evidence: Evidence; reason: string } | null {
-  const scored = views.map((v) => ({ v, e: evidenceReliability(comparisons[v.horizon], v.model, isStale(v.rows, latestPeriod)) }));
+  const scored = views.map((v) => {
+    const match = v.run.model === v.model ? matchingComparison(comparisons[v.horizon], v.run, v.horizon) : null;
+    return { v, e: evidenceReliability(match, v.model, isStale(v.rows, latestPeriod)) };
+  });
+  const comparable = (h: number) => {
+    const pool = scored.filter(({ v }) => v.horizon === h);
+    return pool.every(({ e }) => e.set?.group.rankable && e.set.group.group_id === pool[0].e.set?.group.group_id);
+  };
   const pick = pickDefaultV4(
-    scored.map(({ v, e }) => ({ model: v.model, horizon: v.horizon, level: e.level, mae: e.set?.model.metrics.mae ?? null })),
+    scored.map(({ v, e }) => ({ model: v.model, horizon: v.horizon, level: e.level, mae: comparable(v.horizon) ? e.set?.model.metrics.mae ?? null : null })),
     want,
     preferH,
     unit,
@@ -295,7 +313,9 @@ export function chooseView(
   const hit = scored.find(({ v }) => v.model === pick.model && v.horizon === pick.horizon);
   if (!hit) return null;
   const reason = pick.reason.startsWith("Strongest")
-    ? `${pick.reason} Every model was scored on the same ${hit.e.set?.group.n_origins ?? 0} test origins. It is not a claim that it is best at every horizon, and differences are not tested for statistical significance.`
+    ? comparable(hit.v.horizon)
+      ? `${pick.reason} Every model was scored on the same ${hit.e.set?.group.n_origins ?? 0} test origins. Differences are not tested for statistical significance.`
+      : "Selected by evidence category and model simplicity. No common rankable evaluation window."
     : pick.reason;
   return { view: hit.v, evidence: hit.e, reason };
 }

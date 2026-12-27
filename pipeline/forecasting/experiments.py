@@ -284,6 +284,10 @@ def backtest_records(
         ident = experiment_id({"v": CODE_VERSION, "kind": "backtest", "series": ts.series_code, "model": model_id,
                                "mcfg": mcfg, "seed": seed, "h": h, "icfg": base_cfg, "fp": fp,
                                "ofp": kw.get("origins_fingerprint")})  # fmt: skip
+        if config_set == "v4":
+            ident = experiment_id(
+                {"backtest": ident, "contract": 2, "policy": policy, "version": spec.cls.version}
+            )
         return RunRecord(ident, "backtest", indicator, ts.series_code, model_id, spec.name, spec.cls.version, cfg,
                          seed, h, status, error, suite, ts.snapshot_policy, fp, kw.get("origins_fingerprint"),
                          kw.get("training_start"), kw.get("training_cutoff", periods[min(initial_train, len(periods)) - 1]),

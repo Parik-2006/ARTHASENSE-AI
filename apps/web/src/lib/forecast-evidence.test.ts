@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   chooseView,
+  matchingComparison,
   evidenceFor,
   evidenceReliability,
   forecastViews,
@@ -23,7 +24,7 @@ const cm = ([model, n, mae, c80, c95]: M, id: number): ComparedModel => ({
   vs_baseline_mae_pct: null,
 }); // prettier-ignore
 const group = (id: string, n: number, rows: M[], start = "2025-03-01", end = "2026-10-01"): ComparisonGroup => ({
-  group_id: id, indicator: "wpi", horizon: 6, evaluation_start: start, evaluation_end: end, n_origins: n, comparable: true,
+  group_id: id, dataset_fingerprint: "d", indicator: "wpi", horizon: 6, evaluation_start: start, evaluation_end: end, n_origins: n, comparable: true,
   rankable: n >= 12, best: {}, warnings: [], models: rows.map(cm),
 }); // prettier-ignore
 
@@ -103,10 +104,21 @@ describe("before/after table in the verification report", () => {
 describe("horizon views and default choice", () => {
   const six = (model: string, id: number) => ({
     model,
-    run: run({ id, model, kind: "forecast", horizon: 6, training_cutoff: "2026-09-01" }),
+    run: run({ id, model, kind: "forecast", horizon: 6, training_cutoff: "2026-09-01",
+      evaluation_runs: { 6: IIP_CORE.models.find((m) => m.model === model)!.run_id + 100 } }),
     items: [1, 2, 3, 4, 5, 6].map((s) => ({ ...fc(`2026-${String(9 + s).padStart(2, "0")}-01`.replace("2026-13", "2027-01").replace("2026-14", "2027-02").replace("2026-15", "2027-03"), 100 + s, s, 99), origin_date: "2026-09-01" })),
   });
   const stored = [six("arima", 116), six("ets", 115), six("naive", 113), six("drift", 114)];
+  const linked = cmp(IIP_ML, { ...IIP_CORE, models: IIP_CORE.models.map((m) => ({ ...m, run_id: m.run_id + 100 })) });
+  it("rejects stale or unlinked comparisons and never borrows another run's metrics", () => {
+    const r = stored[0].run;
+    expect(matchingComparison(linked, r, 6)?.groups).toHaveLength(1);
+    for (const changed of [run(), { ...r, evaluation_runs: {} }, { ...r, model: "ets" }, { ...r, dataset_fingerprint: "new" }])
+      expect(matchingComparison(linked, changed, 6)).toBeNull();
+    expect(matchingComparison(linked, r, 3)).toBeNull();
+    expect(matchingComparison({ ...linked, indicator: "gdp" }, r, 6)).toBeNull();
+    expect(matchingComparison(IIP, r, 6)).toBeNull();
+  });
   it("offers 1, 3 and 6 months from one stored 6-step run, never more than stored", () => {
     const v = forecastViews(stored).filter((x) => x.model === "arima");
     expect(v.map((x) => x.horizon)).toEqual([1, 3, 6]);
@@ -120,7 +132,7 @@ describe("horizon views and default choice", () => {
     for (const v of forecastViews(stored)) for (const r of v.rows) expect(r.target_date > v.run.training_cutoff).toBe(true);
   });
   it("IIP default becomes ARIMA (supported, same 19 origins for all candidates)", () => {
-    const pick = chooseView(forecastViews(stored), { 6: IIP }, "2026-09-01");
+    const pick = chooseView(forecastViews(stored), { 6: linked }, "2026-09-01");
     expect(pick?.view.model).toBe("arima");
     expect(pick?.view.horizon).toBe(6);
     expect(pick?.reason).toContain("same 19 test origins");

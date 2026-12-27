@@ -291,6 +291,7 @@ export function ForecastExplorer({
           </dt>
           <dd className="mt-1.5">
             <ReliabilityMeter level={ev.level} />
+            <p className="text-xs text-ink-muted">{ev.set ? `Retrospective evaluation · run #${ev.set.model.run_id}` : "Matching evaluation unavailable"}</p>
           </dd>
           <dd className="mt-1 text-xs text-ink-muted">{plainReliability(ev)}</dd>
         </div>

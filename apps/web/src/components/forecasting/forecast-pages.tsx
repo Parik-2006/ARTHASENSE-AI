@@ -1,3 +1,4 @@
+import { inLakhCrore } from "@/lib/forecast-meta";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ForecastExplorer, ReliabilityBanner } from "@/components/forecasting/forecast-explorer";
@@ -110,7 +111,7 @@ export function ForecastCard({ s, anchor }: { s: Summary; anchor: boolean }) {
   const big = (v: number) =>
     quarterly ? (
       <span className="whitespace-nowrap">
-        ₹{(v / 100_000).toFixed(2)}
+        ₹{inLakhCrore(v).toFixed(2)}
         <span className="ml-1 whitespace-nowrap text-xs font-normal text-ink-muted">lakh cr</span>
       </span>
     ) : (

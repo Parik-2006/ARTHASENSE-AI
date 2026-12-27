@@ -4,6 +4,18 @@ import { forecastMeta, forecastsToCsvV4, impliedYoy } from "@/lib/forecast-meta"
 import { modelDetail, periodAdj, periodLabel, periodsText, quarterOfLabel, type TrainingHistory, trainingLine } from "@/lib/forecasting";
 import { fc, run } from "@/lib/forecasting-fixtures";
 
+it.each([250000, 0, -12.375, 9876543210.5])("exports raw crore values and bounds for %s", (value) => {
+  const row = { ...fc("2026-07-01", value, 1), lower_80: value - 1, upper_80: value + 1, lower_95: null, upper_95: null };
+  const csv = forecastsToCsvV4([row], {
+    indicator: "GDP", baseYear: "2022-23", seriesId: null, publisher: 'A, "B"', modelId: "ets", modelName: "ETS",
+    run: run({}), latest: null, reliability: "Limited", history: [],
+  });
+  expect(csv).toContain(`,${value},,${value - 1},${value + 1},,,`);
+  expect(csv).toContain('"A, ""B"""');
+  expect(forecastMeta("gdp").value(value)).toBe(`₹${(value / 100000).toFixed(2)} lakh cr`);
+  expect(forecastMeta("wpi").value(value)).toBe(value.toFixed(2));
+});
+
 describe("fiscal quarters", () => {
   it("labels quarters by India's fiscal year (Q1 = Apr–Jun)", () => {
     expect(quarterOfLabel("2026-04-01")).toBe("Q1 FY2026-27");
@@ -44,6 +56,9 @@ describe("implied year-on-year growth", () => {
     }); // prettier-ignore
     const [head, row] = csv.trim().split("\r\n");
     expect(head).toContain("target_quarter");
+    expect(head).toContain("lower_80_rs_crore,upper_80_rs_crore,lower_95_rs_crore,upper_95_rs_crore");
+    expect(row).toContain("₹ crore");
+    expect(row).not.toContain("lakh crore");
     expect(row).toContain("Q2 FY2026-27");
     expect(row).toContain(((8.1e6 / 7541258 - 1) * 100).toFixed(4));
   });

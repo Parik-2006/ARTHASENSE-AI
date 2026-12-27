@@ -1,5 +1,6 @@
 "use client";
 
+import { inLakhCrore } from "@/lib/forecast-meta";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
@@ -177,7 +178,7 @@ export function ForecastExplorer({
   const big = (v: number) =>
     quarterly ? (
       <span className="whitespace-nowrap">
-        ₹{(v / 100_000).toFixed(2)}
+        ₹{inLakhCrore(v).toFixed(2)}
         <span className="ml-1 whitespace-nowrap text-sm font-normal text-ink-muted">lakh cr</span>
       </span>
     ) : (
@@ -242,7 +243,7 @@ export function ForecastExplorer({
       indicator: shortName, baseYear, seriesId: quarterly ? source.seriesIds[0] : seriesIds(indicator as "cpi" | "wpi" | "iip", baseYear)[0], publisher: source.publisher,
       modelId: cur.model, modelName, run: cur.run, latest, reliability: ev.label,
     }; // prettier-ignore
-    const csv = quarterly ? forecastsToCsvV4(rows, { ...meta, unit: M.unit(baseYear), history: obs }) : forecastsToCsvV2(rows, meta);
+    const csv = quarterly ? forecastsToCsvV4(rows, { ...meta, history: obs }) : forecastsToCsvV2(rows, meta);
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url;

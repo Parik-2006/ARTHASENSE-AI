@@ -101,6 +101,7 @@ def run_suites(connect: Callable[[], psycopg.Connection], args: argparse.Namespa
             f"\n== {ind.upper()}: {len(ts)} {unit} {span}, base {ts.base_year}"
             + (f", linked at {ts.join_period:%Y-%m} ({' + '.join(ts.components)})" if ts.join_period else "")
         )
+        evaluations = []
         for name in names:
             if name == "future":
                 if ts.freq != "M":
@@ -113,7 +114,9 @@ def run_suites(connect: Callable[[], psycopg.Connection], args: argparse.Namespa
                         print(f"  future {mid}: refused ({exc})")
                 print(f"-- future forecasts (h={FUTURE_HORIZON}): {len(recs)} run(s)")
             elif name == "future_v4":
-                recs, notes = v4_future_records(ts, ind, args.history, args.seed)
+                recs, notes = v4_future_records(
+                    ts, ind, args.history, args.seed, evaluations=evaluations or None
+                )
                 print(
                     f"-- V4 future forecasts: {', '.join(f'{r.model_id} h={r.horizon}' for r in recs) or 'none'}"
                 )
@@ -123,6 +126,7 @@ def run_suites(connect: Callable[[], psycopg.Connection], args: argparse.Namespa
                 if not suite_applies(ts, name):
                     continue
                 recs = suite_records(ts, ind, name, args.seed)
+                evaluations.extend(recs)
                 print(f"-- suite {name} (initial train {suite_initial_train(ts, name)})")
                 print_table([r for r in recs if r.status == "completed"])
                 for r in recs:

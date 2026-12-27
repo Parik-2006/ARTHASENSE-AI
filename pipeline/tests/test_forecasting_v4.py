@@ -193,6 +193,32 @@ def test_a_model_that_errors_at_an_origin_is_recorded_failed_not_silently_regrou
     ts = ts_of(seasonal_walk(30), months(30))
     recs = backtest_records(ts, "wpi", "naive", (1,), initial_train=12, config_set="v4")
     assert recs[0].status == "failed" and "failed at 1 of" in recs[0].error and not recs[0].rows
+    assert recs[0].config["origin_counts"]["failed"] == 1
+
+
+def test_qualification_uses_observed_counts_and_persistable_ids(monkeypatch):
+    ts = ts_of(seasonal_walk(30), months(30))
+    checked = backtest_records(
+        ts, "wpi", "naive", (1, 6), initial_train=18, suite="v4_current", config_set="v4"
+    )
+    assert checked[1].config["origin_counts"] == {
+        "candidate": 7,
+        "attempted": 7,
+        "successful": 7,
+        "failed": 0,
+        "skipped": 0,
+        "eligible": 7,
+    }
+    checked[1].status = "failed"
+    forecasts, _ = v4_future_records(ts, "wpi", "current", evaluations=checked)
+    assert len(forecasts) == 1 and forecasts[0].horizon == 1
+    assert forecasts[0].config["evaluation_ids"] == {"1": checked[0].experiment_id}
+    assert not v4_future_records(ts, "wpi", "current", evaluations=[])[0]
+    monkeypatch.setattr(_Flaky, "predict", lambda self, h: ForecastResult(np.full(h, np.nan)))
+    monkeypatch.setattr(registry, "build", lambda *a, **kw: _Flaky())
+    failed = backtest_records(ts, "wpi", "naive", (1,), initial_train=18, config_set="v4")[0]
+    assert failed.status == "failed" and failed.config["origin_counts"]["failed"] == 12
+    assert not failed.metrics
 
 
 def test_gdp_suites_skip_models_without_enough_quarters():

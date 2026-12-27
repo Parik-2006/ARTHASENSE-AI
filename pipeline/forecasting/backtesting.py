@@ -79,9 +79,15 @@ def run_backtest(
     origins: list[OriginForecast] = []
     failures: list[dict[str, Any]] = []
     unavailable = None
+    if len(y) != len(periods) or max_h < 1:
+        raise ValueError("invalid period count or horizon")
+    infer_frequency(periods)
     for i in origin_indices(len(y), initial_train, step):
         lo = 0 if window is None else max(0, i - window)
         train_y, train_p = y[lo:i], periods[lo:i]  # <- the ONLY data the model may see
+        if not np.all(np.isfinite(train_y)):
+            failures.append({"origin_idx": i, "reason": "missing training data", "kind": "ineligible"})
+            continue
         model = factory()
         elig = model.eligibility(len(train_y))
         if not elig.ok:
@@ -90,11 +96,12 @@ def run_backtest(
         try:
             res = model.fit(train_y, train_p).predict(max_h)
             res.validate(max_h)
-        except ModelUnavailable as exc:
-            unavailable = str(exc)
+        except ModelUnavailable:
+            unavailable = "model unavailable"
+            failures.append({"origin_idx": i, "reason": unavailable, "kind": "error"})
             break
         except Exception as exc:  # any model failure is recorded per origin, never hidden or fatal
-            failures.append({"origin_idx": i, "reason": f"{type(exc).__name__}: {exc}", "kind": "error"})
+            failures.append({"origin_idx": i, "reason": type(exc).__name__, "kind": "error"})
             continue
         origins.append(
             OriginForecast(i, train_p[-1], train_p[0], len(train_y), res.point, res.intervals,
@@ -131,7 +138,7 @@ class HorizonEvaluation:
 
 def evaluate_horizon(res: BacktestResult, y: np.ndarray, periods: list[date], h: int) -> HorizonEvaluation:
     y = np.asarray(y, dtype=float)
-    used = [o for o in res.origins if o.origin_idx + h - 1 < len(y)]
+    used = [o for o in res.origins if o.origin_idx + h - 1 < len(y) and np.isfinite(y[o.origin_idx + h - 1])]
     n = len(used)
     if n < MIN_ORIGINS_EVALUATE:
         return HorizonEvaluation(h, [], {}, n, "insufficient", False,

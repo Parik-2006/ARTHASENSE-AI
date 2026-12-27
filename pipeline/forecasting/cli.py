@@ -164,6 +164,9 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--window", type=int, default=None, help="rolling window length (default: expanding)")
     b.add_argument("--seed", type=int, default=0)
     b.add_argument("--suite", default=None)
+    b.add_argument(
+        "--point-in-time", action="store_true", help="Require stored vintages at each UTC boundary"
+    )
     b.add_argument("--json", action="store_true")
     b.add_argument("--history", default="current", choices=HISTORIES)
     b.add_argument("--save", action="store_true", help="store runs in PostgreSQL (idempotent)")
@@ -224,11 +227,16 @@ def main(argv: list[str] | None = None) -> int:
                 f"{args.indicator.upper()} index, base {ts.base_year}, {n} months {ts.periods[0]:%Y-%m} to {ts.periods[-1]:%Y-%m}"
             )
             if args.cmd == "backtest":
+                from pipeline.research.loader import load_vintages
+
+                vintages = load_vintages(conn, ts.series_code) if args.point_in_time else None
+                print("Training:", "point-in-time" if args.point_in_time else "retrospective latest vintage")
                 horizons = _ints(args.horizons)
                 records: list[RunRecord] = []
                 for mid in [m.strip() for m in args.models.split(",") if m.strip()]:
                     records += backtest_records(ts, args.indicator, mid, horizons, initial_train=args.initial_train,
-                                                step=args.step, window=args.window, seed=args.seed, suite=args.suite)  # fmt: skip
+                                                step=args.step, window=args.window, seed=args.seed, suite=args.suite,
+                                                vintages=vintages)  # fmt: skip
             else:
                 records = [forecast_record(ts, args.indicator, args.model, args.horizon,
                                            initial_train=args.initial_train, seed=args.seed)]  # fmt: skip

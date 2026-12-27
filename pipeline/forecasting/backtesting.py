@@ -40,6 +40,7 @@ class OriginForecast:
     intervals: dict[int, tuple[np.ndarray, np.ndarray]]
     interval_method: str | None
     diagnostics: dict[str, Any] = field(default_factory=dict)
+    train_scale: float | None = None
 
 
 @dataclass
@@ -55,6 +56,7 @@ class BacktestResult:
     failures: list[dict[str, Any]]
     runtime_seconds: float
     unavailable: str | None = None
+    point_in_time: bool = False
 
 
 def origin_indices(n: int, initial_train: int, step: int = 1) -> list[int]:
@@ -72,6 +74,7 @@ def run_backtest(
     initial_train: int,
     step: int = 1,
     window: int | None = None,
+    snapshots: dict[int, dict[date, float]] | None = None,
 ) -> BacktestResult:
     y = np.asarray(y, dtype=float)
     probe = factory()
@@ -85,6 +88,9 @@ def run_backtest(
     for i in origin_indices(len(y), initial_train, step):
         lo = 0 if window is None else max(0, i - window)
         train_y, train_p = y[lo:i], periods[lo:i]  # <- the ONLY data the model may see
+        if snapshots is not None:
+            snapshot = snapshots.get(i, {})
+            train_y = np.array([snapshot.get(period, np.nan) for period in train_p])
         if not np.all(np.isfinite(train_y)):
             failures.append({"origin_idx": i, "reason": "missing training data", "kind": "ineligible"})
             continue
@@ -105,11 +111,11 @@ def run_backtest(
             continue
         origins.append(
             OriginForecast(i, train_p[-1], train_p[0], len(train_y), res.point, res.intervals,
-                           res.interval_method, model.diagnostics)
+                           res.interval_method, model.diagnostics, M.naive_scale(train_y))
         )  # fmt: skip
     return BacktestResult(
         probe.id, probe.config, probe.seed, max_h, initial_train, window, step, origins, failures,
-        time.perf_counter() - started, unavailable,
+        time.perf_counter() - started, unavailable, snapshots is not None,
     )  # fmt: skip
 
 
@@ -153,11 +159,14 @@ def evaluate_horizon(res: BacktestResult, y: np.ndarray, periods: list[date], h:
             {lv: (float(o.intervals[lv][0][h - 1]), float(o.intervals[lv][1][h - 1])) for lv in LEVELS}
             for o in used
         ]
+    elif res.point_in_time:
+        # Latest-revised scoring actuals cannot calibrate a historical prediction interval.
+        ivs = [{} for _ in used]
     else:
         conf = online_conformal([o.origin_idx for o in used], pts, acts, h, LEVELS)
         method = "online_conformal"
         ivs = [{lv: iv for lv, iv in row.items() if iv is not None} for row in conf]
-    scales = [M.naive_scale(y[: o.origin_idx - 0][-o.n_train :]) for o in used]  # training window only
+    scales = [o.train_scale for o in used]
     rows = [
         HorizonRow(o.origin_idx, o.origin_date, periods[o.origin_idx + h - 1] if o.origin_idx + h - 1 < len(periods) else future_periods(periods[-1], 1, infer_frequency(periods))[0],
                    pts[k], acts[k], ivs[k], method if ivs[k] else None, scales[k])

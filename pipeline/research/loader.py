@@ -43,6 +43,42 @@ class Point:
 
 
 @dataclass(frozen=True)
+class Vintage:
+    point: Point
+    published_at: datetime | None
+
+    @property
+    def available(self) -> datetime:
+        """Conservative local knowledge time. A backfill cannot prove earlier availability."""
+        times = [self.point.retrieved_at]
+        if self.published_at is not None:
+            times.append(self.published_at)
+        if any(t.utcoffset() is None for t in times):
+            raise ValueError("availability requires timezone-aware timestamps")
+        return max(times)
+
+
+def load_vintages(conn: psycopg.Connection, code: str) -> list[Vintage]:
+    rows = conn.execute(
+        """SELECT o.period_date, o.value, r.release_key, r.retrieved_at, r.published_at
+           FROM observations o JOIN series s ON s.id=o.series_id JOIN releases r ON r.id=o.release_id
+           WHERE s.code=%s ORDER BY o.period_date, r.retrieved_at, r.id""",
+        (code,),
+    )
+    return [Vintage(Point(*r[:4]), r[4]) for r in rows]
+
+
+def vintage_at(revisions: list[Vintage], cutoff: datetime) -> dict[date, Point]:
+    if cutoff.utcoffset() is None:
+        raise ValueError("origin requires a timezone")
+    chosen = {}
+    for item in sorted(revisions, key=lambda v: (v.available, v.point.retrieved_at)):
+        if item.available <= cutoff and item.point.period < cutoff.date():
+            chosen[item.point.period] = item.point
+    return chosen
+
+
+@dataclass(frozen=True)
 class TimeSeries:
     series_code: str
     indicator: str

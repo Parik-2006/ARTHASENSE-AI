@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import Any
 
 import numpy as np
@@ -26,10 +26,12 @@ from pipeline.research.loader import (
     GapError,
     LoaderError,
     TimeSeries,
+    Vintage,
     load_cpi_2024_linked,
     load_iip_2022_23_linked,
     load_series,
     load_wpi_2022_23_linked,
+    vintage_at,
 )
 
 # What is forecast. Price and production INDEX LEVELS (never official inflation / growth rates) and quarterly
@@ -218,6 +220,7 @@ def backtest_records(
     suite: str | None = None,
     config_set: str = "v3",
     overrides: dict[str, Any] | None = None,
+    vintages: list[Vintage] | None = None,
 ) -> list[RunRecord]:
     """One RunRecord per horizon for one model. Skipped / failed runs are recorded, never hidden.
 
@@ -238,6 +241,27 @@ def backtest_records(
 
     td = training_data(ts)
     meta = _run_meta(config_set)
+    snapshots = None
+    policy = "retrospective_" + ts.snapshot_policy
+    if vintages is not None:
+        if ts.components or ts.snapshot_policy != "latest":
+            raise ValueError("point-in-time requires a single series with latest scoring actuals")
+        policy = "point_in_time"
+        snapshots = {}
+        for i in origin_indices(len(y), initial_train, step):
+            cutoff = datetime.combine(periods[i], datetime.min.time(), UTC)
+            known = vintage_at(vintages, cutoff)
+            snapshots[i] = {d: float(pt.value) for d, pt in known.items() if d < periods[i]}
+        # Include the actual training snapshots so a history change cannot reuse prior scores.
+        fp = experiment_id(
+            {
+                "latest": fp,
+                "snapshots": [
+                    (i, sorted((str(k), v) for k, v in values.items())) for i, values in snapshots.items()
+                ],
+            }
+        )
+    meta.update(evaluation_policy=policy, actual_policy=ts.snapshot_policy, pipeline_version=CODE_VERSION)
     res: BacktestResult | None = None
 
     def make(h: int, status: str, error: str | None, **kw: Any) -> RunRecord:
@@ -290,7 +314,8 @@ def backtest_records(
         ]
 
     res = run_backtest(lambda: registry.build(model_id, seed, freq, config_set, **(overrides or {})),
-                                       y, periods, max_h=max_h, initial_train=initial_train, step=step, window=window)  # fmt: skip
+                                       y, periods, max_h=max_h, initial_train=initial_train, step=step, window=window,
+                                       snapshots=snapshots)  # fmt: skip
     if res.unavailable:
         return [make(h, "skipped", f"unavailable: {res.unavailable}") for h in horizons]
     diag = {
@@ -427,6 +452,9 @@ def forecast_record(
            **({"frequency": freq} if freq != "M" else {}), **_run_meta(config_set)}  # fmt: skip
     if config_set != "v3":
         cfg["validation_initial_train"] = start
+    cfg["evaluation_policy"] = "retrospective_" + ts.snapshot_policy
+    cfg["actual_policy"] = ts.snapshot_policy
+    cfg["pipeline_version"] = CODE_VERSION
     return RunRecord(ident, "forecast", indicator, ts.series_code, model_id, spec.name, spec.cls.version,
                      cfg, seed, horizon, "completed", None, None,
                      ts.snapshot_policy, fp, None, ts.periods[0], ts.periods[-1], 1, 0.0, rows, {}, False,

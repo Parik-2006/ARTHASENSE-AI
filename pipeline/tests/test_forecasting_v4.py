@@ -237,6 +237,53 @@ def test_gdp_suites_skip_models_without_enough_quarters():
     assert SUITES["v4_q8"]["horizons"] == (1, 2, 4)
 
 
+def test_vintage_release_boundaries():
+    from datetime import datetime
+    from decimal import Decimal
+
+    from pipeline.research.loader import Point, Vintage, vintage_at
+
+    dt = datetime.fromisoformat
+    jan = dt("2025-01-01").date()
+    rows = [
+        Vintage(Point(jan, Decimal(100), "first", dt("2025-02-15T05:30+05:30")), None),
+        Vintage(Point(jan, Decimal(105), "revision", dt("2025-04-10T00:00Z")), dt("2025-04-15T00:00Z")),
+    ]
+    assert not vintage_at(rows, dt("2025-02-14T23:59Z"))
+    assert vintage_at(rows, dt("2025-02-15T00:00Z"))[jan].value == 100
+    assert vintage_at(rows, dt("2025-03-01T00:00Z"))[jan].value == 100
+    assert vintage_at(rows, dt("2025-04-14T23:59Z"))[jan].value == 100
+    assert vintage_at(rows, dt("2025-05-01T00:00Z"))[jan].value == 105
+    with pytest.raises(ValueError):
+        vintage_at(rows, dt("2025-05-01"))
+
+
+@pytest.mark.parametrize("quarterly", [True, False])
+def test_point_in_time_never_uses_late_revisions_or_imputes_missing_training(quarterly):
+    from datetime import UTC, datetime
+    from decimal import Decimal
+
+    from pipeline.research.loader import Point, Vintage
+
+    dates = quarters(24) if quarterly else months(24)
+    ts = ts_of(np.arange(24.0) + 500, dates, "quarterly" if quarterly else "monthly")
+    vintage = [
+        Vintage(Point(d, Decimal(i), str(i), datetime(d.year, d.month, 2, tzinfo=UTC)), None)
+        for i, d in enumerate(dates)
+    ]
+
+    def evaluate(rows):
+        return backtest_records(
+            ts, "gdp" if quarterly else "wpi", "naive", (1,), initial_train=12, vintages=rows
+        )[0]
+
+    record = evaluate(vintage)
+    assert record.config["evaluation_policy"] == "point_in_time"
+    assert record.rows[0]["point"] == 11 and record.rows[0]["actual"] == 512
+    assert evaluate(vintage[1:]).status == "skipped"
+    assert evaluate([]).n_origins == 0
+
+
 # ---- future forecasts: honest intervals ------------------------------------------------------------
 
 

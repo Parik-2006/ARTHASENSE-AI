@@ -450,3 +450,14 @@ export function hypotheticalPath(start: number, monthlyPct: number, months: numb
   }
   return out;
 }
+
+
+/** Both the server loader and client controls must resolve the same comparison key. */
+export function comparisonSelection(id: unknown, requested: unknown) {
+  const indicator = isForecastId(id) ? id : "wpi";
+  const freq = FREQUENCY[indicator];
+  const horizons = HORIZONS_BY_FREQ[freq];
+  const value = Number(requested);
+  const horizon = horizons.includes(value) ? value : freq === "monthly" ? 6 : 4;
+  return { indicator, freq, horizon, horizons };
+}

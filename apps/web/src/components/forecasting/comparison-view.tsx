@@ -20,9 +20,7 @@ import {
   FORECAST_IDS,
   FORECAST_NAMES,
   type ForecastId,
-  FREQUENCY,
-  HORIZONS_BY_FREQ,
-  isForecastId,
+  comparisonSelection,
   loadErrorText,
   METRIC_LABELS,
   type ModelStatus,
@@ -37,7 +35,6 @@ const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-
 const selectClass = `rounded border border-rule bg-surface px-2 py-1.5 text-sm ${focusRing}`;
 const TABLE_METRICS = ["mae", "rmse", "mase", "smape", "coverage_80", "coverage_95"] as const;
 const BAR_METRICS = ["mae", "rmse", "mase", "smape"] as const;
-const DEFAULT_HORIZON = { monthly: 6, quarterly: 4 } as const;
 
 export type ComparisonMap = Record<string, Comparison | null>; // key `${indicator}-${horizon}`
 /** The model (and horizon) the Forecasts pages use by default, from the same rule (chooseView). */
@@ -103,13 +100,8 @@ export function ComparisonView({
   const params = useSearchParams();
   const view = parseView(params?.get("view"));
   const research = view === "research";
-  const indParam = params?.get("indicator") ?? "";
-  const indicator: ForecastId = isForecastId(indParam) ? indParam : "wpi";
-  const freq = FREQUENCY[indicator];
-  const horizons = HORIZONS_BY_FREQ[freq];
+  const { indicator, freq, horizons, horizon } = comparisonSelection(params?.get("indicator"), params?.get("horizon"));
   const pl = (iso: string) => periodLabel(iso, freq);
-  const hParam = Number(params?.get("horizon"));
-  const horizon: number = horizons.includes(hParam) ? hParam : DEFAULT_HORIZON[freq];
   const cmp = data[`${indicator}-${horizon}`] ?? null;
   const ref = primaryGroup(cmp);
   const setParam = params?.get("set");

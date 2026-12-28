@@ -1,58 +1,77 @@
 @import "tailwindcss";
 
-/* ArthaSense AI — "Research Desk" design tokens.
-   Colour carries meaning (actual / forecast / uncertainty / target), not decoration. */
+@import "./shell.css";
+@import "./foundation.css";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-:root,
-[data-theme="light"] {
-  --bg: #f6f5f1;
-  --surface: #ffffff;
-  --ink: #15191f;
-  --ink-muted: #5a6370;
-  --rule: #e2e0d9;
-  --accent: #0e6b66;
-  --accent-ink: #ffffff;
-  --band-80: rgb(14 107 102 / 0.22);
-  --band-95: rgb(14 107 102 / 0.1);
-  --target: #8a6d1f;
-  --up: #9a3b26;
-  --down: #1f5f8b;
-  --warn: #a15c00;
-  --ok: #2f6b3a;
-  --demo: #6b3fa0;
-  /* indicator identity (Overview + Indicators): CPI teal, WPI blue, IIP violet, GDP orange */
-  --ind-cpi: #0f766e;
-  --ind-wpi: #1d4ed8;
-  --ind-iip: #6d28d9;
-  --ind-gdp: #c2410c;
+:root {
+  --measure: 1504px;
+  --gutter: clamp(16px, 4.2vw, 72px);
+  --section: clamp(24px, 3vw, 44px);
+  --panel: clamp(16px, 2vw, 28px);
+  --mast: clamp(68px, 6vw, 80px);
+  --radius: 12px;
+  --fast: 160ms;
+  --motion: 210ms;
+  --float: 0 12px 36px rgb(0 22 20 / .16);
+  --grid: var(--rule);
+  --observation: var(--accent);
+  --prediction: var(--ind-wpi);
+  --baseline: var(--ink-muted);
+  --band-80: color-mix(in srgb, var(--prediction) 21%, transparent);
+  --band-95: color-mix(in srgb, var(--prediction) 10%, transparent);
+  --bg: #f5f3ee;
+  --subtle: #efede7;
+  --elevated: #fcfbf8;
+  --surface: #fff;
+  --ink: #172322;
+  --secondary: #40534f;
+  --ink-muted: #53645e;
+  --accent: #08675f;
+  --accent-hover: #07554f;
+  --accent-ink: #fff;
+  --soft: #ddede8;
+  --rule: #dcded6;
+  --field: #788780;
+  --target: #805820;
+  --up: #925024;
+  --down: #315a82;
+  --warn: #86520c;
+  --ok: #296444;
+  --demo: #774384;
+  --ind-cpi: #08675f;
+  --ind-wpi: #315e92;
+  --ind-iip: #70528b;
+  --ind-gdp: #99502b;
   color-scheme: light;
 }
-
 [data-theme="dark"] {
-  --bg: #0e1116;
-  --surface: #151a21;
-  --ink: #e7e9ec;
-  --ink-muted: #9aa3af;
-  --rule: #262d37;
-  --accent: #3db5ac;
-  --accent-ink: #0e1116;
-  --band-80: rgb(61 181 172 / 0.28);
-  --band-95: rgb(61 181 172 / 0.14);
-  --target: #d2b25a;
-  --up: #e07a5f;
-  --down: #6ba6d6;
-  --warn: #e0a040;
-  --ok: #7cc48a;
-  --demo: #b48ae6;
-  --ind-cpi: #2dd4bf;
-  --ind-wpi: #60a5fa;
-  --ind-iip: #a78bfa;
-  --ind-gdp: #fb923c;
+  --bg: #0d1415;
+  --subtle: #111b1c;
+  --surface: #152122;
+  --elevated: #1b292a;
+  --ink: #f1f1e9;
+  --secondary: #c0ccc8;
+  --ink-muted: #a1b6b1;
+  --accent: #61c5b4;
+  --accent-hover: #82dacb;
+  --accent-ink: #0d1415;
+  --soft: #203c39;
+  --rule: #324445;
+  --field: #738985;
+  --target: #e2bd79;
+  --up: #eda978;
+  --down: #8dbee8;
+  --warn: #f1c475;
+  --ok: #94d3ac;
+  --demo: #d2afe6;
+  --ind-cpi: #61c5b4;
+  --ind-wpi: #93bfff;
+  --ind-iip: #cbb6eb;
+  --ind-gdp: #f4a772;
   color-scheme: dark;
 }
-
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -70,7 +89,7 @@
 
   --font-serif: "Newsreader Variable", Georgia, "Times New Roman", serif;
   --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
 
 html {
@@ -80,14 +99,14 @@ html {
 
 body {
   font-family: var(--font-sans);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Every figure is set in tabular mono so columns align and read as data. */
+
 .figure {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
 

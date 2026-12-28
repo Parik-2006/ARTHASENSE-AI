@@ -29,7 +29,7 @@ export default function OverviewPage({ searchParams }: { searchParams: Search })
   return (
     <>
       <Tour steps={OVERVIEW_TOUR} />
-      <header data-tour="hero" className="flex flex-col gap-4 border-b border-rule pb-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
+      <header data-tour="hero" className="cover flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
         <div className="min-w-0">
           <p className="mb-2 text-xs font-medium uppercase tracking-[0.14em] text-accent">Overview</p>
           <h1 className="font-serif text-4xl leading-[1.15] font-semibold tracking-tight sm:text-5xl">India&apos;s Economy, Explained</h1>
@@ -46,7 +46,7 @@ export default function OverviewPage({ searchParams }: { searchParams: Search })
           width={1629}
           height={965}
           preload
-          sizes="(min-width: 1024px) 288px, (min-width: 640px) 208px, 160px"
+          sizes="(min-width: 1024px) 288px, (min-width: 640px) 208px, 78px"
           data-testid="hero-logo"
           className="order-first h-auto w-40 shrink-0 object-contain sm:order-none sm:w-52 lg:w-72"
         />

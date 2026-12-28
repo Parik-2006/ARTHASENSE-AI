@@ -37,7 +37,7 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <section className={`rounded-md border border-rule bg-surface ${className}`}>
+    <section className={`paper rounded-md border border-rule bg-surface ${className}`}>
       {title && (
         <h2 className="border-b border-rule px-5 py-3 text-sm font-semibold tracking-tight">{title}</h2>
       )}
@@ -75,7 +75,7 @@ const TONE_GLYPH: Record<StatusTone, string> = { ok: "●", warn: "▲", down: "
 export function StatusPill({ tone, children }: { tone: StatusTone; children: ReactNode }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-xs font-medium ${TONE_CLASS[tone]}`}
+      className={`status-tag inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-xs font-medium ${TONE_CLASS[tone]}`}
     >
       <span aria-hidden>{TONE_GLYPH[tone]}</span>
       {children}

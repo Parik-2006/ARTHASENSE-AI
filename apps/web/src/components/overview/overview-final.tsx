@@ -117,7 +117,7 @@ export function OverviewFinal({ bundles, gdp }: { bundles: IndicatorBundle[]; gd
       <Link
         href={pathFor(k)}
         data-testid={`card-${k}`}
-        className={`group flex flex-1 flex-col rounded-t-md border border-b-0 border-rule border-t-4 bg-surface p-4 transition-colors hover:border-accent ${focusRing}`}
+        className={`snapshot group flex flex-1 flex-col rounded-t-md border border-b-0 border-rule border-t-4 bg-surface p-4 transition-colors hover:border-accent ${focusRing}`}
         style={{ borderTopColor: VIEW_COLOR[k] }}
       >
         <span className="flex items-baseline justify-between gap-2">

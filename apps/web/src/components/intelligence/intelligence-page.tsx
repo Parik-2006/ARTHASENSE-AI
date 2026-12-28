@@ -1,3 +1,4 @@
+import { LoadingPanel } from "@/components/ui/loading";
 import { Gdp } from "@/components/research/archive";
 import Link from "next/link";
 import { Research } from "@/components/research/server";
@@ -116,7 +117,7 @@ export function IntelligencePage() {
         advice. Forecasts are estimates and can be wrong; each one names its model and forecast origin.
       </p>
       <div className="space-y-6">
-        <Suspense fallback={fallback}><Research panel={Gdp} path="/intelligence" /></Suspense>
+        <Suspense fallback={<LoadingPanel />}><Research panel={Gdp} path="/intelligence" /></Suspense>
         {INDICATOR_IDS.map((id) => (
           <Suspense key={id} fallback={fallback}>
             <Section id={id} />

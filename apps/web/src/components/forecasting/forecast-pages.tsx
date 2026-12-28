@@ -1,3 +1,4 @@
+import { LoadingPanel } from "@/components/ui/loading";
 import { inLakhCrore } from "@/lib/forecast-meta";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -376,7 +377,7 @@ export function ForecastOverviewPage() {
           </Link>
         </div>
       </header>
-      <Suspense fallback={<div role="status" aria-label="Loading" className="h-80 animate-pulse rounded-md border border-rule bg-surface" />}>
+      <Suspense fallback={<LoadingPanel label="Loading forecast evidence…" />}>
         <OverviewData />
       </Suspense>
       <p className="mt-8 text-xs text-ink-muted">{DISCLAIMER}</p>
@@ -464,7 +465,7 @@ export function ForecastIndicatorPage({ id }: { id: ForecastId }) {
         <h1 className="font-serif text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{FORECAST_NAMES[id]}</h1>
         <p className="mt-2 text-base text-ink-muted">{DEFINITION[id]}</p>
       </header>
-      <Suspense fallback={<div role="status" aria-label="Loading" className="h-96 animate-pulse rounded-md border border-rule bg-surface" />}>
+      <Suspense fallback={<LoadingPanel label="Loading forecast evidence…" />}>
         <IndicatorData id={id} />
       </Suspense>
       <nav aria-label="Related pages" className="mt-8 flex flex-wrap gap-x-4 gap-y-1 text-xs">

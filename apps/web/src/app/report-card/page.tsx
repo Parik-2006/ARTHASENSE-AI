@@ -1,3 +1,4 @@
+import { LoadingPanel } from "@/components/ui/loading";
 import { Card } from "@/components/research/card";
 import { Suspense } from "react";
 import { Research, type Params } from "@/components/research/server";
@@ -11,7 +12,7 @@ export default function Page({ searchParams }: { searchParams: Params }) {
         title="Report Card"
         lede="Inspect historical errors and track forecasts against official releases."
       />
-      <Suspense fallback={<p role="status">Loading research data…</p>}>
+      <Suspense fallback={<LoadingPanel />}>
         <Research panel={Card} path="/report-card" params={searchParams} />
       </Suspense>
     </>

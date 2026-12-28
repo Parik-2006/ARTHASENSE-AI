@@ -1,3 +1,4 @@
+import { LoadingPanel } from "@/components/ui/loading";
 import { Archive } from "@/components/research/archive";
 import { Research,type Params } from "@/components/research/server";
 import type { Metadata } from "next";
@@ -77,17 +78,17 @@ export default function StatusPage({searchParams}:{searchParams:Params}) {
             Service configuration unavailable.
           </p>
         )}
-        <Suspense fallback={<p className="py-3 text-sm text-ink-muted">Checking services…</p>}>
+        <Suspense fallback={<LoadingPanel size="services" label="Checking services…" />}>
           <ServiceStatus />
         </Suspense>
       </Panel>
       <p className="my-3"><a href="/status" className="text-accent underline">Refresh local release status</a></p>
       <Panel title="Economic releases" footnote="Revision counts reflect observed changes in archived headline values. Historical release coverage is incomplete.">
-        <Suspense fallback={<p>Checking publication dates…</p>}>
+        <Suspense fallback={<LoadingPanel size="releases" label="Checking publication dates…" />}>
           <EconomicReleases />
         </Suspense>
       </Panel>
-      <Suspense fallback={<p>Loading history…</p>}><Research panel={Archive} path="/status" params={searchParams}/></Suspense>
+      <Suspense fallback={<LoadingPanel label="Loading history…" />}><Research panel={Archive} path="/status" params={searchParams}/></Suspense>
     </>
   );
 }

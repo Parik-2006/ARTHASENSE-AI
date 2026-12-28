@@ -1,3 +1,4 @@
+import { LoadingPanel } from "@/components/ui/loading";
 import { Scenarios } from "@/components/research/scenarios";
 import { Suspense } from "react";
 import { Research, type Params } from "@/components/research/server";
@@ -11,7 +12,7 @@ export default function Page({ searchParams }: { searchParams: Params }) {
         title="Scenarios"
         lede="Compare hypothetical economic paths from an official starting observation."
       />
-      <Suspense fallback={<p role="status">Loading research data…</p>}>
+      <Suspense fallback={<LoadingPanel />}>
         <Research panel={Scenarios} path="/scenarios" params={searchParams} />
       </Suspense>
     </>

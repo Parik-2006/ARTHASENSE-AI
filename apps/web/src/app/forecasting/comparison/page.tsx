@@ -1,3 +1,4 @@
+import { LoadingPanel } from "@/components/ui/loading";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ComparisonView } from "@/components/forecasting/comparison-view";
@@ -69,11 +70,7 @@ export default function Page({ searchParams }: Props) {
       </header>
       <Suspense
         fallback={
-          <div
-            role="status"
-            aria-label="Loading"
-            className="h-96 animate-pulse rounded-md border border-rule bg-surface"
-          />
+          <LoadingPanel label="Loading forecast evidence…" />
         }
       >
         <Data searchParams={searchParams} />

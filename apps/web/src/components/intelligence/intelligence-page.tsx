@@ -103,15 +103,23 @@ async function Scenario() {
   return <ScenarioCalculator starts={starts} />;
 }
 
+import { Story } from "./life/story";
+import { readings } from "./life/data";
+import "./life/life.css";
+import { encode } from "./life/pack";
+async function Briefing() {
+  return <Story packed={(await readings(true)).map(encode)} />;
+}
 export function IntelligencePage() {
   const fallback = <div role="status" aria-label="Loading" className="h-40 animate-pulse rounded-md border border-rule bg-surface" />;
   return (
     <>
       <PageHeader
-        eyebrow="Decision support"
-        title="Economic Intelligence"
-        lede="Plain-language readings of the stored data and forecasts. Every statement is filled from numbers in the database and labelled as official, derived or forecast."
+        eyebrow="Economic Intelligence"
+        title="India’s economic story"
+        lede="Choose a topic to explore the latest available readings and the history behind them."
       />
+      <Suspense fallback={<LoadingPanel />}><Briefing /></Suspense>
       <p className="mb-6 rounded-md border border-rule bg-surface px-4 py-3 text-sm text-ink-muted">
         These statements are template-based, not written by an AI language model, and they are not investment or policy
         advice. Forecasts are estimates and can be wrong; each one names its model and forecast origin.

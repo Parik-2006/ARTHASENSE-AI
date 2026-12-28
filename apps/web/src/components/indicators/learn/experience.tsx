@@ -104,6 +104,7 @@ function Follow({ story }: { story: Story }) {
           <button
             onClick={() => {
               try {
+                localStorage.removeItem(prefix + "brief.v1");
                 for (const id of Object.keys(VIEW_NAME)) {
                   localStorage.removeItem(prefix + id);
                   localStorage.removeItem(prefix + "follow." + id);

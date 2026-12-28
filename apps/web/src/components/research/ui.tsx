@@ -33,11 +33,12 @@ export function useChoice() {
     q,
     change: (values: Record<string, string>) => {
       const next = new URLSearchParams(window.location.search);
+        next.delete("amount");
       for (const [key, value] of Object.entries(values)) {
         if (
           value ||
           key.startsWith("rate_") ||
-          ["baseline", "a", "b", "amount", "years"].includes(key)
+          ["baseline", "a", "b", "years"].includes(key)
         )
           next.set(key, value);
         else next.delete(key);

@@ -20,9 +20,10 @@ export function Scenarios({ archive, code, heads }: Data) {
   const start = h.find((o) => o.period === q.get("start")) ?? h[h.length - 1];
   const freq = code === "gdp" ? 4 : 12;
   const [reset, setReset] = useState(0);
-  const keys = ["baseline", "a", "b", "years", "amount"];
+  const [localAmount, setAmount] = useState("10000");
+  const keys = ["baseline", "a", "b", "years"];
   const defaults = ["0", "2", "5", "2", "10000"];
-  const vals = keys.map((k, i) => q.get(k) ?? defaults[i]);
+  const vals = keys.map((k, i) => q.get(k) ?? defaults[i]).concat(localAmount);
   const [base, a, b, years, amount] = vals.map(number);
   const valid =
     (!q.has("start") || q.get("start") === start.period) &&
@@ -117,7 +118,8 @@ export function Scenarios({ archive, code, heads }: Data) {
               <input
                 type="number"
                 value={vals[4]}
-                onChange={(e) => change({ amount: e.target.value })}
+                autoComplete="off"
+                onChange={(e) => setAmount(e.target.value)}
               />
             </label>
           )}
@@ -167,9 +169,10 @@ export function Scenarios({ archive, code, heads }: Data) {
                 a: "2",
                 b: "5",
                 years: "2",
-                amount: "10000",
+
                 start: "",
               });
+              setAmount("10000");
               setReset(reset + 1);
             }}
           >

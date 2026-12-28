@@ -1,3 +1,4 @@
+import {Questions} from "./studio/questions";
 import { LoadingPanel } from "@/components/ui/loading";
 import { inLakhCrore } from "@/lib/forecast-meta";
 import Link from "next/link";
@@ -15,7 +16,7 @@ import { FORECAST_OVERVIEW_STEPS } from "@/lib/forecast-tours";
 import { changeFrom, FLAT_THRESHOLD_PCT } from "@/lib/forecast-v2";
 import { forecastMeta, impliedYoy } from "@/lib/forecast-meta";
 import { fmt, FORECAST_IDS, FORECAST_NAMES, type ForecastId, loadErrorText, modelDetail, type ModelInfo, periodsText, trainingLine } from "@/lib/forecasting";
-import { DEFINITION } from "@/lib/indicator-view";
+
 
 export const DISCLAIMER =
   "Forecasts are statistical estimates of index levels and real GDP, not official statistics and not guaranteed outcomes. " +
@@ -137,6 +138,7 @@ export function ForecastCard({ s, anchor }: { s: Summary; anchor: boolean }) {
           </span>
         )}
       </header>
+      <Questions/><Link href="/forecasting/challenge" className="text-accent underline">Can you beat the AI? Try a historical prediction →</Link>
 
       {sel && last && s.latest ? (
         <>
@@ -460,11 +462,9 @@ export function ForecastIndicatorPage({ id }: { id: ForecastId }) {
   const config = { shortName: forecastMeta(id).shortName };
   return (
     <>
-      <header className="mb-6 max-w-3xl">
-        <p className="mb-1 text-xs font-medium uppercase tracking-[0.14em] text-accent">Forecast</p>
-        <h1 className="font-serif text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{FORECAST_NAMES[id]}</h1>
-        <p className="mt-2 text-base text-ink-muted">{DEFINITION[id]}</p>
-      </header>
+      <header className="studio fx-head"><div className="eyeline">{FORECAST_NAMES[id]} · Stored forecasts</div>
+      <h1>What happens next?</h1><Link className="play" href="/forecasting/challenge">Can you beat the AI? ↗</Link></header>
+      <Questions id={id}/>
       <Suspense fallback={<LoadingPanel label="Loading forecast evidence…" />}>
         <IndicatorData id={id} />
       </Suspense>

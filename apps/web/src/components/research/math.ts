@@ -1,3 +1,6 @@
+import { fiscalQuarterOf } from "@/lib/gdp";
+import { monthNumber } from "@/lib/indicator";
+
 export const codes = ["gdp", "cpi", "wpi", "iip"] as const;
 export type Code = (typeof codes)[number];
 export type Obs = {
@@ -85,16 +88,8 @@ export function shift(date: string, n: number) {
   return d.toISOString().slice(0, 10);
 }
 export function fy(d: string) {
-  const m = +d.slice(5, 7),
-    y = +d.slice(0, 4) - (m < 4 ? 1 : 0);
-  return (
-    "Q" +
-    (Math.floor(((m + 8) % 12) / 3) + 1) +
-    " FY" +
-    y +
-    "–" +
-    String(y + 1).slice(-2)
-  );
+  const { quarter, fiscalYear } = fiscalQuarterOf(monthNumber(d));
+  return "Q" + quarter + " FY" + fiscalYear.replace("-", "–");
 }
 export function project(
   start: number,

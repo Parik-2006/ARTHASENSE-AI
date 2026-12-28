@@ -1,4 +1,5 @@
 "use client";
+import { inLakhCrore } from "@/lib/forecast-meta";
 import Link from "next/link";
 import { useState } from "react";
 import {
@@ -187,7 +188,7 @@ function Calculator({
                 fmt(yoy != null && old != null ? yoy - old : null),
               ],
               ...(quarterly
-                ? [["₹ lakh crore", a + " / 100000", fmt(a / 100000)]]
+                ? [["₹ lakh crore", a + " / 100000", fmt(inLakhCrore(a))]]
                 : []),
               ["Signed error", f + " − " + a, fmt(e)],
             ]}

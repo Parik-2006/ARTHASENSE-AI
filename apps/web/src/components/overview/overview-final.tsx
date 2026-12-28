@@ -4,7 +4,7 @@ import Link from "next/link";
 import { type ReactNode, useMemo } from "react";
 import { HelpTip } from "@/components/guide/help-tip";
 import { Sparkline } from "@/components/indicators/indicator-summary";
-import { gdpSource } from "@/components/indicators/detail/indicator-detail";
+import { gdpSource, inLakhCrore } from "@/lib/forecast-meta";
 import { useRange } from "@/components/indicators/detail/use-range";
 import { CalcExplainer } from "@/components/overview/calc-explainer";
 import { TimeChart } from "@/components/overview/time-chart";
@@ -385,7 +385,7 @@ export function OverviewFinal({ bundles, gdp }: { bundles: IndicatorBundle[]; gd
           {w.tooShort ? (
             <Empty>GDP is quarterly, so a 2-month range cannot contain a full quarter. Choose 3M or longer.</Empty>
           ) : w.rows.some((r) => r.level !== null) ? (
-            <TimeChart kind="bars" barColor="series" digits={2} stepMonths={3} formatN={quarterShort} tipExtra={(n) => [quarterLabel(n).replace(/^Q\d FY\S+ /, ""), "Constant 2022-23 prices", "Official (MoSPI NSO)"]} series={[{ key: "gdp", label: "Real GDP (₹ lakh crore)", stroke: VIEW_COLOR.gdp, points: w.rows.map((r) => ({ n: r.n, v: r.level === null ? null : r.level / 1e5 })) }]} yLabel="₹ lakh crore, constant prices" description={`Real GDP level by quarter, ${period}.`} />
+            <TimeChart kind="bars" barColor="series" digits={2} stepMonths={3} formatN={quarterShort} tipExtra={(n) => [quarterLabel(n).replace(/^Q\d FY\S+ /, ""), "Constant 2022-23 prices", "Official (MoSPI NSO)"]} series={[{ key: "gdp", label: "Real GDP (₹ lakh crore)", stroke: VIEW_COLOR.gdp, points: w.rows.map((r) => ({ n: r.n, v: r.level === null ? null : inLakhCrore(r.level) })) }]} yLabel="₹ lakh crore, constant prices" description={`Real GDP level by quarter, ${period}.`} />
           ) : (
             <Empty>No GDP level is stored in this range.</Empty>
           )}

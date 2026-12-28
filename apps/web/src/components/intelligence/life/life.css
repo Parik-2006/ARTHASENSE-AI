@@ -1,0 +1,374 @@
+.life {
+  font-size: 16px;
+  line-height: 1.55;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  margin: 0 auto 3rem;
+  overflow-wrap: anywhere;
+  --wash: color-mix(in srgb, var(--accent) 7%, var(--surface));
+}
+.life :is(h2, h3, .heroNum, .news strong) {
+  font-family: var(--font-serif), Georgia, serif;
+  font-weight: 500;
+  letter-spacing: -0.038em;
+  line-height: 1.09;
+  margin: 0.7rem 0;
+  text-wrap: balance;
+}
+.life h2 {
+  font-size: clamp(2rem, 3.2vw, 3.6rem);
+}
+.life h3 {
+  font-size: 1.7rem;
+}
+.life .heroNum {
+  font-size: clamp(1.9rem, 3vw, 3.6rem);
+  display: block;
+  color: var(--accent);
+}
+.life p {
+  margin: 0.65rem 0;
+  max-width: 68ch;
+}
+.life :is(button, select, input:not([type="checkbox"]), .solid) {
+  border-radius: 8px;
+  border: 1px solid var(--rule);
+  min-height: 44px;
+  padding: 0.55rem 0.8rem;
+  color: var(--ink);
+  background: var(--surface);
+  font: inherit;
+  font-size: 0.9rem;
+  max-width: 100%;
+}
+.life :is(button, summary, select, input[type="range"]) {
+  cursor: pointer;
+}
+.life :is(button, .solid) {
+  font-weight: 600;
+  transition:
+    background-color 0.18s,
+    border-color 0.18s;
+}
+.life button:hover {
+  border-color: var(--accent);
+  background: var(--wash);
+}
+.life button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.life :is(button[aria-pressed="true"], .solid) {
+  background: var(--accent);
+  color: var(--surface);
+  border-color: var(--accent);
+  text-decoration: none;
+}
+.life :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.life a,
+.life summary {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.life summary {
+  padding: 0.7rem 0;
+  font-size: 0.94rem;
+  min-height: 44px;
+}
+.life label {
+  display: block;
+  font-size: 0.91rem;
+  font-weight: 600;
+}
+.life input:not([type="checkbox"]),
+.life select {
+  display: block;
+  width: 100%;
+  margin: 0.25rem 0;
+}
+.life input[type="range"] {
+  padding: 0;
+  accent-color: var(--accent);
+  border: 0;
+  background: none;
+  margin: 0;
+  min-height: 34px;
+}
+.life input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 1.1rem;
+  height: 1.1rem;
+  vertical-align: middle;
+}
+.life small {
+  display: block;
+  font-size: 0.83rem;
+  color: var(--ink-muted);
+  margin: 0.5rem 0;
+}
+.life .kicker {
+  font-size: 0.77rem;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--accent);
+  font-weight: 700;
+}
+.life .kicker:before {
+  content: "";
+  display: inline-block;
+  width: 24px;
+  height: 2px;
+  background: #cc8539;
+  vertical-align: middle;
+  margin-right: 0.6rem;
+}
+.life .spread,
+.life .chips {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin: 0.75rem 0;
+}
+.life .spread {
+  justify-content: space-between;
+}
+.life .chips {
+  align-items: flex-end;
+}
+.life .navs {
+  border-block: 1px solid var(--rule);
+  padding: 0.75rem 0;
+  align-items: center;
+}
+.life .navs a {
+  margin-left: 0.8rem;
+  font-size: 0.9rem;
+}
+.life .split,
+.life .story,
+.life .tiles,
+.life .news,
+.life .figures,
+.life .columns,
+.life .costs > div {
+  display: grid;
+  gap: 1rem;
+  margin: 1.2rem 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+.life .split {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+.life .story {
+  padding: clamp(14px, 2.3vw, 36px);
+  background: var(--wash);
+  border-top: 3px solid var(--accent);
+  align-items: center;
+  gap: 2rem;
+}
+.life .story h2 {
+  font-size: clamp(2rem, 3.5vw, 4rem);
+}
+.life .pad {
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  padding: clamp(14px, 1.6vw, 28px);
+  background: var(--surface);
+  min-width: 0;
+}
+.life .entry {
+  margin-top: 0.6rem;
+}
+.life .news {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.life .news button {
+  text-align: left;
+  padding: 1rem;
+}
+.life .news strong {
+  display: block;
+  font-size: 2rem;
+  color: var(--accent);
+}
+.life .news span {
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+.life .paths {
+  background: #0a3939;
+  color: #f3f5eb;
+  padding: clamp(12px, 1.45vw, 26px);
+  border-radius: 12px;
+  margin: 0.9rem 0;
+  min-width: 0;
+}
+.life .paths svg {
+  display: block;
+  width: 100%;
+  cursor: crosshair;
+}
+.life .paths :is(summary, input) {
+  color: #e3f5ee;
+  accent-color: #83e2d3;
+  outline-color: #ffca83;
+}
+.life .paths .spread {
+  margin: 0;
+  font-size: 0.85rem;
+}
+.life .linekey {
+  display: flex;
+  gap: 0.8rem;
+  justify-content: space-between;
+  color: #83e2d3;
+  font-size: 0.87rem;
+}
+.life .linekey strong {
+  display: block;
+  font-size: clamp(0.95rem, 1.3vw, 1.3rem);
+}
+.life .linekey div:nth-child(2) {
+  color: #ffca83;
+}
+.life .linekey div:nth-child(3) {
+  color: #f5f2e7;
+}
+.life .scroll {
+  overflow: auto;
+  max-height: 20rem;
+}
+.life table {
+  width: 100%;
+  text-align: left;
+  font-size: 0.88rem;
+}
+.life :is(td, th) {
+  padding: 0.5rem;
+  border-bottom: 1px solid #668987;
+}
+.life .figures {
+  background: var(--wash);
+  padding: 1rem;
+  border-radius: 8px;
+}
+.life dt {
+  color: var(--ink-muted);
+  font-size: 0.85rem;
+}
+.life dd {
+  font-size: clamp(1rem, 1.4vw, 1.6rem);
+  font-weight: 600;
+}
+.life .meter {
+  background: var(--wash);
+  height: 7px;
+  border-radius: 8px;
+}
+.life .meter i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.2s;
+}
+.life .travel {
+  border-top: 1px solid var(--rule);
+  padding-top: 2rem;
+  margin-top: 2rem;
+}
+.life :is(.travel, #revisions),
+#research {
+  scroll-margin-top: 100px;
+}
+.life .columns {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 850px) {
+  .life .split,
+  .life .story,
+  .life .columns,
+  .life .tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .life .news {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .life .story {
+    gap: 0.4rem;
+  }
+  .life .chips button {
+    padding: 0.48rem 0.62rem;
+  }
+  .life .navs a {
+    margin-left: 0;
+  }
+  .life .spread {
+    font-size: 0.93rem;
+  }
+}
+@media (max-width: 480px) {
+  .life .news,
+  .life .figures {
+    gap: 0.55rem;
+  }
+  .life .news button {
+    padding: 0.65rem;
+  }
+  .life .paths {
+    margin: 0.8rem -5px;
+  }
+  .life .linekey {
+    font-size: 0.79rem;
+    gap: 0.38rem;
+  }
+  .life .paths .spread {
+    font-size: 0.72rem;
+  }
+  .life .navs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .life .entry input {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .life * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+.life .trace {
+  width: 100%;
+  height: auto;
+  color: var(--accent);
+  margin-top: 0.8rem;
+}
+.life .pad > label:first-child {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.life .entry label {
+  display: block;
+}
+.life .paths .linekey strong {
+  min-height: 1.6em;
+}
+@media (max-width: 850px) {
+  .life .split > .pad:last-child:not(:first-child) {
+    scroll-margin-top: 5rem;
+  }
+  .life :is(select, input:not([type="checkbox"])) {
+    font-size: 16px;
+  }
+}

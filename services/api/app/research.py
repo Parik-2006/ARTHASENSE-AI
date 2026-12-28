@@ -106,6 +106,36 @@ def query(fn, code):
         raise HTTPException(503, "Research data unavailable") from None
 
 
+def public_source(url: str) -> str:
+    """Allow only known public selector parameters on MoSPI evidence links."""
+    from urllib.parse import parse_qsl, urlencode, urlsplit
+
+    parts = urlsplit(url)
+    if parts.scheme != "https" or parts.netloc != "api.mospi.gov.in" or not parts.path.startswith("/api/"):
+        raise ValueError("Unexpected source")
+    allowed = set(
+        [
+            "base_year",
+            "category_code",
+            "division_code",
+            "frequency",
+            "frequency_code",
+            "group_code",
+            "indicator_code",
+            "limit",
+            "major_group_code",
+            "page",
+            "sector_code",
+            "series",
+            "state_code",
+            "type",
+            "year",
+        ]
+    )
+    query = urlencode([(k, v) for k, v in parse_qsl(parts.query) if k in allowed])
+    return parts._replace(query=query, fragment="").geturl()
+
+
 def history(c, code):
     current = CURRENT[code]
     rows = c.execute(
@@ -131,6 +161,7 @@ def history(c, code):
     base = "2024" if code == "cpi" else "2022-23"
     groups = {}
     for r in rows:
+        r["source"] = public_source(r["source"])
         prior = r["series"] == PRIOR.get(code)
         if prior and r["period"] >= join:
             continue
@@ -168,7 +199,9 @@ def reconcile(row, events, issued):
             continue
         seen.add(key)
         status = "unverified"
-        if dates and min(dates) <= issued:
+        if (dates and min(dates) <= issued) or any(
+            a.get("captured") and a["captured"] <= issued for a in events
+        ):
             status = "excluded"
         elif e["publication"]:
             if e["classification"] in ("final", "revised"):
@@ -195,7 +228,9 @@ def evidence(c, code):
  (configuration->'model')::text config,configuration->'input_releases' inputs,
  coalesce((SELECT jsonb_object_agg(metric,metric_value) FROM scores WHERE run_id=r.id),'{}') metrics
  FROM forecast_runs r JOIN series s ON s.id=r.series_id
- WHERE s.code=%s AND configuration->>'pipeline_version'='2' AND configuration->>'config_set'='v4'
+ WHERE s.code=%s AND ((s.indicator='GDP' AND s.unit='₹ crore at constant 2022-23 prices' AND s.base_year='2022-23')
+ OR (s.indicator IN ('CPI','WPI','IIP') AND s.unit='index (' || s.base_year || '=100)'))
+ AND configuration->>'pipeline_version'='2' AND configuration->>'config_set'='v4'
  AND configuration->>'evaluation_policy'='retrospective_latest' AND configuration->>'actual_policy'='latest'
  AND coalesce(configuration#>>'{training_data,base_year}',s.base_year)=s.base_year
  AND jsonb_array_length(configuration->'input_releases')>0
@@ -203,15 +238,17 @@ def evidence(c, code):
  WHERE NOT EXISTS (SELECT FROM releases l JOIN source_artifacts a ON a.release_id=l.id
  WHERE l.release_key=k AND l.release_key !~* '^synthetic' AND a.http_status=200
  AND a.normalized_sha256=l.content_sha256 AND a.request_url LIKE 'https://api.mospi.gov.in/%%'))
- ORDER BY r.id DESC LIMIT 300
+ ORDER BY r.id DESC LIMIT 301
  """,
         (CURRENT[code],),
     ).fetchall()
+    if len(runs) > 300:
+        raise HTTPException(422, "Run archive exceeds interactive range")
     byid = {r["id"]: dict(r, rows=[]) for r in runs}
     events = {}
     for e in c.execute(
         """SELECT o.period_date target,o.value actual,p.published_at publication,
- p.classification,r.release_key release FROM observations o JOIN series s ON s.id=o.series_id
+ p.classification,r.release_key release,r.retrieved_at captured FROM observations o JOIN series s ON s.id=o.series_id
  JOIN releases r ON r.id=o.release_id LEFT JOIN publication_evidence p ON p.observation_id=o.id
  WHERE s.code=%s AND r.release_key !~* '^synthetic' AND EXISTS(SELECT FROM source_artifacts a
  WHERE a.release_id=r.id AND a.normalized_sha256=r.content_sha256 AND a.http_status=200
@@ -226,9 +263,14 @@ def evidence(c, code):
         (list(byid),),
     ):
         r = byid[f.pop("run_id")]
-        if r["kind"] == "forecast":
+        if (
+            r["kind"] == "forecast"
+            and r["state"] == "completed"
+            and r["cutoff"]
+            and f["target"] > r["cutoff"]
+        ):
             r["rows"].extend(reconcile(f, events.get(f["target"], []), r["issued"]))
-        elif f["actual"] is not None:
+        elif r["kind"] == "backtest" and f["actual"] is not None:
             r["rows"].append(dict(f, status="retrospective", error=f["prediction"] - f["actual"]))
     return [Run(**r) for r in byid.values()]
 

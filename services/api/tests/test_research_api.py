@@ -42,3 +42,18 @@ def test_missing_first_and_repeated_revisions():
 @pytest.mark.parametrize("route", ["history", "evidence"])
 def test_unknown_indicator(route):
     assert TestClient(app).get("/api/v1/research/bad/" + route).status_code == 422
+
+
+def test_public_links_omit_unreviewed_parameters():
+    from app.research import public_source
+
+    assert public_source("https://api.mospi.gov.in/api/cpi/getCPIData?year=2020&extra=x#ref").endswith(
+        "?year=2020"
+    )
+    with pytest.raises(ValueError):
+        public_source("https://example.invalid/api/test")
+
+
+def test_already_captured_target_is_excluded_even_without_first_publication():
+    earlier = dict(event(None), captured=issued - timedelta(days=2))
+    assert all(p["status"] == "excluded" for p in reconcile(row, [earlier, event(3)], issued))

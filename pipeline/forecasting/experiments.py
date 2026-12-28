@@ -571,6 +571,7 @@ def v4_future_records(
     suites = V4_PRIMARY_SUITE.get((indicator, history))
     if not suites:
         return [], [f"no V4 suite is defined for {indicator} on the {history} history"]
+    fingerprint = dataset_fingerprint(ts)
     target = FUTURE_HORIZON_BY_FREQ[ts.freq]
     recs, notes = [], []
     for mid in registry.CORE_MODELS:
@@ -609,7 +610,7 @@ def v4_future_records(
             and r.suite == runnable[0]
             and r.seed == seed
             and r.kind == "backtest"
-            and r.dataset_fingerprint == dataset_fingerprint(ts)
+            and r.dataset_fingerprint == fingerprint
             and r.status == "completed"
             and r.config.get("model") == _model_config(mid, ts.freq, "v4")
             and r.config.get("initial_train") == start

@@ -402,3 +402,13 @@ def test_release_regression_uses_available_labels_only():
     assert first["rows"][0]["target"] == periods[31]
     assert first["rows"][-1]["point"] == second["rows"][-1]["point"]
     assert first["point_mae"] != second["point_mae"]
+
+
+def test_version_cache_cannot_mutate_other_runs():
+    from pipeline.forecasting.registry import library_versions
+
+    original = library_versions()
+    second = library_versions()
+    second["python"] = "other"
+    assert library_versions() == original
+    assert original is not second

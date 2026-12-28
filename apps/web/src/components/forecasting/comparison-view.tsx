@@ -42,6 +42,7 @@ export type DefaultMap = Partial<Record<ForecastId, { model: string; horizon: nu
 export type StatusMap = Partial<Record<ForecastId, ModelStatus[]>>;
 
 /** Error metrics in the series' own unit: GDP errors are ₹ crore with Indian digit grouping; index errors as before. */
+import {Face} from "./studio/face";
 export function metricText(metric: string, v: number | undefined, quarterly: boolean): string {
   if (quarterly && v !== undefined && (metric === "mae" || metric === "rmse" || metric === "bias")) return `₹${Math.round(v).toLocaleString("en-IN")}`;
   return fmtMetric(metric, v);
@@ -193,6 +194,7 @@ export function ComparisonView({
         </Panel>
       ) : (
         <>
+          <Face key={indicator+horizon+group.group_id} group={group}/>
           <section className="rounded-md border border-rule bg-surface" aria-labelledby="fc-title">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule px-5 py-3">
               <h2 id="fc-title" className="text-sm font-semibold">

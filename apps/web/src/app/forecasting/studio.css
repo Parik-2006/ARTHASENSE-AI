@@ -1,0 +1,320 @@
+.studio {
+  line-height: 1.5;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+.studio :is(h1, h2, h3) {
+  font-family: var(--font-serif);
+  line-height: 1.08;
+  font-weight: 550;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  margin: 12px 0;
+}
+.studio h1 {
+  font-size: clamp(38px, 4.1vw, 68px);
+}
+.studio h2 {
+  font-size: clamp(29px, 2.6vw, 44px);
+}
+.studio h3 {
+  font-size: 27px;
+}
+.studio p {
+  max-width: 74ch;
+  margin: 12px 0;
+}
+.studio small {
+  font-size: 13px;
+  display: block;
+  color: var(--ink-muted);
+  margin: 9px 0;
+  overflow-wrap: anywhere;
+}
+.studio .eyeline {
+  color: var(--accent);
+  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+}
+.studio .eyeline:before {
+  content: "";
+  display: inline-block;
+  width: 26px;
+  border-bottom: 2px solid #bc8745;
+  margin: 0 10px 4px 0;
+}
+.studio a,
+.studio summary,
+.studio.shortcuts a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  font-size: 14px;
+}
+.studio .fline,
+.studio.fline,
+.studio.shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 15px 0;
+}
+.studio.shortcuts {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--rule);
+  padding: 14px 0;
+}
+.studio .selectors {
+  align-items: end;
+  margin: 24px 0;
+}
+.studio :is(button, select, input:not([type="range"])),
+.studio .play {
+  font-size: 14px;
+  font-weight: 550;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  min-height: 42px;
+  padding: 9px 14px;
+  max-width: 100%;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+.studio :is(button:hover, select:hover) {
+  border-color: var(--accent);
+}
+.studio :is(.primary, button[aria-pressed="true"], .play) {
+  background: var(--accent);
+  color: var(--surface);
+  text-decoration: none;
+}
+.studio button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.studio label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--ink-muted);
+  min-width: 0;
+}
+.studio input[type="range"] {
+  width: 100%;
+  height: 32px;
+  accent-color: var(--accent);
+}
+.studio .pair,
+.forecast-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(20px, 3vw, 50px);
+}
+.forecast-pair {
+  grid-template-columns: minmax(0, 39fr) minmax(0, 61fr);
+  align-items: start;
+  gap: 24px;
+}
+.fx-read {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+}
+.fx-read dl > div:nth-child(2) {
+  background: var(--soft);
+}
+.fx-read dl > div:nth-child(2) dd:first-of-type {
+  font-size: 30px;
+  color: var(--accent);
+}
+.fx-plot dialog {
+  margin: auto;
+  max-height: 94svh;
+  width: min(95vw, 1440px);
+  border-radius: 14px;
+  color: var(--ink);
+}
+.fx-plot dialog::backdrop {
+  background: #071c1cd9;
+}
+.studio.tools {
+  padding: 0 18px;
+  font-size: 13px;
+}
+.studio.tools button {
+  min-height: 35px;
+  padding: 6px 10px;
+}
+.studio .questions {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 22px 0 30px;
+}
+.studio .questions a {
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  color: var(--ink);
+  font-weight: 450;
+  text-decoration: none;
+  border-radius: 12px;
+}
+.studio .questions b {
+  display: block;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+.studio .questions a[aria-current],
+.studio .questions a:hover {
+  background: var(--soft);
+  border-color: var(--accent);
+}
+.fx-head {
+  position: relative;
+}
+.fx-head a {
+  position: absolute;
+  right: 0;
+  top: 15px;
+}
+.studio.paper,
+.studio .paper,
+.studio .invitation,
+.studio .demo {
+  padding: clamp(17px, 2.4vw, 38px);
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  min-width: 0;
+}
+.studio .demo,
+.studio .invitation {
+  background: var(--soft);
+}
+.studio .track {
+  height: 8px;
+  background: var(--surface);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.studio .track i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.studio .demo .fline,
+.studio .trace .fline {
+  justify-content: space-between;
+}
+.studio .trace {
+  background: linear-gradient(140deg, #164b45, #092a28);
+  color: #f3faf4;
+  padding: 16px 22px;
+  border-radius: 16px;
+  min-width: 0;
+}
+.studio .trace svg {
+  width: 100%;
+  touch-action: pan-y;
+}
+.studio .trace input {
+  accent-color: #98ead9;
+}
+.studio .trace summary {
+  color: #bce9df;
+}
+.studio table {
+  width: 100%;
+  text-align: left;
+}
+.studio details {
+  margin: 12px 0;
+}
+.studio .session {
+  border-top: 1px solid var(--rule);
+  margin-top: 32px;
+  padding: 24px 0;
+}
+.studio.challenge {
+  max-width: 1060px;
+  margin: 30px auto;
+}
+.studio .primary {
+  margin: 14px 6px 14px 0;
+}
+.studio .reveal {
+  border-left: 4px solid var(--accent);
+}
+@media (max-width: 1000px) {
+  .forecast-pair,
+  .studio .pair {
+    grid-template-columns: 100%;
+  }
+  .studio .questions {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 680px) {
+  .fx-head a {
+    position: static;
+    display: inline-block;
+  }
+  .studio .questions {
+    gap: 6px;
+  }
+  .studio .questions a {
+    font-size: 13px;
+    padding: 10px;
+  }
+  .studio .fline {
+    gap: 7px;
+  }
+  .studio .trace {
+    padding: 10px 14px;
+  }
+  .studio .trace text {
+    font-size: 22px;
+  }
+  .studio .selectors label {
+    flex: 1 1 125px;
+  }
+  .studio .selectors select {
+    width: 100%;
+  }
+  .fx-read dl > div {
+    padding: 10px;
+    overflow-wrap: anywhere;
+  }
+  .studio.tools {
+    padding: 0 10px;
+  }
+  .studio {
+    font-size: 15px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studio .reveal {
+    animation: rise-result 0.36s ease-out;
+  }
+  .studio .track i {
+    transition: width 0.18s;
+  }
+  .studio button {
+    transition: background 0.15s;
+  }
+  @keyframes rise-result {
+    from {
+      opacity: 0.35;
+      transform: translateY(5px);
+    }
+  }
+}

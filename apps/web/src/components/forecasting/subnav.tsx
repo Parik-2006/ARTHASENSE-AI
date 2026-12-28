@@ -11,6 +11,7 @@ const ITEMS = [
   { href: "/forecasting/iip", label: "IIP" },
   { href: "/forecasting/gdp", label: "GDP" },
   { href: "/forecasting/comparison", label: "Model comparison" },
+  { href: "/forecasting/challenge", label: "Prediction challenge" },
   { href: "/forecasting/experiments", label: "Experiments" },
 ];
 

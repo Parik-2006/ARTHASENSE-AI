@@ -1,0 +1,44 @@
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import app
+from app.research import reconcile
+
+issued = datetime(2026, 1, 1, tzinfo=UTC)
+row = {"prediction": 110}
+
+
+def event(day, kind="provisional", value=105):
+    return dict(
+        actual=value,
+        classification=kind,
+        publication=issued + timedelta(days=day) if day is not None else None,
+    )
+
+
+@pytest.mark.parametrize(
+    "day,status", [(0, "excluded"), (-1, "excluded"), (1, "published"), (None, "unverified")]
+)
+def test_publication_boundaries(day, status):
+    result = reconcile(row, [event(day)], issued)[0]
+    assert result["status"] == status
+    assert result["error"] == (5 if day == 1 else None)
+
+
+def test_missing_first_and_repeated_revisions():
+    assert reconcile(row, [], issued)[0]["status"] == "pending"
+    update = event(3, "final", 114)
+    assert reconcile(row, [update], issued)[0]["error"] is None
+    events = [event(2), update, update]
+    result = reconcile(row, events, issued)
+    assert [r["error"] for r in result] == [5, -4]
+    assert result == reconcile(row, events, issued)
+    assert row == {"prediction": 110}
+    assert all(r["error"] is None for r in reconcile(row, [event(-1), update], issued))
+
+
+@pytest.mark.parametrize("route", ["history", "evidence"])
+def test_unknown_indicator(route):
+    assert TestClient(app).get("/api/v1/research/bad/" + route).status_code == 422

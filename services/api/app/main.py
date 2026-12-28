@@ -66,6 +66,9 @@ def create_app() -> FastAPI:
         allow_headers=["Accept", "Content-Type"],
         max_age=600,
     )
+    from app.research import router as research_router
+
+    app.include_router(research_router)
     app.include_router(indicators_router)
     app.include_router(forecasting_router)
     app.include_router(data_status_router)

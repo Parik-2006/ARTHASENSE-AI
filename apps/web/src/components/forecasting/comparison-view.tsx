@@ -368,6 +368,7 @@ export function ComparisonView({
         </>
       )}
       <p className="text-sm">
+        <Link href={`/report-card?indicator=${indicator}&horizon=${horizon}`} className="text-accent underline">Common-origin results and historical errors →</Link>
         <Link href={`/forecasting/${indicator}${research ? "?view=research" : ""}`} className="text-accent underline">
           {indicator.toUpperCase()} forecast →
         </Link>

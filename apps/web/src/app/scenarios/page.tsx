@@ -1,13 +1,18 @@
-import type { Metadata } from "next";
-import { SectionStub } from "@/components/layout/section-stub";
-
-export const metadata: Metadata = { title: "Scenarios" };
-
-export default function ScenariosPage() {
+import { Suspense } from "react";
+import { Research, type Params } from "@/components/research/server";
+import { PageHeader } from "@/components/ui/primitives";
+export const metadata = { title: "Scenarios" };
+export default function Page({ searchParams }: { searchParams: Params }) {
   return (
-    <SectionStub
-      href="/scenarios"
-      notice="Scenarios will be conditional forecasts (for example, a crude oil or rupee path) with their assumptions stated on screen. They describe what a model implies under those assumptions. They are not proof of cause and effect."
-    />
+    <>
+      <PageHeader
+        eyebrow="Research"
+        title="Scenarios"
+        lede="Compare hypothetical economic paths from an official starting observation."
+      />
+      <Suspense fallback={<p role="status">Loading research data…</p>}>
+        <Research path="/scenarios" params={searchParams} />
+      </Suspense>
+    </>
   );
 }

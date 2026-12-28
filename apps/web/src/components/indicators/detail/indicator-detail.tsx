@@ -1,4 +1,5 @@
 "use client";
+import { Links } from "@/components/research/ui";
 
 import { useSearchParams } from "next/navigation";
 import { type ReactNode, useMemo } from "react";
@@ -187,7 +188,7 @@ export function MonthlyDetail({ config, bundles }: { config: IndicatorConfig; bu
           <p className="font-serif text-xl font-semibold">Unable to load {config.shortName} data right now.</p>
           <p className="mt-2 text-sm text-ink-muted">The data service did not answer. No figures are shown rather than old or estimated ones. Please try again later.</p>
         </div>
-        <Tutorial k={k} />
+        <Links code={k} /><Tutorial k={k} />
       </div>
     );
   }
@@ -352,7 +353,7 @@ export function MonthlyDetail({ config, bundles }: { config: IndicatorConfig; bu
         rows={[...w.rows].reverse().map((r) => [formatPeriod(r.period, true), r.index === null ? null : r.index.toFixed(2), pick(r) === null ? null : (pick(r) as number).toFixed(2)])}
       />
       <SourceAttribution cls="official" sources={[src]} period={period} units={`Index, base ${data.baseYear} = 100; rates in %`} method={rateOfficial ? undefined : "Inflation rate calculated by ArthaSense from the official index."} />
-      <Tutorial k={k} />
+      <Links code={k} /><Tutorial k={k} />
     </div>
   );
 }
@@ -468,7 +469,7 @@ export function GdpDetail({ gdp, gva }: { gdp: GdpResult; gva: GvaResult }) {
             <Empty>Not available: GDP is not stored.</Empty>
           </ChartCard>
         </div>
-        <Tutorial k="gdp" />
+        <Links code="gdp" /><Tutorial k="gdp" />
       </div>
     );
   }
@@ -549,7 +550,7 @@ export function GdpDetail({ gdp, gva }: { gdp: GdpResult; gva: GvaResult }) {
         rows={[...w.rows].reverse().map((r) => [quarterLabel(r.n), r.level === null ? null : r.level.toLocaleString("en-IN"), r.growthOfficial === null ? null : r.growthOfficial.toFixed(1)])}
       />
       <SourceAttribution cls="official" sources={[src]} period={period} units="₹ crore at constant 2022-23 prices; growth in % year-on-year" />
-      <Tutorial k="gdp" />
+      <Links code="gdp" /><Tutorial k="gdp" />
     </div>
   );
 }

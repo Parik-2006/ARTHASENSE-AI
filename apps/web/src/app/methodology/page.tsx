@@ -1,13 +1,18 @@
-import type { Metadata } from "next";
-import { SectionStub } from "@/components/layout/section-stub";
-
-export const metadata: Metadata = { title: "Methodology" };
-
-export default function MethodologyPage() {
+import { Suspense } from "react";
+import { Research, type Params } from "@/components/research/server";
+import { PageHeader } from "@/components/ui/primitives";
+export const metadata = { title: "Methodology" };
+export default function Page({ searchParams }: { searchParams: Params }) {
   return (
-    <SectionStub
-      href="/methodology"
-      notice="Methodology will document data sources, the 2026 base-year revisions and the official linking factors, the models, the rolling-origin evaluation protocol and known limitations. The data-source verification report (M1) is the first input."
-    />
+    <>
+      <PageHeader
+        eyebrow="Research"
+        title="Methodology"
+        lede="Explore the calculations behind the indicators, models and evaluation results."
+      />
+      <Suspense fallback={<p role="status">Loading research data…</p>}>
+        <Research path="/methodology" params={searchParams} />
+      </Suspense>
+    </>
   );
 }

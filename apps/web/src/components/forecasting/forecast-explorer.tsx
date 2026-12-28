@@ -479,6 +479,7 @@ export function ForecastExplorer({
                     <Link href={`/forecasting/experiments/${ev.set.model.run_id}?view=research`} className="text-accent underline">
                       Backtest run #{ev.set.model.run_id} →
                     </Link>
+                    <Link className="text-accent underline" href={`/report-card?indicator=${indicator}&model=${cur.model}&horizon=${horizon}&run=${ev.set.model.run_id}`}>View performance in Report Card →</Link>
                     <Link href={`/forecasting/comparison?indicator=${indicator}&horizon=${horizon}&view=research`} className="text-accent underline">
                       Compare models →
                     </Link>

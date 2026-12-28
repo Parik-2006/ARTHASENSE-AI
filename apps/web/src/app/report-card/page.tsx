@@ -1,13 +1,18 @@
-import type { Metadata } from "next";
-import { SectionStub } from "@/components/layout/section-stub";
-
-export const metadata: Metadata = { title: "Report Card" };
-
-export default function ReportCardPage() {
+import { Suspense } from "react";
+import { Research, type Params } from "@/components/research/server";
+import { PageHeader } from "@/components/ui/primitives";
+export const metadata = { title: "Report Card" };
+export default function Page({ searchParams }: { searchParams: Params }) {
   return (
-    <SectionStub
-      href="/report-card"
-      notice="The ledger starts with the first live forecast. Each entry stays pending until the official figure is released, then it is scored. Entries are never edited or replaced."
-    />
+    <>
+      <PageHeader
+        eyebrow="Research"
+        title="Report Card"
+        lede="Inspect historical errors and track forecasts against official releases."
+      />
+      <Suspense fallback={<p role="status">Loading research data…</p>}>
+        <Research path="/report-card" params={searchParams} />
+      </Suspense>
+    </>
   );
 }

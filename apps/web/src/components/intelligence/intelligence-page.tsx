@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Research } from "@/components/research/server";
 import { Suspense } from "react";
 import { ScenarioCalculator, type ScenarioStart } from "@/components/intelligence/scenario";
 import { PageHeader, Panel } from "@/components/ui/primitives";
@@ -114,6 +115,7 @@ export function IntelligencePage() {
         advice. Forecasts are estimates and can be wrong; each one names its model and forecast origin.
       </p>
       <div className="space-y-6">
+        <Suspense fallback={fallback}><Research path="/intelligence" /></Suspense>
         {INDICATOR_IDS.map((id) => (
           <Suspense key={id} fallback={fallback}>
             <Section id={id} />

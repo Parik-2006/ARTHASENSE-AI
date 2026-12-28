@@ -1,3 +1,4 @@
+import "./learn.css";
 import type { ReactNode } from "react";
 import { IndicatorsSubNav } from "@/components/indicators/subnav";
 

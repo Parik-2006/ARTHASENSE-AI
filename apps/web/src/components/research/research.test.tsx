@@ -2,6 +2,8 @@
 import { cleanup, render, screen, fireEvent } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { Methods } from "./methods";
+import { Table } from "./ui";
+import { comparisonSelection } from "@/lib/forecasting";
 import { Card } from "./card";
 import { Scenarios } from "./scenarios";
 import { Archive } from "./archive";
@@ -62,4 +64,25 @@ it("reports empty revisions separately from missing observations", () => {
   render(<Archive {...data} />);
   expect(screen.getByText(/No changed headline/)).toBeTruthy();
   expect(screen.getByText("Complete available history CSV (14)")).toBeTruthy();
+});
+
+it("pages rendered rows without truncating the underlying dataset", () => {
+  const rows = Array.from({ length: 49 }, (_, i) => [i + 1]);
+  render(<Table heads={["Origin"]} rows={rows} />);
+  expect(screen.queryByText("25")).toBeNull();
+  fireEvent.click(screen.getByText("Next rows"));
+  expect(screen.getByText("25")).toBeTruthy();
+  fireEvent.click(screen.getByText("Next rows"));
+  expect(screen.getByText("49")).toBeTruthy();
+  fireEvent.click(screen.getByText("Previous rows"));
+  expect(screen.getByText("48")).toBeTruthy();
+  expect(rows).toHaveLength(49);
+});
+it("normalizes comparison keys before loading indicator data", () => {
+  expect(comparisonSelection("gdp", "12").horizon).toBe(4);
+  expect(comparisonSelection("cpi", "12").horizon).toBe(12);
+  expect(comparisonSelection("unknown", "bad")).toMatchObject({
+    indicator: "wpi",
+    horizon: 6,
+  });
 });

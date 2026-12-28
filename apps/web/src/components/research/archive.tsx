@@ -3,11 +3,11 @@ import { type Data, type Obs, download, ratio, fmt, fy, shift } from "./math";
 import { Plot, Box, Table, Select, useChoice, Links } from "./ui";
 
 function revisions(items: Obs[]) {
-  return items.map((o, i) => {
-    const prev = items
-      .slice(0, i)
-      .reverse()
-      .find((p) => p.series === o.series && p.period === o.period);
+  const seen = new Map<string, Obs>();
+  return items.map((o) => {
+    const key = o.series + "/" + o.period;
+    const prev = seen.get(key);
+    seen.set(key, o);
     return {
       ...o,
       difference: prev ? o.value - prev.value : null,
@@ -22,13 +22,14 @@ export function Archive({ archive, code }: Data) {
   const current = h.filter((r) => r.kind === "official current");
   const first = h[0],
     last = h[h.length - 1];
+  const periods = new Set(h.map((o) => o.period));
   const gaps = [];
   for (
     let d = first.period;
     d < last.period;
     d = shift(d, code === "gdp" ? 3 : 1)
   )
-    if (!h.some((r) => r.period === d)) gaps.push(d);
+    if (!periods.has(d)) gaps.push(d);
   const save = (name: string, rows: Obs[]) =>
     download(
       code + "-" + name + "-" + snapshot,
@@ -155,7 +156,8 @@ export function annual(h: Obs[], start: string) {
 export function Gdp({ archive }: Data) {
   const { q, change } = useChoice();
   const { history: h, sectors } = archive;
-  const get = (d: string) => h.find((x) => x.period === d)?.value;
+  const levels = new Map(h.map((o) => [o.period, o.value]));
+  const get = (d: string) => levels.get(d);
   function growth(d: string) {
     const a = get(d),
       b = get(shift(d, -12));
@@ -182,8 +184,10 @@ export function Gdp({ archive }: Data) {
     (k) => k !== "total",
   );
   const key = groups.find((x) => x === q.get("sector")) ?? groups[0];
-  const value = (k: string, t: string) =>
-    sectors.find((o) => name(o) === k && o.period === t)?.value;
+  const sectorLevels = new Map(
+    sectors.map((o) => [name(o) + "/" + o.period, o.value]),
+  );
+  const value = (k: string, t: string) => sectorLevels.get(k + "/" + t);
   const total = value("total", d),
     prior = value("total", year);
   function residual(t: string) {

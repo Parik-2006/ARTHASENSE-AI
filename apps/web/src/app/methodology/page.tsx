@@ -1,3 +1,4 @@
+import { Methods } from "@/components/research/methods";
 import { Suspense } from "react";
 import { Research, type Params } from "@/components/research/server";
 import { PageHeader } from "@/components/ui/primitives";
@@ -11,7 +12,7 @@ export default function Page({ searchParams }: { searchParams: Params }) {
         lede="Explore the calculations behind the indicators, models and evaluation results."
       />
       <Suspense fallback={<p role="status">Loading research data…</p>}>
-        <Research path="/methodology" params={searchParams} />
+        <Research panel={Methods} path="/methodology" params={searchParams} />
       </Suspense>
     </>
   );

@@ -1,3 +1,4 @@
+import { Card } from "@/components/research/card";
 import { Suspense } from "react";
 import { Research, type Params } from "@/components/research/server";
 import { PageHeader } from "@/components/ui/primitives";
@@ -11,7 +12,7 @@ export default function Page({ searchParams }: { searchParams: Params }) {
         lede="Inspect historical errors and track forecasts against official releases."
       />
       <Suspense fallback={<p role="status">Loading research data…</p>}>
-        <Research path="/report-card" params={searchParams} />
+        <Research panel={Card} path="/report-card" params={searchParams} />
       </Suspense>
     </>
   );

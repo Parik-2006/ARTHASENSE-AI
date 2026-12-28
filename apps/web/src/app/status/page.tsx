@@ -1,3 +1,4 @@
+import { Archive } from "@/components/research/archive";
 import { Research,type Params } from "@/components/research/server";
 import type { Metadata } from "next";
 import { Suspense } from "react";
@@ -86,7 +87,7 @@ export default function StatusPage({searchParams}:{searchParams:Params}) {
           <EconomicReleases />
         </Suspense>
       </Panel>
-      <Suspense fallback={<p>Loading history…</p>}><Research path="/status" params={searchParams}/></Suspense>
+      <Suspense fallback={<p>Loading history…</p>}><Research panel={Archive} path="/status" params={searchParams}/></Suspense>
     </>
   );
 }

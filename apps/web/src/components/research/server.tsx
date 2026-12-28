@@ -3,25 +3,23 @@ import { apiGet, getHeadlines } from "@/lib/api";
 import { validHistory, validRuns } from "./validation";
 import { codes } from "./math";
 import { Tabs, Links } from "./ui";
-import { Methods } from "./methods";
-import { Card } from "./card";
-import { Archive, Gdp } from "./archive";
-import { Scenarios } from "./scenarios";
+import type { ComponentType } from "react";
+import type { Data } from "./math";
 import "./research.css";
 
-const panels = {
-  "/methodology": Methods,
-  "/scenarios": Scenarios,
-  "/report-card": Card,
-  "/status": Archive,
-  "/intelligence": Gdp,
-};
 export type Params = Promise<Record<string, string | string[] | undefined>>;
 export async function Research({
   path,
+  panel: Panel,
   params,
 }: {
-  path: keyof typeof panels;
+  path:
+    | "/methodology"
+    | "/scenarios"
+    | "/status"
+    | "/intelligence"
+    | "/report-card";
+  panel: ComponentType<Data>;
   params?: Params;
 }) {
   const query = await params;
@@ -29,7 +27,7 @@ export async function Research({
   const code =
     codes.find((c) => c === selected) ??
     (path === "/scenarios" || path === "/report-card" ? "cpi" : "gdp");
-  const Panel = panels[path];
+
   const base = "/api/v1/research/" + code;
   const fetchRuns = path === "/report-card" || path === "/methodology";
   const [history, evidence, heads] = await Promise.all([
@@ -45,7 +43,23 @@ export async function Research({
       : null;
   const runs =
     evidence?.status === 200 && validRuns(evidence.body) ? evidence.body : null;
+  // Only Status exports the full archive. Keep unneeded sectors, revisions
+  // and older components out of the serialized server/client boundary.
   const ready = archive && (!fetchRuns || runs);
+  const compact =
+    archive && path !== "/status"
+      ? {
+          ...archive,
+          revisions: [],
+          sectors: path === "/intelligence" ? archive.sectors : [],
+          history:
+            path === "/report-card"
+              ? archive.history.slice(-1)
+              : path === "/scenarios"
+                ? archive.history.filter((o) => o.kind === "official current")
+                : archive.history,
+        }
+      : archive;
   return (
     <div
       className="research"
@@ -61,12 +75,18 @@ export async function Research({
       {selected && selected !== code && (
         <p role="alert">Unknown indicator. Showing {code.toUpperCase()}.</p>
       )}
-      {ready && archive ? (
+      {ready && compact ? (
         <Panel
           key={code}
           code={code}
-          archive={archive}
-          runs={runs ?? []}
+          archive={compact}
+          runs={
+            path === "/methodology"
+              ? (runs?.filter(
+                  (r) => r.kind === "backtest" && r.state === "completed",
+                ) ?? [])
+              : (runs ?? [])
+          }
           heads={heads.flatMap((h) =>
             typeof h.value === "number" &&
             Number.isFinite(h.value) &&

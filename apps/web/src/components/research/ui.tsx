@@ -97,37 +97,60 @@ export function Table({
   heads: string[];
   rows: ReactNode[][];
 }) {
+  const [page, setPage] = useState(0);
+  const size = 24;
+  const pages = Math.ceil(rows.length / size);
+  const current = Math.min(page, Math.max(0, pages - 1));
   return (
-    <div
-      tabIndex={0}
-      aria-label={heads.join(", ")}
-      role="region"
-      className="max-h-96 overflow-auto"
-    >
-      <table className="w-full whitespace-nowrap text-left text-sm tabular-nums">
-        <thead className="sticky top-0 bg-surface text-ink-muted">
-          <tr>
-            {heads.map((h) => (
-              <th key={h} className="p-2">
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr key={i} className="border-t border-rule">
-              {r.map((x, j) => (
-                <td key={j} className="p-2">
-                  {x ?? "—"}
-                </td>
+    <>
+      {pages > 1 && (
+        <div className="controls">
+          <button disabled={current === 0} onClick={() => setPage(current - 1)}>
+            Previous rows
+          </button>
+          <span aria-live="polite">
+            Page {current + 1} / {pages} · {rows.length} rows
+          </span>
+          <button
+            disabled={current + 1 >= pages}
+            onClick={() => setPage(current + 1)}
+          >
+            Next rows
+          </button>
+        </div>
+      )}
+      <div
+        key={current}
+        tabIndex={0}
+        aria-label={heads.join(", ")}
+        role="region"
+        className="max-h-96 overflow-auto"
+      >
+        <table className="w-full whitespace-nowrap text-left text-sm tabular-nums">
+          <thead className="sticky top-0 bg-surface text-ink-muted">
+            <tr>
+              {heads.map((h) => (
+                <th key={h} className="p-2">
+                  {h}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
-      {!rows.length && <p>No matching records.</p>}
-    </div>
+          </thead>
+          <tbody>
+            {rows.slice(current * size, (current + 1) * size).map((r, i) => (
+              <tr key={i} className="border-t border-rule">
+                {r.map((x, j) => (
+                  <td key={j} className="p-2">
+                    {x ?? "—"}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {!rows.length && <p>No matching records.</p>}
+      </div>
+    </>
   );
 }
 export function Select({

@@ -4,17 +4,19 @@ import { afterEach, expect, it, vi } from "vitest";
 import { SiteHeader } from "./site-header";
 import { ThemeToggle } from "./theme-toggle";
 import { LoadingPanel } from "../ui/loading";
-import { Table, Select } from "../research/ui";
+import { Table, Select, useChoice } from "../research/ui";
 import { fmt } from "../research/math";
 import { THEME_INIT_SCRIPT, THEME_STORAGE_KEY } from "@/lib/theme";
 import { displayName, indiaStamp, seriesStyle } from "@/lib/presentation";
 
 vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
   usePathname: () => "/forecasting/comparison",
 }));
 
 afterEach(() => {
   cleanup();
+  window.history.replaceState(null, "", "/");
   localStorage.clear();
   vi.unstubAllGlobals();
   delete document.documentElement.dataset.preference;
@@ -90,4 +92,26 @@ it("announces loading and provides an empty result message", () => {
   );
   expect(screen.getByRole("status").textContent).toContain("Loading");
   expect(screen.getByText("No matching records.")).toBeTruthy();
+});
+
+it("exports the new assumption even before router transitions finish", () => {
+  const download = vi.fn();
+  function Choices() {
+    const { q, change } = useChoice();
+    return (
+      <>
+        <button onClick={() => change({ a: "10" })}>Update</button>
+        <button onClick={() => download(q.get("a"))}>Export</button>
+      </>
+    );
+  }
+  window.history.replaceState(null, "", "?a=2");
+  render(<Choices />);
+  fireEvent.click(screen.getByText("Update"));
+  fireEvent.click(screen.getByText("Export"));
+  expect(download).toHaveBeenCalledWith("10");
+  window.history.replaceState(null, "", "?a=2");
+  fireEvent(window, new PopStateEvent("popstate"));
+  fireEvent.click(screen.getByText("Export"));
+  expect(download).toHaveBeenLastCalledWith("2");
 });

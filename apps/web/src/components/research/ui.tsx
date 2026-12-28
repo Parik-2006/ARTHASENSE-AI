@@ -2,11 +2,33 @@
 import { displayName, indiaStamp, seriesStyle } from "@/lib/presentation";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { codes, fmt } from "./math";
 
+// Next schedules search-param updates as transitions. A second input or a
+// download can arrive before that render. Read one synchronous URL snapshot
+// for every control and export, including history traversal.
+const choiceEvent = "arthasense:choice";
+function subscribeChoice(refresh: () => void) {
+  window.addEventListener(choiceEvent, refresh);
+  window.addEventListener("popstate", refresh);
+  return () => {
+    window.removeEventListener(choiceEvent, refresh);
+    window.removeEventListener("popstate", refresh);
+  };
+}
+function currentSearch() {
+  return window.location.search;
+}
+
 export function useChoice() {
-  const q = useSearchParams();
+  const params = useSearchParams();
+  const search = useSyncExternalStore(
+    subscribeChoice,
+    currentSearch,
+    () => params.toString(),
+  );
+  const q = new URLSearchParams(search);
   return {
     q,
     change: (values: Record<string, string>) => {
@@ -21,6 +43,7 @@ export function useChoice() {
         else next.delete(key);
       }
       window.history.pushState(null, "", "?" + next.toString());
+      window.dispatchEvent(new Event(choiceEvent));
     },
   };
 }

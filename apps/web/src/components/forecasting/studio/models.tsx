@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { fmt, type Code } from "@/components/research/math";
+import { shift, fmt, type Code } from "@/components/research/math";
 import { name, models } from "./rules";
 import { forecastMeta } from "@/lib/forecast-meta";
 
@@ -53,6 +53,22 @@ export function Models({
   const [m, choose] = useState(model),
     [weight, set] = useState(50),
     [pos, step] = useState(history.length - 1);
+  if (
+    !history[pos] ||
+    history.length < 2 ||
+    history.some(
+      (x, i) =>
+        !Number.isFinite(x.index) ||
+        (i > 0 &&
+          shift(history[i - 1].period, code === "gdp" ? 3 : 1) !== x.period),
+    )
+  )
+    return (
+      <section className="studio paper" id="models">
+        <h2>Meet the models</h2>
+        <p>These examples need consecutive observations.</p>
+      </section>
+    );
   const r = history[pos],
     prev = history[pos - 1],
     season = code === "gdp" ? 4 : 12;
@@ -92,12 +108,21 @@ export function Models({
             aria-pressed={k === m}
             onClick={() => {
               choose(k);
+              set(50);
               step(history.length - 1);
             }}
           >
             {name(k)}
           </button>
         ))}
+        <button
+          onClick={() => {
+            step(history.length - 1);
+            set(50);
+          }}
+        >
+          Reset example
+        </button>
       </div>
       <div className="pair">
         <div>
@@ -127,65 +152,70 @@ export function Models({
             Historical tests ↗
           </Link>
         </div>
-        <div className="demo">
-          {vals.map((v, i) => (
-            <div key={i}>
-              <div className="fline">
-                <span>{labels[m][i]}</span>
-                <b>{fmt(v)}</b>
+        {(m === "sarima" && pos < season) ||
+        (m === "snaive" && pos < season - 1) ? (
+          <p>A full seasonal comparison is unavailable.</p>
+        ) : (
+          <div className="demo">
+            {vals.map((v, i) => (
+              <div key={i}>
+                <div className="fline">
+                  <span>{labels[m][i]}</span>
+                  <b>{fmt(v)}</b>
+                </div>
+                <div className="track">
+                  <i
+                    style={{
+                      width:
+                        (100 * Math.abs(v)) /
+                          Math.max(
+                            1,
+                            ...vals.filter(Number.isFinite).map(Math.abs),
+                          ) +
+                        "%",
+                    }}
+                  />
+                </div>
               </div>
-              <div className="track">
-                <i
-                  style={{
-                    width:
-                      (100 * Math.abs(v)) /
-                        Math.max(
-                          1,
-                          ...vals.filter(Number.isFinite).map(Math.abs),
-                        ) +
-                      "%",
-                  }}
+            ))}
+            {!trees && (
+              <label>
+                Observation · {forecastMeta(code).period(r.period, true)}
+                <input
+                  type="range"
+                  min={Math.min(
+                    history.length - 1,
+                    m === "sarima" ? season : m === "snaive" ? season - 1 : 1,
+                  )}
+                  max={history.length - 1}
+                  value={pos}
+                  onChange={(e) => step(+e.target.value)}
                 />
-              </div>
-            </div>
-          ))}
-          {!trees && (
-            <label>
-              Observation · {forecastMeta(code).period(r.period, true)}
-              <input
-                type="range"
-                min={Math.min(
-                  history.length - 1,
-                  m === "sarima" ? season : m === "snaive" ? season - 1 : 1,
-                )}
-                max={history.length - 1}
-                value={pos}
-                onChange={(e) => step(+e.target.value)}
-              />
-            </label>
-          )}
-          {(trees || m === "ets") && (
-            <label>
-              {m === "rf"
-                ? "Third tree adjustment"
-                : m === "ets"
-                  ? "Smoothing weight"
-                  : "Learning rate"}{" "}
-              · {weight}%
-              <input
-                type="range"
-                min="0"
-                max="100"
-                value={weight}
-                onChange={(e) => set(+e.target.value)}
-              />
-            </label>
-          )}
-          <small>
-            Bars show magnitude. Differences illustrate inputs, not fitted
-            forecasts.
-          </small>
-        </div>
+              </label>
+            )}
+            {(trees || m === "ets") && (
+              <label>
+                {m === "rf"
+                  ? "Third tree adjustment"
+                  : m === "ets"
+                    ? "Smoothing weight"
+                    : "Learning rate"}{" "}
+                · {weight}%
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={weight}
+                  onChange={(e) => set(+e.target.value)}
+                />
+              </label>
+            )}
+            <small>
+              Bars show magnitude. Differences illustrate inputs, not fitted
+              forecasts.
+            </small>
+          </div>
+        )}
       </div>
     </section>
   );

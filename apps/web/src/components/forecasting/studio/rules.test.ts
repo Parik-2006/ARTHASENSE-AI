@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { vi, describe, it, expect } from "vitest";
 import {
   direction,
   score,
@@ -27,19 +27,17 @@ const history = Array.from(
       base: "2024",
     }) as Obs,
 );
-const rows = history
-  .slice(1)
-  .map(
-    (r, i) =>
-      ({
-        origin: history[i].period,
-        target: r.period,
-        actual: r.value,
-        prediction: r.value + 1,
-        status: "retrospective",
-        step: 1,
-      }) as Point,
-  );
+const rows = history.slice(1).map(
+  (r, i) =>
+    ({
+      origin: history[i].period,
+      target: r.period,
+      actual: r.value,
+      prediction: r.value + 1,
+      status: "retrospective",
+      step: 1,
+    }) as Point,
+);
 const run = {
   kind: "backtest",
   state: "completed",
@@ -131,4 +129,53 @@ describe("Replay boundaries", () => {
       expect(eventError({ ...p, status: "unverified" }, start)).toBeNull();
     }
   });
+});
+
+vi.mock("@/lib/api", () => ({ apiGet: vi.fn() }));
+vi.mock("@/components/research/validation", () => ({
+  validRuns: () => true,
+  validHistory: () => true,
+}));
+import { apiGet } from "@/lib/api";
+import { startRound, reveal } from "./actions";
+it("returns only the cutoff window, excludes seen keys and rechecks before reveal", async () => {
+  vi.stubEnv("NEXT_PUBLIC_ARTHASENSE_LOCAL_FIXTURES", "0");
+  try {
+    const spec = { code: "cpi", model: "rf", h: 1 } as const;
+    const api = vi.mocked(apiGet);
+    api.mockImplementation(
+      async (path) =>
+        ({
+          status: 200,
+          body: path.endsWith("history") ? { history } : [run],
+        }) as never,
+    );
+    const r = await startRound(spec, []);
+    expect(Object.keys(r!).sort()).toEqual([
+      "base",
+      "code",
+      "h",
+      "history",
+      "model",
+      "origin",
+      "size",
+      "target",
+      "token",
+    ]);
+    expect(r!.history.at(-1)?.date).toBe(r!.origin);
+    expect(r!.history.every((x) => x.date < r!.target)).toBe(true);
+    expect((await startRound(spec, [r!.token]))?.token).not.toBe(r!.token);
+    expect(await reveal(spec, "", "direction", "Higher")).toBeNull();
+    expect(await reveal(spec, r!.token, "direction", "Higher")).toMatchObject({
+      winner: "Tie",
+    });
+    api.mockResolvedValue({ status: 503 } as never);
+    expect(await reveal(spec, r!.token, "direction", "Higher")).toBeNull();
+    vi.stubEnv("NEXT_PUBLIC_ARTHASENSE_LOCAL_FIXTURES", "1");
+    api.mockClear();
+    expect(await startRound(spec, [])).toBeNull();
+    expect(api).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });

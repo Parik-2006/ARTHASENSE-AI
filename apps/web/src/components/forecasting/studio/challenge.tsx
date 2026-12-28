@@ -377,7 +377,8 @@ export function Challenge() {
       {error && <p role="alert">{error}</p>}
       <div className="session">
         <b>
-          {code.toUpperCase()} · {mode} · {same.length} rounds
+          {code.toUpperCase()} · {mode} · {same.length}{" "}
+          {same.length === 1 ? "round" : "rounds"}
         </b>
         <p>
           You {same.filter((e) => e.answer.winner === "You").length} · Model{" "}

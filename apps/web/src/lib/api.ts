@@ -48,7 +48,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** GET with a timeout and bounded retries for a server that is still waking up (network error, 502/503/504).
  *  Permanent conditions (404, 4xx, "not migrated", "not configured") are never retried. */
-async function apiGet(path: string, opts: { timeoutMs?: number; attempts?: number } = {}): Promise<ApiResponse> {
+export async function apiGet(path: string, opts: { timeoutMs?: number; attempts?: number } = {}): Promise<ApiResponse> {
   const policy = readFetchPolicy(process.env);
   const attempts = opts.attempts ?? policy.attempts;
   const timeoutMs = opts.timeoutMs ?? policy.timeoutMs;
@@ -102,6 +102,7 @@ export interface Headline {
   checked_at: string | null;
   retrieved_at: string;
   classification: string | null;
+  value?: number;
   revised_periods: number;
   check_status: string | null;
 }

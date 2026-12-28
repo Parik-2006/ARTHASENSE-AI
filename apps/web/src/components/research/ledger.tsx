@@ -1,4 +1,5 @@
 "use client";
+import { displayName } from "@/lib/presentation";
 import { type Data, fmt, download, unit } from "./math";
 import { Box, Table, Select, useChoice } from "./ui";
 
@@ -87,7 +88,7 @@ export function Ledger({ runs, code, archive }: Data) {
           "Run",
         ]}
         rows={rows.map((p) => [
-          p.model,
+          displayName(p.model),
           p.issued,
           p.origin,
           p.target,
@@ -110,7 +111,7 @@ export function Ledger({ runs, code, archive }: Data) {
         const distinct = Array.from(targets.values());
         return distinct.length >= 5 ? (
           <p key={k}>
-            {k} · earliest issue per target · n={distinct.length} · MAE{" "}
+            {displayName(k.split(" · ")[0])} · {k.split(" · ")[1]} · earliest issue per target · n={distinct.length} · MAE{" "}
             {fmt(
               distinct.reduce((s, p) => s + Math.abs(p.error!), 0) /
                 distinct.length,

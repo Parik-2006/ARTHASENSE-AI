@@ -1,4 +1,5 @@
 "use client";
+import { displayName } from "@/lib/presentation";
 import { inLakhCrore } from "@/lib/forecast-meta";
 import Link from "next/link";
 import { useState } from "react";
@@ -369,7 +370,7 @@ export function Methods({ archive, code, runs }: Data) {
                   r.id
                 }
               >
-                {r.suite} · h{r.horizon} · {qualify(r)}
+                {displayName(r.suite)} · h{r.horizon} · {qualify(r)}
               </Link>
             ))}
           </div>

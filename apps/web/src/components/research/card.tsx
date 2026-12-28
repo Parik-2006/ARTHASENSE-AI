@@ -1,4 +1,5 @@
 "use client";
+import { displayName, indiaStamp } from "@/lib/presentation";
 import Link from "next/link";
 import {
   type Data,
@@ -168,8 +169,8 @@ export function Card(data: Data) {
           snapshot may differ from the latest release.
         </p>
         <p>
-          Training begins {r.start} · final origin {r.cutoff} · targets{" "}
-          {dates[0]} to {dates.at(-1)} · evaluated {r.issued}
+          Training begins {indiaStamp(r.start)} · final origin {indiaStamp(r.cutoff)} · targets{" "}
+          {indiaStamp(dates[0])} to {indiaStamp(dates.at(-1))} · evaluated <time dateTime={r.issued} title={r.issued}>{indiaStamp(r.issued)}</time>
         </p>
         <p>
           {Object.entries(r.counts)
@@ -364,7 +365,7 @@ export function Card(data: Data) {
             Best observed {order} ·{" "}
             {ordered
               .filter((x) => score(x) === score(best))
-              .map((x) => x.model)
+              .map((x) => displayName(x.model))
               .join(", ")}{" "}
             · {fmt(order === "Baseline gain" ? -score(best) : score(best))}
           </p>
@@ -394,7 +395,7 @@ export function Card(data: Data) {
               ? ordered.findIndex((y) => score(y) === score(x)) + 1
               : "—",
             <Link key={x.id} href={detail(x)}>
-              {x.model}
+              {displayName(x.model)}
             </Link>,
             x.rows.length,
             ...["mae", "rmse", "mase", "bias"].map((m) => fmt(x.metrics[m])),
@@ -440,7 +441,7 @@ export function Card(data: Data) {
             )
             .map((x) => (
               <p key={x.id}>
-                {x.suite} · {x.model} · h{x.horizon} · {x.state} ·{" "}
+                {displayName(x.suite)} · {displayName(x.model)} · h{x.horizon} · {x.state} ·{" "}
                 {x.counts.eligible ?? 0} eligible
               </p>
             ))}

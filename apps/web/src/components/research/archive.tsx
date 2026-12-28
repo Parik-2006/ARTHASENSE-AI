@@ -1,4 +1,5 @@
 "use client";
+import { indiaStamp } from "@/lib/presentation";
 import { type Data, type Obs, download, ratio, fmt, fy, shift } from "./math";
 import { Plot, Box, Table, Select, useChoice, Links } from "./ui";
 
@@ -237,7 +238,7 @@ export function Gdp({ archive }: Data) {
           </strong>{" "}
           · constant {end.base} prices ·{" "}
           {end.classification || "classification unverified"} · published{" "}
-          {end.published || "date unavailable"} · {h.length} quarters available
+          {end.published ? indiaStamp(end.published) : "date unavailable"} · {h.length} quarters available
         </p>
         {y && (
           <p>

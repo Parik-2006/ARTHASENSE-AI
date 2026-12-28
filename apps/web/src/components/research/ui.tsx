@@ -1,4 +1,5 @@
 "use client";
+import { displayName, indiaStamp, seriesStyle } from "@/lib/presentation";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -141,7 +142,7 @@ export function Table({
               <tr key={i} className="border-t border-rule">
                 {r.map((x, j) => (
                   <td key={j} className="p-2">
-                    {x ?? "—"}
+                    {typeof x === "string" && /^\d{4}-\d{2}-\d{2}T/.test(x) ? <time dateTime={x} title={x}>{indiaStamp(x)}</time> : (x ?? "—")}
                   </td>
                 ))}
               </tr>
@@ -173,21 +174,12 @@ export function Select({
         onChange={(e) => onChange(e.target.value)}
       >
         {options.map((x) => (
-          <option key={x}>{x}</option>
+          <option key={x} value={x}>{label === "Model" || label === "Evaluation suite" ? displayName(x) : x}</option>
         ))}
       </select>
     </label>
   );
 }
-const colors = [
-  "var(--accent)",
-  "var(--ind-wpi)",
-  "var(--ind-gdp)",
-  "var(--ind-iip)",
-  "var(--target)",
-  "var(--down)",
-  "var(--up)",
-];
 export function Plot({
   dates,
   series,
@@ -214,7 +206,7 @@ export function Plot({
       <figcaption>{label}</figcaption>
       <div className="flex flex-wrap gap-3">
         {lines.map(([k], i) => (
-          <label key={k} style={{ color: colors[i % 5] }}>
+          <label key={k} style={{ color: seriesStyle(k, i).color }}>
             <input
               type="checkbox"
               checked={!hidden.includes(k)}
@@ -226,7 +218,7 @@ export function Plot({
                 )
               }
             />{" "}
-            {k}
+            <span aria-hidden="true" className="chart-key" style={{borderTopStyle: seriesStyle(k,i).dash ? "dashed" : "solid"}} /> {k}
           </label>
         ))}
       </div>
@@ -258,11 +250,11 @@ export function Plot({
             }}
           >
             {[20, 100, 180].map((n) => (
-              <path key={n} d={"M12 " + n + "H588"} stroke="var(--rule)" />
+              <path key={n} d={"M12 " + n + "H588"} stroke="var(--grid)" />
             ))}
             {lines.map(([k, v], j) =>
               hidden.includes(k) ? null : (
-                <g key={k} fill={colors[j % 5]}>
+                <g key={k} fill={seriesStyle(k, j).color}>
                   <path
                     d={v
                       .map((z, i) =>
@@ -271,7 +263,8 @@ export function Plot({
                           : (v[i - 1] == null ? "M" : "L") + x(i) + " " + y(z),
                       )
                       .join(" ")}
-                    stroke={colors[j % 5]}
+                    stroke={seriesStyle(k, j).color}
+                    strokeDasharray={seriesStyle(k, j).dash}
                     strokeWidth="2.4"
                     fill="none"
                   />

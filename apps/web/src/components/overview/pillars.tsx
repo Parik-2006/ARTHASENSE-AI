@@ -67,6 +67,7 @@ export function Pillars({
               <article key={k}>
                 <Link
                   data-testid={"card-" + k}
+                  prefetch={false}
                   href={pathFor(k)}
                   style={{ color: VIEW_COLOR[k] }}
                 >
@@ -160,7 +161,7 @@ export function Pillars({
                     Earlier releases can be revised. These movements do not
                     establish a cause.
                   </p>
-                  <Link href={pathFor(s.key)}>
+                  <Link prefetch={false} href={pathFor(s.key)}>
                     Inspect {s.key.toUpperCase()} data ↗
                   </Link>
                 </details>

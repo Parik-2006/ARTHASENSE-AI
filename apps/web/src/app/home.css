@@ -527,9 +527,7 @@
   .home .instrument {
     animation: pulse-in 0.42s ease-out;
   }
-  .home .lead {
-    animation: pulse-in 0.32s ease-out;
-  }
+
   @keyframes pulse-in {
     from {
       opacity: 0.65;

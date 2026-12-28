@@ -3,10 +3,10 @@
 
 import hashlib
 from datetime import date, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 import psycopg
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from psycopg.rows import dict_row
 from pydantic import BaseModel
 
@@ -92,7 +92,7 @@ class Run(BaseModel):
     inputs: list[str]
 
 
-def query(fn, code):
+def query(fn, code, **options):
     settings = get_settings()
     if not settings.database_url:
         raise HTTPException(503, "Data unavailable")
@@ -101,7 +101,7 @@ def query(fn, code):
             c.read_only = True
             c.row_factory = dict_row
             c.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
-            return fn(c, code)
+            return fn(c, code, **options)
     except psycopg.Error:
         raise HTTPException(503, "Research data unavailable") from None
 
@@ -159,9 +159,13 @@ def history(c, code):
         raise HTTPException(404, "Current series unavailable")
     join = date(2025, 1, 1) if code == "cpi" else date(2023, 4, 1)
     base = "2024" if code == "cpi" else "2022-23"
+    sources = {}
     groups = {}
     for r in rows:
-        r["source"] = public_source(r["source"])
+        url = r["source"]
+        if url not in sources:
+            sources[url] = public_source(url)
+        r["source"] = sources[url]
         prior = r["series"] == PRIOR.get(code)
         if prior and r["period"] >= join:
             continue
@@ -219,9 +223,15 @@ def reconcile(row, events, issued):
     return results
 
 
-def evidence(c, code):
+def evidence(c, code, *, before=None, limit=None, issued_only=False):
+    # Without explicit pagination, fail closed rather than silently returning a partial comparison.
+    cap = limit or 301
     runs = c.execute(
         """
+ WITH verified AS MATERIALIZED (
+ SELECT DISTINCT l.release_key FROM releases l JOIN source_artifacts a ON a.release_id=l.id
+ WHERE l.release_key !~* '^synthetic' AND a.http_status=200 AND a.normalized_sha256=l.content_sha256
+ AND a.request_url LIKE 'https://api.mospi.gov.in/%%')
  SELECT r.id,r.model_name model,r.model_version version,coalesce(r.suite,'forecast') suite,r.horizon,r.dataset_fingerprint snapshot,
  r.origins_fingerprint origins,r.training_start start,r.training_cutoff cutoff,r.created_at issued,r.kind,r.status state,
  r.random_seed seed,coalesce(configuration->'origin_counts','{}') counts,
@@ -235,25 +245,29 @@ def evidence(c, code):
  AND coalesce(configuration#>>'{training_data,base_year}',s.base_year)=s.base_year
  AND jsonb_array_length(configuration->'input_releases')>0
  AND NOT EXISTS (SELECT FROM jsonb_array_elements_text(configuration->'input_releases') k
- WHERE NOT EXISTS (SELECT FROM releases l JOIN source_artifacts a ON a.release_id=l.id
- WHERE l.release_key=k AND l.release_key !~* '^synthetic' AND a.http_status=200
- AND a.normalized_sha256=l.content_sha256 AND a.request_url LIKE 'https://api.mospi.gov.in/%%'))
- ORDER BY r.id DESC LIMIT 301
+ WHERE k IS NULL OR k NOT IN (SELECT release_key FROM verified))
+ AND r.id < coalesce(%s::bigint,9223372036854775807) AND (NOT %s OR r.kind='forecast')
+ ORDER BY r.id DESC LIMIT %s
  """,
-        (CURRENT[code],),
+        (CURRENT[code], before, issued_only, cap),
     ).fetchall()
     if len(runs) > 300:
         raise HTTPException(422, "Run archive exceeds interactive range")
+    if not runs:
+        return []
     byid = {r["id"]: dict(r, rows=[]) for r in runs}
     events = {}
     for e in c.execute(
         """SELECT o.period_date target,o.value actual,p.published_at publication,
  p.classification,r.release_key release,r.retrieved_at captured FROM observations o JOIN series s ON s.id=o.series_id
  JOIN releases r ON r.id=o.release_id LEFT JOIN publication_evidence p ON p.observation_id=o.id
- WHERE s.code=%s AND r.release_key !~* '^synthetic' AND EXISTS(SELECT FROM source_artifacts a
+ WHERE s.code=%s AND o.period_date > %s AND r.release_key !~* '^synthetic' AND EXISTS(SELECT FROM source_artifacts a
  WHERE a.release_id=r.id AND a.normalized_sha256=r.content_sha256 AND a.http_status=200
- AND a.request_url LIKE 'https://api.mospi.gov.in/%%') ORDER BY p.published_at,r.retrieved_at""",
-        (CURRENT[code],),
+ AND a.request_url LIKE 'https://api.mospi.gov.in/%%') ORDER BY p.published_at,r.retrieved_at,r.id""",
+        (
+            CURRENT[code],
+            min((r["cutoff"] for r in runs if r["kind"] == "forecast" and r["cutoff"]), default=date.max),
+        ),
     ):
         events.setdefault(e["target"], []).append(e)
     for f in c.execute(
@@ -281,5 +295,11 @@ def read_history(code: Code) -> History:
 
 
 @router.get("/{code}/evidence")
-def read_evidence(code: Code) -> list[Run]:
-    return query(evidence, code)
+def read_evidence(
+    code: Code,
+    before: Annotated[int | None, Query(gt=0, le=9223372036854775807)] = None,
+    limit: Annotated[int | None, Query(ge=1, le=300)] = None,
+    issued_only: bool = False,
+) -> list[Run]:
+    """Newest first. Use the last returned run ID as the exclusive before cursor."""
+    return query(evidence, code, before=before, limit=limit, issued_only=issued_only)

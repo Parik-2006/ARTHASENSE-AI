@@ -57,3 +57,25 @@ def test_public_links_omit_unreviewed_parameters():
 def test_already_captured_target_is_excluded_even_without_first_publication():
     earlier = dict(event(None), captured=issued - timedelta(days=2))
     assert all(p["status"] == "excluded" for p in reconcile(row, [earlier, event(3)], issued))
+
+
+@pytest.mark.parametrize("query", ["limit=0", "limit=301", "before=0", "before=9223372036854775808"])
+def test_invalid_evidence_page(query):
+    assert TestClient(app).get("/api/v1/research/cpi/evidence?" + query).status_code == 422
+
+
+def test_durable_reconciliation_keeps_first_and_revision(tmp_path):
+    import json
+
+    from app.reconcile import save_event
+
+    results = reconcile(row, [event(1), event(3, "final", 114)], issued)
+    for point in results:
+        record = json.loads(json.dumps(point, default=str))
+        assert save_event(tmp_path, record)
+        assert not save_event(tmp_path, record)
+    files = list(tmp_path.glob("*.json"))
+    assert len(files) == 2
+    outcomes = [json.loads(f.read_text()) for f in files]
+    assert {o["event"]["error"] for o in outcomes} == {5, -4}
+    assert all(o["evaluated_at"] for o in outcomes)

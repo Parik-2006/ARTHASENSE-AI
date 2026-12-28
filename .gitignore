@@ -64,7 +64,6 @@ data/evidence/
 
 # --- added 2026-11-23 (cleanup): secrets in other naming styles, local copies and generated output ---
 *.env
-!.env.example
 *.pgdump
 *.backup
 *.bundle

@@ -49,29 +49,6 @@ export function Panel({
   );
 }
 
-/** Honest empty state: says exactly what is missing and when it arrives. */
-export function EmptyState({
-  title,
-  children,
-  milestone,
-}: {
-  title: string;
-  children?: ReactNode;
-  milestone?: string;
-}) {
-  return (
-    <div className="rounded-md border border-dashed border-rule bg-surface px-6 py-10 text-center">
-      <p className="font-serif text-xl font-semibold">{title}</p>
-      {children && <div className="mx-auto mt-2 max-w-xl text-sm text-ink-muted">{children}</div>}
-      {milestone && (
-        <p className="mt-4 text-xs uppercase tracking-[0.12em] text-ink-muted">
-          Planned in milestone <span className="figure text-ink">{milestone}</span>
-        </p>
-      )}
-    </div>
-  );
-}
-
 /** Mandatory label for any synthetic value shown during UI development. */
 export function DemoBadge({ className = "" }: { className?: string }) {
   return (

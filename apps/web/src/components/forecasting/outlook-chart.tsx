@@ -7,7 +7,7 @@ import { monthNumber } from "@/lib/indicator";
 
 /** Forecasts V3 chart: official history (solid teal) and the model estimate (dashed gold) on one time axis, a
  *  labelled forecast-origin boundary, 80%/95% prediction bands, an HTML tooltip (month, value, source, range) and
- *  full keyboard access. The older ForecastChart is kept unchanged because the Overview imports it. */
+ *  full keyboard access. */
 
 export interface HistoryPoint {
   period: string;

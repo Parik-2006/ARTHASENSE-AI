@@ -1,5 +1,14 @@
 # 📈 ArthaSense AI
 
+## V2 local development · Phase 3
+
+Use the development worktree and the isolated official database. The hosted links below describe the earlier deployment. For local data setup see [the data foundation guide](docs/PHASE-2A.md). Keep fixture mode off when checking genuine history. Run the API from the root with `python -m uvicorn app.main:app --app-dir services/api --host 127.0.0.1 --port 8000` after setting the local database URL. In apps/web set ARTHASENSE_API_URL to http://127.0.0.1:8000 and run `npm run dev -- --hostname 127.0.0.1 --port 3000`.
+
+- Visit /status for source history, /forecasting/comparison for common-origin evidence, /report-card for outcomes, /methodology for definitions and /scenarios for assumptions. Tables with more than 24 rows in shared research views paginate locally. Downloads retain the full filtered result.
+- GET /api/v1/research/{indicator}/evidence accepts limit (1–300), before (exclusive last run ID) and issued_only. Request explicit pages for large archives. Without a limit, oversized responses fail closed. Keep evaluation cohorts intact when comparing models.
+- After a verified sync, run `python -m app.reconcile` from services/api to preview pending and matched counts. Add `--record` to append distinct matched outcomes under data/exports/prospective. Requires the marked loopback development database on 55432. Preserve this ignored directory across rebuilds and back it up privately. HTTP reads do not write events. Multiple revisions can coexist. Re-run after each release to capture intermediate states.
+- From the root, optional `python tools/e2e/local_research.py` needs Python Playwright and Chrome plus both local servers. It checks desktop and narrow-screen comparison switches, keyboard navigation, scenario pagination and downloaded arithmetic. Use a separate disposable PostgreSQL test database for pytest. Restart long-running workers after changing installed libraries to refresh version metadata.
+
 > **Indian Economic Intelligence & Evaluated Macroeconomic Forecasting.**
 > *Official MoSPI statistics with full provenance, rolling-origin ML backtests, and a public record of forecast accuracy.*
 

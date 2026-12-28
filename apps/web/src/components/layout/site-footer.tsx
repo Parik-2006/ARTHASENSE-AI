@@ -8,14 +8,20 @@ export function SiteFooter() {
           ArthaSense AI is a decision-support and research project. Forecasts are uncertain and are not
           investment advice.
         </p>
-        <p className="flex gap-4">
+        <nav aria-label="Explore ArthaSense" className="flex flex-wrap gap-x-4 gap-y-2">
+          <Link href="/indicators">Indicators</Link>
+          <Link href="/forecasting">Forecasts</Link>
+          <Link href="/forecasting/comparison">Comparison</Link>
+          <Link href="/report-card">Report Card</Link>
+          <Link href="/scenarios">Scenarios</Link>
+          <Link href="/status">Releases</Link>
           <Link href="/methodology" className="hover:text-ink">
             Methodology
           </Link>
           <Link href="/design" className="hover:text-ink">
             Design system
           </Link>
-        </p>
+        </nav>
       </div>
     </footer>
   );

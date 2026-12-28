@@ -53,16 +53,16 @@ const gdpOk = (): GdpResult => ({
 const none: GdpResult = { ok: false, state: "not_stored", reason: "x" };
 
 describe("Overview: exactly three sections", () => {
-  it("sections are Key economic indicators, How are things changing?, Compare economic trends", () => {
+  it("leads with the pulse and preserves both detailed analysis sections", () => {
     const { container } = render(<OverviewFinal bundles={all()} gdp={gdpOk()} />);
     const top = [...container.querySelectorAll("section")].filter((s) => !s.parentElement?.closest("section"));
-    expect(top.map((s) => s.id)).toEqual(["indicators", "changes", "compare"]);
-    expect(top.map((s) => s.querySelector("h2")?.firstChild?.textContent?.trim())).toEqual(["Key economic indicators", "How are things changing?", "Compare economic trends"]);
+    expect(top.map((s) => s.id)).toEqual(["pulse", "indicators", "insights", "changes", "compare"]);
+    expect(top.slice(1).map((s) => s.querySelector("h2")?.firstChild?.textContent?.trim())).toEqual(["Four economic pillars", "What changed?", "How are things changing?", "Compare economic trends"]);
   });
-  it("has no expanded chart panel and no forecast content", () => {
+  it("links to the explorer without restoring the obsolete expanded panel", () => {
     const { container } = render(<OverviewFinal bundles={all()} gdp={gdpOk()} />);
     expect(container.querySelector("#ov-expanded")).toBeNull();
-    expect(container.textContent).not.toMatch(/forecast/i);
+    expect(container.querySelector("#pulse a[href^='/forecasting/']")).toBeTruthy();
   });
 });
 
@@ -78,7 +78,7 @@ describe("Section 1: four cards that link straight to the Indicators views", () 
     const cpi = screen.getByTestId("card-cpi");
     // Shown with the stored precision: this fixture's indices are whole numbers, so no decimals are invented
     // (real CPI base 2024 has 2 decimals and WPI/IIP 1; see calc-explain.test.ts).
-    expect(cpi.textContent).toMatch(/147Index/);
+    expect(cpi.textContent).toMatch(/147 Index/);
     expect(cpi.textContent).not.toMatch(/147\.00/);
     expect(cpi.textContent).toMatch(/Index, base 2024 = 100 · March 2026/);
     expect(within(cpi).getByText("Official data")).toBeTruthy();

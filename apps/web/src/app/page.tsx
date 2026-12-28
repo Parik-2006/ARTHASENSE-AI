@@ -1,10 +1,26 @@
-import Image from "next/image";
+import "./home.css";
+import { Buy } from "@/components/overview/buy";
+import { Outlook } from "@/components/overview/outlook";
+import { preview } from "@/components/overview/preview-data";
+import {
+  currentSeries,
+  period,
+  points,
+} from "@/components/overview/pulse-data";
+import { indiaStamp } from "@/lib/presentation";
+import { monthNumber } from "@/lib/indicator";
+import { VIEW_NAME } from "@/lib/indicator-view";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { Tour, TourButton } from "@/components/guide/tour";
+import { Tour } from "@/components/guide/tour";
 import { OverviewFinal } from "@/components/overview/overview-final";
-import { getGdp } from "@/lib/api";
+import {
+  getGdp,
+  getHeadlines,
+  getLatestForecast,
+  getComparison,
+} from "@/lib/api";
 import { OVERVIEW_TOUR } from "@/lib/guide";
 import { pathFor, VIEW_KEYS, type ViewKey } from "@/lib/indicator-view";
 import { loadBundles } from "@/lib/overview-data";
@@ -17,46 +33,197 @@ async function Body({ searchParams }: { searchParams: Search }) {
   const open = typeof sp.open === "string" ? sp.open : null;
   if (open && (VIEW_KEYS as readonly string[]).includes(open)) {
     const carry = new URLSearchParams();
-    for (const k of ["base", "range", "from", "to"]) if (typeof sp[k] === "string") carry.set(k, sp[k] as string);
+    for (const k of ["base", "range", "from", "to"])
+      if (typeof sp[k] === "string") carry.set(k, sp[k] as string);
     const q = carry.toString();
     redirect(`${pathFor(open as ViewKey)}${q ? `?${q}` : ""}`);
   }
-  const [bundles, gdp] = await Promise.all([loadBundles(), getGdp()]);
+  const data = Promise.all([loadBundles(), getGdp()]);
+  return (
+    <>
+      <Suspense fallback={<HomeLoading />}>
+        <History data={data} />
+      </Suspense>
+      <Suspense
+        fallback={
+          <div className="home-block min-h-96" role="status">
+            Loading stored forecasts…
+          </div>
+        }
+      >
+        <Forecasts data={data} />
+      </Suspense>
+      <Buy />
+      <Suspense
+        fallback={
+          <div className="home-block min-h-64" role="status">
+            Checking publication dates…
+          </div>
+        }
+      >
+        <Calendar />
+      </Suspense>
+      <Sources />
+    </>
+  );
+}
+
+type Data = Promise<
+  [Awaited<ReturnType<typeof loadBundles>>, Awaited<ReturnType<typeof getGdp>>]
+>;
+async function History({ data }: { data: Data }) {
+  const [bundles, gdp] = await data;
   return <OverviewFinal bundles={bundles} gdp={gdp} />;
 }
 
-export default function OverviewPage({ searchParams }: { searchParams: Search }) {
+async function Forecasts({ data }: { data: Data }) {
+  const requests = VIEW_KEYS.map(async (key) => {
+    const model = key === "gdp" ? "drift" : "xgboost";
+    const h = key === "gdp" ? 4 : 6;
+    try {
+      const [f, c] = await Promise.all([
+        getLatestForecast(key, model, h),
+        getComparison(key, h),
+      ]);
+      return f.ok && f.data.run?.model === model && f.data.run.horizon === h
+        ? preview(key, f.data, c.ok ? c.data : null)
+        : null;
+    } catch {
+      return null;
+    }
+  });
+  const [[bundles, gdp], previews] = await Promise.all([
+    data,
+    Promise.all(requests),
+  ]);
+  const items = currentSeries(bundles, gdp).map((s) => ({
+    key: s.key,
+    base: s.base,
+    past: points(s, true).slice(-12),
+    f: previews.find((f) => f?.key === s.key) ?? null,
+  }));
+  return <Outlook items={items} />;
+}
+
+async function Calendar() {
+  const rows = await getHeadlines();
+  const today = new Date().toLocaleDateString("sv-SE", {
+    timeZone: "Asia/Kolkata",
+  });
   return (
-    <>
+    <section data-tour="calendar" id="calendar" className="home-block">
+      <div className="title-row">
+        <h2>Economic calendar</h2>
+        <Link href="/status">View all releases ↗</Link>
+      </div>
+      <p>Cached observations · scheduled dates do not confirm publication.</p>
+      <ol>
+        {rows
+          .sort((a, b) =>
+            (a.next_release ?? "z").localeCompare(b.next_release ?? "z"),
+          )
+          .map((r) => {
+            const k = r.indicator.toLowerCase() as ViewKey;
+            return (
+              <li key={k}>
+                <div className="kicker">
+                  {r.next_release
+                    ? indiaStamp(r.next_release)
+                    : "Schedule unavailable"}
+                </div>
+                <small>
+                  {!r.next_release
+                    ? "No verified date"
+                    : today === r.next_release
+                      ? "Scheduled today"
+                      : today > r.next_release
+                        ? "Date passed · check source"
+                        : "Next scheduled release"}
+                </small>
+                <h3>
+                  <Link href={"/status?indicator=" + k + "#archive"}>
+                    {r.indicator} ↗
+                  </Link>
+                </h3>
+                <p>
+                  {VIEW_NAME[k].full} · {period(k, monthNumber(r.period))}
+                </p>
+                <small>
+                  {r.indicator === "WPI" ? "OEA via MoSPI" : "MoSPI · NSO"} ·{" "}
+                  {r.classification ?? "Classification unverified"}
+                </small>
+                <small>
+                  {r.published_at
+                    ? "Published " + indiaStamp(r.published_at)
+                    : "Publication date unverified"}
+                </small>
+                {r.check_status === "failed" && (
+                  <small>Last update failed</small>
+                )}
+              </li>
+            );
+          })}
+      </ol>
+      {!rows.length && (
+        <p role="status">
+          Release schedule unavailable. Check Data &amp; releases for updates.
+        </p>
+      )}
+    </section>
+  );
+}
+
+function Sources() {
+  return (
+    <section className="home-block verify" id="sources">
+      <div>
+        <h2>Data you can verify</h2>
+        <p>
+          Official statistics come from the National Statistics Office at the{" "}
+          <a href="https://www.mospi.gov.in/">
+            Ministry of Statistics and Programme Implementation
+          </a>{" "}
+          and the{" "}
+          <a href="https://eaindustry.nic.in/">
+            Office of the Economic Adviser
+          </a>
+          .
+        </p>
+        <p>
+          The main charts use current bases. Linked research histories can span
+          earlier bases. Review revisions, release dates and methods before
+          interpreting a forecast.
+        </p>
+      </div>
+      <nav>
+        <Link href="/methodology">Explore methodology</Link>
+        <Link href="/status#archive">View data sources</Link>
+        <Link href="/status">Inspect release history</Link>
+        <Link href="/report-card">Review forecast performance</Link>
+      </nav>
+    </section>
+  );
+}
+
+function HomeLoading() {
+  return (
+    <div className="home-loading" role="status">
+      <div>Loading India’s Economic Pulse…</div>
+      <div />
+    </div>
+  );
+}
+export default function OverviewPage({
+  searchParams,
+}: {
+  searchParams: Search;
+}) {
+  return (
+    <div className="home">
       <Tour steps={OVERVIEW_TOUR} />
-      <header data-tour="hero" className="cover flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
-        <div className="min-w-0">
-          <p className="mb-2 text-xs font-medium uppercase tracking-[0.14em] text-accent">Overview</p>
-          <h1 className="font-serif text-4xl leading-[1.15] font-semibold tracking-tight sm:text-5xl">India&apos;s Economy, Explained</h1>
-          <p className="mt-3 max-w-3xl text-base text-ink-muted">A quick snapshot of official prices, production and growth data from the Government of India.</p>
-          <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
-            <TourButton className="inline-flex items-center rounded border border-rule px-3 py-1.5 font-medium hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Take a tour</TourButton>
-            <Link href="/indicators/cpi" className="text-accent underline">Explore the indicators</Link>
-          </div>
-        </div>
-        {/* Landscape logo, shown at its own aspect ratio. Mobile: small, above the text; wider screens: beside it. */}
-        <Image
-          src="/logo.png"
-          alt="ArthaSense AI logo"
-          width={1629}
-          height={965}
-          preload
-          sizes="(min-width: 1024px) 288px, (min-width: 640px) 208px, 78px"
-          data-testid="hero-logo"
-          className="order-first h-auto w-40 shrink-0 object-contain sm:order-none sm:w-52 lg:w-72"
-        />
-      </header>
-      <Suspense fallback={<div aria-hidden className="mt-8 h-96 animate-pulse rounded-md border border-rule bg-surface" />}>
+      <Suspense fallback={<HomeLoading />}>
         <Body searchParams={searchParams} />
       </Suspense>
-      <p className="mt-10 text-xs text-ink-muted">
-        Official figures come from the publisher named beside each chart. Calculated values are produced by ArthaSense and are not official statistics or financial advice.
-      </p>
-    </>
+    </div>
   );
 }

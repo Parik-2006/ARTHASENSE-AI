@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { lookup } from "./actions";
 import { watches, watchKey as key } from "../../layout/preferences";
 import { fmt, unit, type Code } from "@/components/research/math";
@@ -111,10 +111,12 @@ export function Follow({ item }: { item: Ref }) {
   );
 }
 export function RecordView({ item }: { item: Ref }) {
+  const previous = useRef("");
   const [version, refresh] = useState(0);
   return (
     <div role="status">
       <Publication
+        previous={previous}
         key={ident(item) + ":" + version}
         item={item}
         retry={() => refresh((v) => v + 1)}
@@ -135,13 +137,32 @@ export function checkPublication(item: Ref) {
   }
   return request;
 }
-function Publication({ item, retry }: { item: Ref; retry: () => void }) {
+function Publication({
+  item,
+  retry,
+  previous,
+}: {
+  item: Ref;
+  retry: () => void;
+  previous: { current: string };
+}) {
+  const [changed, mark] = useState(false);
   const [record, set] = useState<Awaited<ReturnType<typeof lookup>>>();
   useEffect(() => {
     let live = true;
     checkPublication(item)
       .then((x) => {
-        if (live) set(x);
+        if (!live) return;
+        if (x) {
+          const signature = JSON.stringify(x.events);
+          const prefix = ident(item) + ":";
+          mark(
+            previous.current.startsWith(prefix) &&
+              previous.current !== prefix + signature,
+          );
+          previous.current = prefix + signature;
+        }
+        set(x);
       })
       .catch(() => {
         if (live) set(null);
@@ -172,6 +193,9 @@ function Publication({ item, retry }: { item: Ref; retry: () => void }) {
           " · 80% interval " + fmt(record.lo) + " – " + fmt(record.hi)}
       </p>
       <button onClick={retry}>Refresh status</button>
+      {changed && (
+        <p>Publication evidence changed since your last check here.</p>
+      )}
       {record.events.map((e, i) => (
         <p key={i}>
           {e.status === "pending"

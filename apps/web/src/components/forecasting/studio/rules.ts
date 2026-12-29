@@ -175,3 +175,19 @@ export function eventError(p: Point, at: string) {
     ? Math.abs(p.prediction - p.actual)
     : null;
 }
+
+// The API identifies the series and classifies releases. Check chronology and
+// reject ambiguous duplicate vintages before presenting a prospective error.
+export function publicationErrors(rows: Point[], at: string) {
+  const seen = new Set<string>();
+  const duplicate = new Set<string>();
+  for (const p of rows) {
+    if (!p.release) continue;
+    if (seen.has(p.release)) duplicate.add(p.release);
+    seen.add(p.release);
+  }
+  return rows.map((p) => {
+    if (!p.release || duplicate.has(p.release)) return null;
+    return eventError(p, at);
+  });
+}

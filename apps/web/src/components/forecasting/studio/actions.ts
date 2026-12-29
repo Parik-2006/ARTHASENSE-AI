@@ -17,7 +17,7 @@ import {
   validGuess,
   windowAt,
   issued,
-  eventError,
+  publicationErrors,
   type Mode,
   type Round,
   type RoundSpec,
@@ -187,6 +187,7 @@ export async function lookup(code: Code, id: number, target: string) {
   const first = rows[0];
   if (!first || rows.some((x) => x.prediction !== first.prediction))
     return null;
+  const errors = publicationErrors(rows, r.issued);
   return {
     code,
     id,
@@ -196,8 +197,8 @@ export async function lookup(code: Code, id: number, target: string) {
     estimate: first.prediction,
     lo: first.lo80,
     hi: first.hi80,
-    events: rows.map((p) => {
-      const error = eventError(p, r.issued);
+    events: rows.map((p, i) => {
+      const error = errors[i];
       return {
         status: p.status,
         date: p.publication,

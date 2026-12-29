@@ -8,6 +8,7 @@ import type { Plan } from "@/lib/ask/query";
 import type { Collection } from "@/lib/ask/evidence";
 import { Visual } from "./visual";
 import dynamic from "next/dynamic";
+const Briefing = dynamic(() => import("./briefing").then((m) => m.Briefing));
 const Review = dynamic(() => import("./review").then((m) => m.Review));
 import { Future } from "./future";
 import { assumptions } from "@/lib/ask/future";
@@ -304,6 +305,7 @@ export function Conversation({ data, initial }: { data: Collection[]; initial?: 
       ) : (
         <Starts ask={ask} questions={prompts[language]} />
       )}
+      {initial === undefined && <Briefing data={data} ask={ask} />}
       {turns.length > 1 && (
         <details>
           <summary>Earlier public answers</summary>

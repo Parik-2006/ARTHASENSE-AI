@@ -105,6 +105,7 @@ function Follow({ story }: { story: Story }) {
             onClick={() => {
               try {
                 localStorage.removeItem(prefix + "brief.v1");
+                localStorage.removeItem("artha.visit.v1");
                 for (const id of Object.keys(VIEW_NAME)) {
                   localStorage.removeItem(prefix + id);
                   localStorage.removeItem(prefix + "follow." + id);

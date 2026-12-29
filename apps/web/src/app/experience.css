@@ -64,7 +64,7 @@
 #mobile-nav details a {
   padding-left: 26px;
 }
-.mast a[aria-current] {
+.mast :is(.nav-list, #mobile-nav, .release-link) a[aria-current] {
   text-decoration: underline;
   text-underline-offset: 5px;
 }

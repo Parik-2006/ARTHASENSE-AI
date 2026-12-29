@@ -147,12 +147,22 @@ export function Card(data: Data) {
   ].some(([k, v]) => q.has(k) && q.get(k) !== v);
   return (
     <>
-      <Box title={code.toUpperCase() + " · historical level forecasts"}>
+      <Box
+        title={
+          code.toUpperCase() +
+          (q.get("panel") === "issued"
+            ? " · issued forecasts"
+            : " · historical average miss " +
+              fmt(r.metrics.mae) +
+              " " +
+              unit(code))
+        }
+      >
         <details className="controls-fold">
           <summary>
             Change selection · {displayName(r.model)} · {r.horizon}{" "}
             {code === "gdp" ? "quarter" : "month"}
-            {r.horizon === 1 ? "" : "s"} ahead · {suite}
+            {r.horizon === 1 ? "" : "s"} ahead · {displayName(suite)}
           </summary>
           <div className="controls">
             <Select

@@ -53,8 +53,9 @@ export function Lifestyle() {
     <>
       <h2>Your future lifestyle</h2>
       <p>
-        How much would the same household basket cost? Each mode has its own
-        editable example.
+        Compare today’s monthly spending with the cost of the same basket later.
+        Try one rate or edit costs category by category. Each mode keeps its own
+        example.
       </p>
       <div className="chips">
         <button aria-pressed={!detail} onClick={() => mode(false)}>

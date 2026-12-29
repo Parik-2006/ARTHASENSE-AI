@@ -1,12 +1,13 @@
 "use client";
 import { useState, useEffect } from "react";
 import { lookup } from "./actions";
-import { codes, fmt, unit, type Code } from "@/components/research/math";
+import { watches, watchKey as key } from "../../layout/preferences";
+import { fmt, unit, type Code } from "@/components/research/math";
 import { forecastMeta } from "@/lib/forecast-meta";
 import { indiaStamp } from "@/lib/presentation";
 import { name } from "./rules";
 export type Ref = { code: Code; id: number; target: string };
-const key = "artha.forecasts.v1";
+
 const ident = (x: Ref) => [x.code, x.id, x.target].join("/");
 export function Follow({ item }: { item: Ref }) {
   const [items, set] = useState<Ref[]>([]),
@@ -15,20 +16,8 @@ export function Follow({ item }: { item: Ref }) {
   useEffect(() => {
     function sync() {
       try {
-        const saved = JSON.parse(localStorage.getItem(key) ?? "[]");
-        if (Array.isArray(saved))
-          set(
-            saved
-              .filter(
-                (x) =>
-                  x &&
-                  codes.includes(x.code) &&
-                  Number.isSafeInteger(x.id) &&
-                  /^\d{4}-\d\d-01$/.test(x.target),
-              )
-              .slice(0, 160)
-              .map(({ code, id, target }) => ({ code, id, target })),
-          );
+        set(watches(localStorage.getItem(key)));
+        fail(false);
       } catch {
         fail(true);
       }

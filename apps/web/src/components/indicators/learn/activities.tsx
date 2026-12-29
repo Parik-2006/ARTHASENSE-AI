@@ -88,7 +88,7 @@ export function Money({ story }: { story: Story }) {
                   to(data.length - 1);
                 }}
               >
-                Last {months / 12} {months === 12 ? "year" : "years"}
+                {months === 12 ? "Last year" : "Last " + months / 12 + " years"}
               </button>
             );
           })}

@@ -70,7 +70,8 @@ export function Compare({ data }: { data: Series[] }) {
       <h2>Two possible futures</h2>
       <p>
         Start in the same place. Change just the annual rate and see when the
-        paths diverge.
+        paths diverge. Swap reverses the comparison. Copy gives both paths the
+        same assumptions.
       </p>
       <div className="split">
         <div className="pad">
@@ -233,9 +234,9 @@ export function Economy({ data }: { data: Series[] }) {
     <>
       <h2>Build your economy</h2>
       <p>
-        Move one assumption at a time. Each level follows its own smooth path.
-        GDP is one quarter of real output at constant prices. The indices
-        measure levels on their own bases.
+        These are independent examples. Changing inflation here cannot change
+        the GDP path. GDP is one quarter of real output at constant prices. The
+        indices measure levels on their own bases.
       </p>
       <div className="pad columns">
         {control}

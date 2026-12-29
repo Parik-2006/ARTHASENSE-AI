@@ -20,7 +20,8 @@ export function Transitions() {
       active.clear();
     }
     function reveal(el: Element, duration: number, y = 0) {
-      if (motion.matches || document.hidden || !el.animate) return;
+      if (motion.matches || document.hidden || !el.animate || !el.isConnected)
+        return;
       active.get(el)?.cancel();
       const a = el.animate(
         [
@@ -74,7 +75,7 @@ export function Transitions() {
         const result = el.closest(
           ".big,.datum,.reading6,.narrative,.life [aria-live=polite],.instrument .reading",
         );
-        if (result) numbers.add(result);
+        if (result && !el.closest("svg")) numbers.add(result);
       }
       numbers.forEach((el) => reveal(el, 165));
     });

@@ -32,6 +32,12 @@ export function watches(raw: string | null): Ref[] {
   return list(raw)
     .flatMap((x) => {
       const { code, id, target } = (x ?? {}) as Ref;
+      if (
+        typeof code !== "string" ||
+        typeof id !== "number" ||
+        typeof target !== "string"
+      )
+        return [];
       const key = [code, id, target].join("/");
       if (
         !codes.includes(code) ||

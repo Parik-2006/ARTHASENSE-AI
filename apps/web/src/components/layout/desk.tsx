@@ -31,7 +31,12 @@ export function Desk({ data }: { data: Series[] }) {
     set("Saving unavailable. You can still explore all pages.");
   }
   useEffect(() => {
-    function refresh() {
+    function refresh(event: StorageEvent) {
+      if (event.key && !preferenceKeys.includes(event.key)) return;
+      if (!event.key || (event.key === visitKey && !event.newValue)) {
+        show([]);
+        set("Reading history cleared.");
+      }
       try {
         sync();
       } catch {
@@ -52,7 +57,7 @@ export function Desk({ data }: { data: Series[] }) {
             : returning
               ? lines.length
                 ? "Since your last visit"
-                : "No changes in the last 12 readings we compared."
+                : "No changes in the readings we compared."
               : "Follow an indicator to find it here next time.",
         );
         localStorage.setItem(visitKey, JSON.stringify(next));

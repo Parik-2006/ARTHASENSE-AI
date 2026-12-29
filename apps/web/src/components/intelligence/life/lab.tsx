@@ -17,9 +17,11 @@ export function Lab({ data }: { data: Series[] }) {
     }
     const timer = setTimeout(sync, 0);
     window.addEventListener("hashchange", sync);
+    window.addEventListener("popstate", sync);
     return () => {
       clearTimeout(timer);
       window.removeEventListener("hashchange", sync);
+      window.removeEventListener("popstate", sync);
     };
   }, []);
   return (

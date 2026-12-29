@@ -140,10 +140,11 @@ export function SiteHeader() {
       }}
     >
       <div className="frame mast-row">
-        <Link href="/" aria-label="ArthaSense AI home" className="brand">
+        <Link href="/" className="brand">
           <Image src="/brand.webp" unoptimized width={58} height={34} alt="" />
           <span>ArthaSense</span>
           <small>AI</small>
+          <span className="sr-only"> home</span>
         </Link>
         <nav className="desktop-nav" aria-label="Primary">
           {link(overview)}

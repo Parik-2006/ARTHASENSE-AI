@@ -12,6 +12,7 @@ import { Future } from "./future";
 import { assumptions } from "@/lib/ask/future";
 import { detect, explain, labels, type Language } from "@/lib/ask/language";
 import { Definition, PricePair } from "./learn";
+import { Extra } from "./extra";
 import { Citation } from "./citation";
 const starters = [
   "Latest CPI inflation",
@@ -190,6 +191,7 @@ export function Conversation({ data }: { data: Collection[] }) {
               expanded={current.plan.intent === "history"}
             />
           )}
+          {point && <Extra point={point} />}
           {point && <Citation point={point} open={current.plan.intent === "source"} />}
           <div className="actions">
             {current.plan.intent !== "private" && <Copy text={current.summary} />}

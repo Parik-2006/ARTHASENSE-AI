@@ -75,6 +75,24 @@ export function Money({ story }: { story: Story }) {
           aria-valuetext={date(a)}
           onChange={(e) => from(+e.target.value)}
         />
+        <div className="tools">
+          {[12, 36, 60].map((months) => {
+            const index = data.findIndex(
+              (r) => r.n === data.at(-1)!.n - months,
+            );
+            return index < 0 ? null : (
+              <button
+                key={months}
+                onClick={() => {
+                  from(index);
+                  to(data.length - 1);
+                }}
+              >
+                Last {months / 12} {months === 12 ? "year" : "years"}
+              </button>
+            );
+          })}
+        </div>
         <button
           onClick={() => {
             set("1000");
@@ -196,7 +214,7 @@ export function Engines(props: Props) {
       <p>
         Gross value added (GVA) measures what each industry adds after
         subtracting inputs. GDP adds product taxes and subtracts product
-        subsidies.
+        subsidies. Select an industry to see how its output changed.
       </p>
       <div className="halves">
         <div>
@@ -296,7 +314,7 @@ export function Journey({ story, n }: Props) {
   const r = story.rows.find((v) => v.n === n)!;
   return (
     <section id="activity" className="feature">
-      <div className="eyebrow">A simplified product journey</div>
+      <div className="eyebrow">Illustration · No commodity price estimates</div>
       <h2>From cotton to your wardrobe</h2>
       <div className="stages">
         {stages.map(([name, , path], i) => (
@@ -306,7 +324,9 @@ export function Journey({ story, n }: Props) {
           </button>
         ))}
       </div>
-      <p>{stages[stage][1]}</p>
+      <p aria-live="polite">
+        Step {stage + 1} of {stages.length} · {stages[stage][1]}
+      </p>
       <div className="wash">
         <h3>{period("wpi", n)}</h3>
         <p>
@@ -402,7 +422,8 @@ export function Production(props: Props) {
       <h3>Production by month</h3>
       <small>
         Annual change · + higher · − lower · 0 unchanged · — missing. Deeper
-        shading indicates larger changes, capped at 15%.
+        shading indicates larger changes, capped at 15%. Select a month for its
+        level and annual change.
       </small>
       <div className="heat">
         <b>Year</b>

@@ -60,7 +60,8 @@ export function Face({ group: g }: { group: ComparisonGroup }) {
       <h2>Model Face-Off</h2>
       <p>
         Two methods, the same starting point. Which came closer to the recorded
-        index?
+        index? Compare misses only where both methods predicted the same target
+        from the same date.
       </p>
       <div className="fline selectors">
         {[a, b].map((v, j) => (

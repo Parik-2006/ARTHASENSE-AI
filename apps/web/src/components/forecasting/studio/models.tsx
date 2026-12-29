@@ -5,6 +5,16 @@ import { shift, fmt, type Code } from "@/components/research/math";
 import { name, models } from "./rules";
 import { forecastMeta } from "@/lib/forecast-meta";
 
+const analogies: Record<string, string> = {
+  naive: "Like budgeting next month’s costs from this month’s bill.",
+  snaive: "Like planning a festival order from the same season last year.",
+  drift: "Like estimating arrival time from your average speed so far.",
+  ets: "Like adjusting a shopping budget a little after each receipt.",
+  arima: "Like correcting a running estimate after noticing repeated misses.",
+  sarima: "Like keeping a separate calendar of recurring seasonal changes.",
+  rf: "Like averaging estimates from many different decision trees.",
+  xgboost: "Like a series of reviewers who focus on earlier mistakes.",
+};
 const notes: Record<string, string[]> = {
   naive: [
     "Carry the last reading forward.",
@@ -127,7 +137,9 @@ export function Models({
       <div className="pair">
         <div>
           <h3>{name(m)}</h3>
-          <p>{notes[m][0]}</p>
+          <p>
+            {notes[m][0]} {analogies[m]}
+          </p>
           <p>{notes[m][1]}</p>
           <small>
             {trees

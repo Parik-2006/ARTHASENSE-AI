@@ -89,8 +89,9 @@ export function Challenge() {
       </div>
       <h1>{isML(model) ? "Can You Beat the AI?" : "Challenge a model"}</h1>
       <p>
-        Read the past, make a prediction and see what happened. This replay uses
-        revised observations. It isn’t a live contest.
+        Choose a direction or guess an index level. Submit to reveal the model
+        and the outcome. This replay uses revised observations. It isn’t a live
+        contest.
       </p>
       <fieldset disabled={busy} className="fline selectors">
         <label>

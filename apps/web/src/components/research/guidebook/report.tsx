@@ -117,7 +117,16 @@ export function Report(props: Props) {
           )}
           {tab === 0 ? (
             <div className="duo">
-              <div>{summary}</div>
+              <div>
+                {summary}
+                {p.actual != null && (
+                  <p className="worked">
+                    <strong>{period(code, p.target)}</strong> · Estimated{" "}
+                    {fmt(p.prediction)}, recorded {fmt(p.actual)}. The gap was{" "}
+                    {fmt(Math.abs(p.prediction - p.actual))} {unit(code)}.
+                  </p>
+                )}
+              </div>
               <Chart key={r.id} {...props} index={i} select={choose} />
             </div>
           ) : null}

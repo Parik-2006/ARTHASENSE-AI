@@ -94,8 +94,8 @@ export function Salary() {
             </button>
             <Figures
               list={[
-                ["Nominal pay", cash(r.nominal)],
-                ["Needed to keep pace", cash(r.required)],
+                ["Future pay before inflation", cash(r.nominal)],
+                ["Pay needed to keep pace", cash(r.required)],
                 ["Monthly gap", cash(r.gap)],
                 ["Today", cash(s)],
               ]}

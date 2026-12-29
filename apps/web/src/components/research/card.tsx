@@ -148,28 +148,35 @@ export function Card(data: Data) {
   return (
     <>
       <Box title={code.toUpperCase() + " · historical level forecasts"}>
-        <div className="controls">
-          <Select
-            label="Evaluation suite"
-            options={suites}
-            value={suite}
-            onChange={(suite) =>
-              change({ ...reset, suite, model: "", horizon: "" })
-            }
-          />
-          <Select
-            label={code === "gdp" ? "Horizon (quarters)" : "Horizon (months)"}
-            options={h}
-            value={horizon}
-            onChange={(horizon) => change({ ...reset, horizon })}
-          />
-          <Select
-            label="Model"
-            options={models}
-            value={r.model}
-            onChange={(model) => change({ ...reset, model })}
-          />
-        </div>
+        <details className="controls-fold">
+          <summary>
+            Change selection · {displayName(r.model)} · {r.horizon}{" "}
+            {code === "gdp" ? "quarter" : "month"}
+            {r.horizon === 1 ? "" : "s"} ahead · {suite}
+          </summary>
+          <div className="controls">
+            <Select
+              label="Evaluation suite"
+              options={suites}
+              value={suite}
+              onChange={(suite) =>
+                change({ ...reset, suite, model: "", horizon: "" })
+              }
+            />
+            <Select
+              label={code === "gdp" ? "Horizon (quarters)" : "Horizon (months)"}
+              options={h}
+              value={horizon}
+              onChange={(horizon) => change({ ...reset, horizon })}
+            />
+            <Select
+              label="Model"
+              options={models}
+              value={r.model}
+              onChange={(model) => change({ ...reset, model })}
+            />
+          </div>
+        </details>
         {invalid && (
           <p role="alert">
             Requested evidence is unavailable for this combination. Showing the

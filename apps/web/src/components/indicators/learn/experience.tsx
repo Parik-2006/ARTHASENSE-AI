@@ -18,7 +18,7 @@ import {
 const editorial = {
   gdp: [
     "How India grows",
-    "GDP measures the value of final goods and services produced in India. Real GDP adjusts for price changes, so we can compare output over time.",
+    "GDP measures the value of final goods and services produced in India. Real GDP adjusts for price changes. Nominal GDP uses prices at the time.",
     "GDP adds taxes on products to gross value added and subtracts product subsidies. Each financial year begins in April. A crore is ten million rupees.",
   ],
   cpi: [
@@ -28,12 +28,12 @@ const editorial = {
   ],
   wpi: [
     "Before it reaches you",
-    "WPI tracks the prices of goods at the wholesale stage. Compare it with the prices households pay.",
+    "WPI tracks the prices of goods at the wholesale stage. A wholesale rise need not reach shoppers in full.",
     "We divide the wholesale index by its value twelve months earlier, subtract one and multiply by 100. A percentage point is the difference between two rates.",
   ],
   iip: [
     "India’s production engine",
-    "IIP tracks how much industry produces, from electricity to manufactured goods. It measures volume rather than sales or profit.",
+    "IIP tracks how much industry produces, across factories, mines and electricity. It measures volume, not sales, jobs or profit.",
     "An index tracks changes against a base set to 100. A higher index means more production relative to that base.",
   ],
 };
@@ -258,7 +258,7 @@ export function Experience({
           <Link href={"/indicators/" + other[0]}>{other[1]} ↗</Link>
           <Link href={id === "cpi" ? "/scenarios" : "/intelligence"}>
             {id === "cpi"
-              ? "What if inflation changes?"
+              ? "Is your salary keeping up?"
               : "What changed across the economy?"}{" "}
             ↗
           </Link>

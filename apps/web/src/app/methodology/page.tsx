@@ -13,7 +13,7 @@ export default function Page({ searchParams }: { searchParams: Params }) {
       <PageHeader
         eyebrow="Research"
         title="Inside ArthaSense"
-        lede="Follow an official reading through validation, forecasting and evaluation. Change a number or replay a historical test."
+        lede="Where does a number come from? Follow it from the official source to a forecast, or try the maths yourself."
       />
       <Suspense fallback={<LoadingPanel />}>
         <Research panel={Methods} path="/methodology" params={searchParams} />

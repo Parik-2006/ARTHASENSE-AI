@@ -13,7 +13,7 @@ export default function Page({ searchParams }: { searchParams: Params }) {
       <PageHeader
         eyebrow="Research"
         title="AI forecast report card"
-        lede="Inspect the distance between a stored estimate and the recorded level. Trace a prediction or check an issued forecast."
+        lede="How far off were the predictions? Compare past tests or check a forecast made before publication."
       />
       <Suspense fallback={<LoadingPanel />}>
         <Research panel={Card} path="/report-card" params={searchParams} />

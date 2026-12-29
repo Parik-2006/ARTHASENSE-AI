@@ -13,7 +13,7 @@ export function Lab({ data }: { data: Series[] }) {
       const at = tabs.findIndex(
         (t) => "#" + t.toLowerCase().replace(" ", "-") === location.hash,
       );
-      if (at >= 0) pick(at);
+      pick(at < 0 ? 0 : at);
     }
     const timer = setTimeout(sync, 0);
     window.addEventListener("hashchange", sync);
@@ -35,7 +35,7 @@ export function Lab({ data }: { data: Series[] }) {
             aria-pressed={j === i}
             onClick={() => {
               pick(i);
-              window.history.replaceState(
+              window.history.pushState(
                 null,
                 "",
                 "#" + t.toLowerCase().replace(" ", "-"),
@@ -66,7 +66,11 @@ export function Lab({ data }: { data: Series[] }) {
       </div>
       <div className="spread">
         <a href="/intelligence#travel">What happened to ₹1,000 over time? →</a>
-        <a href="/forecasting">Explore stored forecasts →</a>
+        {j === 0 ? (
+          <a href="#lifestyle">Explore future expenses →</a>
+        ) : (
+          <a href="/forecasting">Explore stored forecasts →</a>
+        )}
       </div>
     </section>
   );

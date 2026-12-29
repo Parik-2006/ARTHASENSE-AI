@@ -2,8 +2,10 @@ import { show, period } from "@/components/intelligence/life/math";
 import { describe } from "@/lib/ask/answer";
 import { investigate } from "@/lib/ask/detective";
 import type { Evidence } from "@/lib/ask/evidence";
+import { trendMatch } from "@/lib/ask/claims";
 import { Citation } from "./citation";
 export function Detective({ points, p, open }: { points: Evidence[]; p: Evidence; open: boolean }) {
+  const match = trendMatch(points, p);
   const info = investigate(points, p);
   if (!info) return null;
   const { delta, previous, closest, next, start, n, rank, low, high, biggest } = info;
@@ -37,6 +39,21 @@ export function Detective({ points, p, open }: { points: Evidence[]; p: Evidence
           Largest absolute move between adjacent periods ended {period(p.code, biggest.x.period)} ·{" "}
           {show(biggest.delta, 4)} {unit} signed.
         </p>
+      )}
+      {match && (
+        <details>
+          <summary>Compare three-month patterns</summary>
+          <p>
+            Closest of {match.n} earlier windows ended {period(p.code, match.x.period)}. Distance{" "}
+            {show(match.distance, 4)} {unit} across two successive changes. Smaller means closer.
+          </p>
+          <p>
+            Two-change standard deviation · now {show(match.now.spread, 4)}, earlier {show(match.spread, 4)} {unit}.
+            Short sequences are descriptive only.
+          </p>
+          <Citation point={match.x} />
+          {match.after && <p>After selection · {describe(match.after)}</p>}
+        </details>
       )}
       <h3>Find a similar period</h3>
       {closest ? (

@@ -5,6 +5,7 @@ import { type Evidence, type Collection, registry, topics } from "./evidence";
 import { normalize } from "./lexicon";
 import { relative } from "./window";
 import { retrieve } from "./knowledge";
+import { verified, movement } from "./claims";
 import { localProvider } from "./provider";
 export type Answer = { plan: Plan; summary: string; points: Evidence[]; note?: string };
 const missing =
@@ -84,6 +85,19 @@ function resolve({ query, ctx, data }: { query: string; ctx: Context; data: Coll
   const points = all.filter((p) => end && p.period <= end && (!plan.from || p.period >= plan.from));
   const last = points.at(-1);
   if (!last || last.period !== end || (plan.from && points[0].period !== plan.from)) return simple(missing);
+  if (!points.every(verified)) return simple(missing);
+  const move = intent === "investigate" ? movement(points) : undefined;
+  const direction = move
+    ? " Compared with " +
+      period(code, move.prior.period) +
+      ", " +
+      move.direction +
+      " by " +
+      show(Math.abs(move.diff), 4) +
+      " " +
+      move.unit +
+      "."
+    : "";
   const start = points[0];
   const delta = last.value - start.value;
   const comparison =
@@ -98,7 +112,7 @@ function resolve({ query, ctx, data }: { query: string; ctx: Context; data: Coll
       : "";
   return {
     plan: { ...plan, period: end },
-    summary: describe(last) + comparison,
+    summary: describe(last) + comparison + direction,
     points,
     note:
       (points.some((x) => x.id.includes(".back."))

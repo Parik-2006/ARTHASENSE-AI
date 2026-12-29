@@ -68,6 +68,7 @@ function ReviewBody({ runs, code, data, model }: { runs: Run[]; code: Code; data
   const [sample, select] = useState("Largest miss");
   const [selected, change] = useState(0);
   if (!all.length) return <p>No verified issued records available.</p>;
+  const unmatched = model && !all.some((x) => x.r.model === model);
   const a = all[index],
     { r, p } = a,
     others = peers(all, a),
@@ -88,6 +89,7 @@ function ReviewBody({ runs, code, data, model }: { runs: Run[]; code: Code; data
   return (
     <>
       <p>
+        {unmatched && <strong>Requested method has no issued target here. Showing another stored example. </strong>}
         {all.length} issued targets · {all.filter((x) => x.p.status === "pending").length} pending · {resolved} eligible
         outcomes. {resolved === 0 && "No prospective accuracy yet."}
       </p>
@@ -174,6 +176,11 @@ function ReviewBody({ runs, code, data, model }: { runs: Run[]; code: Code; data
             </select>
           </label>
           <p>
+            {base && base.metrics.mae != null && (
+              <>
+                Naive mean absolute error {fmt(base.metrics.mae)} {unit(code)} on the same origins.{" "}
+              </>
+            )}
             {back.rows.length} origins · mean absolute error {fmt(stats.mae)} {unit(code)} · {cases.over} above,{" "}
             {cases.under} below, {cases.ties} within tolerance. Revisions may affect this replay.{" "}
             {code === "gdp" ? "Indicative only. No ranking." : ""}

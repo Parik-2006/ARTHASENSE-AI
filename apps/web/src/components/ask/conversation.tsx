@@ -12,7 +12,9 @@ const Review = dynamic(() => import("./review").then((m) => m.Review));
 import { Future } from "./future";
 import { assumptions } from "@/lib/ask/future";
 import { detect, explain, labels, type Language } from "@/lib/ask/language";
-import { Definition, PricePair } from "./learn";
+import { Chain } from "./chain";
+import { Pair } from "./pair";
+import { Definition } from "./learn";
 import { Extra } from "./extra";
 import { Citation } from "./citation";
 import { Listen } from "./listen";
@@ -233,7 +235,9 @@ export function Conversation({ data, initial }: { data: Collection[]; initial?: 
             <Review key={revision} data={data} code={current.plan.code} model={current.plan.model} />
           )}
           {current.plan.intent === "definition" && current.plan.code && <Definition code={current.plan.code} />}
-          {current.plan.intent === "compare" && current.plan.other !== "iip" && <PricePair data={data} />}
+          {current.plan.intent === "compare" && (
+            <Pair left={current.plan.code} right={current.plan.other} years={current.plan.years} data={data} />
+          )}
           {personal && <Future key={revision} initial={personal} />}
           {point && (
             <Visual
@@ -250,6 +254,18 @@ export function Conversation({ data, initial }: { data: Collection[]; initial?: 
               lang={language}
               text={language === "en" ? current.summary : (explain(current, language) ?? local[4])}
             />
+          )}
+          {(point || current.plan.intent === "compare") && <Chain />}
+          {point && (
+            <details>
+              <summary>How do you know?</summary>
+              <p>
+                Check the base, reference period and release below. Later revisions can change a reading. A difference
+                between two rates is measured in percentage points.
+              </p>
+              <Citation point={point} open />
+              {current.points.length > 1 && <Citation point={current.points[0]} />}
+            </details>
           )}
           {point && <Extra point={point} />}
           {point && <Citation label={local[3]} point={point} open={current.plan.intent === "source"} />}

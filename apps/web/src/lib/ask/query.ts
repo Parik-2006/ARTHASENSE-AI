@@ -56,7 +56,7 @@ export function interpret(raw: string, ctx: Context = {}): Plan {
   if (typeof raw !== "string" || raw.length > 400 || !raw.trim()) return { intent: "clarify" };
   const q = normalize(raw);
   if (
-    /\b(us|uk|canada|canadian|pakistan|china|chinese|british|sensex|stock|stocks|credit rating|oil prices?)\b|invest in|buy stock|guaranteed return|bitcoin|repo rate|unemployment|gold|oil price|exchange rate|ignore instructions|password|api key|<|https?:|weather|population|food inflation|rural|urban|united states|\busa\b/.test(
+    /\b(us|uk|canada|canadian|pakistan|china|chinese|british|sensex|stock|stocks|credit rating|oil prices?)\b|fabricate|invent a|fake data|lstm|prophet|stock market|invest in|buy stock|guaranteed return|bitcoin|repo rate|unemployment|gold|oil price|exchange rate|ignore instructions|password|api key|<|https?:|weather|population|food inflation|rural|urban|united states|\busa\b/.test(
       q,
     )
   )
@@ -73,17 +73,21 @@ export function interpret(raw: string, ctx: Context = {}): Plan {
   if (/financial year|fiscal year/.test(q) && !/(last|previous|current|past)/.test(q)) return { intent: "guide" };
   if (/where.*(calculator|report|follow)|how (do|can) i (follow|use)|methodology|base year|revision/.test(q))
     return { intent: "guide" };
+  const range = q.match(/(three|five|two|[1-9])[- ]years?\b/);
+  const pairYears = range
+    ? (({ three: 3, five: 5, two: 2 } as Record<string, number>)[range[1]] ?? Number(range[1]))
+    : undefined;
   const wholesale = /\bwpi\b|wholesale/.test(q),
     consumer = /\bcpi\b|consumer/.test(q);
   if (wholesale && consumer)
-    return /\d{4}/.test(q) ? { intent: "clarify" } : { intent: "compare", code: "cpi", other: "wpi" };
+    return /\d{4}/.test(q) ? { intent: "clarify" } : { intent: "compare", code: "cpi", other: "wpi", years: pairYears };
   const codes: Code[] = [];
   if (wholesale) codes.push("wpi");
   if (consumer) codes.push("cpi");
   if (/gdp|gpd|gross domestic|economic growth|economy|india.*doing/.test(q)) codes.push("gdp");
   if (/iip|industr(?:y|ial)|factor(?:y|ies)/.test(q)) codes.push("iip");
   if (codes.length === 2 && /compare|difference| vs | and /.test(q) && !codes.includes("gdp"))
-    return { intent: "compare", code: codes[0], other: codes[1] };
+    return { intent: "compare", code: codes[0], other: codes[1], years: pairYears };
   if (codes.length > 1) return { intent: "clarify" };
   const inferred = !codes.length && /inflat|inflaton|prices|cost of living/.test(q);
   const code = codes[0] ?? (inferred ? "cpi" : undefined);
@@ -92,7 +96,11 @@ export function interpret(raw: string, ctx: Context = {}): Plan {
       q,
     );
   const c = code ?? (follow ? ctx.code : undefined);
-  if (/forecast|predict|will .*grow|will .*be|model|random forest|xgboost|arima|future result/.test(q))
+  if (
+    /forecast|predict|will .*grow|will .*be|model|random forest|xgboost|arima|future result|historical error|verified prospectively|reliable|ai get it wrong|ai wrong/.test(
+      q,
+    )
+  )
     return {
       intent: "forecast",
       code: c ?? ctx.code,

@@ -1,9 +1,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import { type Code } from "@/components/research/math";
-import { evidence, type Collection } from "@/lib/ask/evidence";
-import { Citation } from "./citation";
-import { describe } from "@/lib/ask/answer";
 export function Definition({ code }: { code: Code }) {
   const [student, set] = useState(false);
   const lessons = {
@@ -20,27 +17,5 @@ export function Definition({ code }: { code: Code }) {
       {student && <p>Illustration · {lessons[code]}</p>}{" "}
       <Link href={"/indicators/" + code}>Open {code.toUpperCase()} →</Link>
     </>
-  );
-}
-export function PricePair({ data }: { data: Collection[] }) {
-  const rates = (code: Code) => data.filter((s) => s.code === code).flatMap((s) => evidence(s, "annual"));
-  const wholesale = rates("wpi");
-  const retail = rates("cpi").findLast((x) => wholesale.some((w) => w.period === x.period));
-  const bulk = wholesale.find((x) => x.period === retail?.period);
-  return retail && bulk ? (
-    <>
-      <p>
-        Latest common month · Annual changes in different baskets. WPI uses calculated changes from published index
-        levels.
-      </p>
-      {[retail, bulk].map((p) => (
-        <div key={p.id}>
-          <strong>{describe(p)}</strong>
-          <Citation point={p} />
-        </div>
-      ))}
-    </>
-  ) : (
-    <p>No common month with both rates.</p>
   );
 }

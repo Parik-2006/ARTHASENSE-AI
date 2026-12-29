@@ -10,7 +10,7 @@ export function remember(turns: Turn[], answer: Turn) {
 export function converse(query: string, data: Collection[], turns: Turn[], selection?: Plan): Turn {
   const q = normalize(query);
   const previous = turns.find((t) => t.plan.code);
-  const ctx = selection ?? previous?.plan ?? {};
+  const ctx: Plan = selection ?? previous?.plan ?? { intent: "clarify" };
   if (/^(compare both|show both|same comparison|compare the first and second)[?.!]*$/.test(q)) {
     const pair = turns.find((t) => t.plan.intent === "compare");
     if (pair) return pair;

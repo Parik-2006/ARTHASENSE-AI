@@ -12,11 +12,17 @@ export default function Ask() {
       <header>
         <div className="kicker">Ask ArthaSense · Local economic answers</div>
         <h1>
-          What would you like to <em>understand?</em>
+          Let’s make sense of <em>the economy.</em>
         </h1>
-        <p>Explore India’s prices, production and growth. Open the evidence behind each reading.</p>
+        <p>Ask about India’s prices, growth, forecasts or your money.</p>
       </header>
-      <Suspense fallback={<p role="status">Checking the four public series…</p>}>
+      <Suspense
+        fallback={
+          <p className="ask-loading" role="status">
+            Checking the four public series…
+          </p>
+        }
+      >
         <Desk />
       </Suspense>
     </div>

@@ -15,16 +15,7 @@ import { detect, explain, labels, type Language } from "@/lib/ask/language";
 import { Definition, PricePair } from "./learn";
 import { Extra } from "./extra";
 import { Citation } from "./citation";
-const starters = [
-  "Latest CPI inflation",
-  "How is India doing?",
-  "Show WPI history",
-  "Compare five years of inflation",
-  "Why did IIP growth change?",
-  "Salary vs inflation",
-  "Can I trust AI forecasts?",
-  "CPI vs WPI",
-];
+import { Starts } from "./starts";
 function Copy({ text }: { text: string }) {
   const [label, set] = useState("Copy answer");
   return (
@@ -42,7 +33,7 @@ function Copy({ text }: { text: string }) {
     </button>
   );
 }
-export function Conversation({ data }: { data: Collection[] }) {
+export function Conversation({ data, initial }: { data: Collection[]; initial?: string }) {
   const params = useSearchParams(),
     code = codes.find((c) => c === params.get("series"));
   const seed = (
@@ -54,7 +45,9 @@ export function Conversation({ data }: { data: Collection[] }) {
       reading: "Latest growth",
     } as Record<string, string>
   )[params.get("topic") ?? ""];
-  const [draft, setDraft] = useState(typeof seed === "string" ? seed + (code ? " " + code.toUpperCase() : "") : "");
+  const [draft, setDraft] = useState(
+    initial ?? (typeof seed === "string" ? seed + (code ? " " + code.toUpperCase() : "") : ""),
+  );
   const [turns, set] = useState<Turn[]>([]);
   const [language, languageSet] = useState<Language>("en");
   const [manual, lock] = useState(false);
@@ -66,14 +59,14 @@ export function Conversation({ data }: { data: Collection[] }) {
     // Next can retain the route in an inactive tree. Drop sensitive fields on deactivation and page hide.
     function forget() {
       configure(null);
-      setDraft("");
+      setDraft(initial??"");
     }
     window.addEventListener("pagehide", forget);
     return () => {
       window.removeEventListener("pagehide", forget);
       forget();
     };
-  }, []);
+  }, [initial]);
   const [selection, select] = useState<Plan>();
   const [style, setStyle] = useState("Simple");
   const [numbers, only] = useState(false);
@@ -149,6 +142,7 @@ export function Conversation({ data }: { data: Collection[] }) {
   return (
     <>
       <form
+        id="composer"
         onSubmit={(e) => {
           e.preventDefault();
           ask(draft);
@@ -197,6 +191,7 @@ export function Conversation({ data }: { data: Collection[] }) {
             <span lang={language}>{words[2]}</span>
           </button>
         </div>
+        {current && <a href="#answer">Latest answer ↓</a>}
         <small>
           Questions stay in this tab. Local rules and stored data · No external AI. Shift + Enter adds a line.
         </small>
@@ -210,7 +205,8 @@ export function Conversation({ data }: { data: Collection[] }) {
         {current?.summary}
       </div>
       {current && (
-        <article key={revision}>
+        <article key={revision} id="answer">
+          <div className="request">You · {current.label ?? current.plan.intent}</div>
           <div lang={language} className="kicker">
             {current.plan.intent === "private" ? "Private scenario" : words[3]}
           </div>
@@ -271,19 +267,29 @@ export function Conversation({ data }: { data: Collection[] }) {
           </div>
         </article>
       )}
-      <h2>{current ? "Explore another question" : "Start with a question"}</h2>
-      <div className="actions">
-        {starters.map((q) => (
-          <button key={q} onClick={() => ask(q)}>
-            {q}
-          </button>
-        ))}
-      </div>
+      {current ? (
+        <details>
+          <summary>Explore another question</summary>
+          <Starts ask={ask} />
+        </details>
+      ) : (
+        <Starts ask={ask} />
+      )}
       {turns.length > 1 && (
         <details>
           <summary>Earlier public answers</summary>
           {turns.slice(1).map((a, i) => (
-            <p key={i}>{a.summary}</p>
+            <button
+              key={i}
+              onClick={() => {
+                configure(null);
+                select(undefined);
+                set(turns.slice(i + 1));
+                bump((v) => v + 1);
+              }}
+            >
+              {a.summary}
+            </button>
           ))}
         </details>
       )}

@@ -50,28 +50,32 @@ export function Transitions() {
         }
       }),
     );
-    function observe(root: Element) {
-      for (const el of root.querySelectorAll(
-        "section, .folio, .paper, .morning",
-      )) {
-        if (seen.has(el)) continue;
-        seen.add(el);
-        observer.observe(el);
+
+    const selector = "section, .folio, .paper, .morning";
+    function visit(root: Node, adding: boolean) {
+      if (!(root instanceof HTMLElement)) return;
+      function track(el: Element) {
+        if (!adding) {
+          observer.unobserve(el);
+          return;
+        }
+        if (!seen.has(el)) {
+          seen.add(el);
+          observer.observe(el);
+        }
       }
+      if (root.matches(selector)) track(root);
+      root.querySelectorAll(selector).forEach(track);
     }
-    observe(main);
+    visit(main, true);
     const changes = new MutationObserver((records) => {
       const numbers = new Set<Element>();
       for (const r of records) {
         const el =
           r.target instanceof Element ? r.target : r.target.parentElement;
         if (!el) continue;
-        if (
-          r.type === "childList" &&
-          r.addedNodes.length &&
-          Array.from(r.addedNodes).some((n) => n instanceof HTMLElement)
-        )
-          observe(el);
+        r.removedNodes.forEach((n) => visit(n, false));
+        r.addedNodes.forEach((n) => visit(n, true));
         const result = el.closest(
           ".big,.datum,.reading6,.narrative,.life [aria-live=polite],.instrument .reading",
         );

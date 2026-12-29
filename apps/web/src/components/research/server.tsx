@@ -1,3 +1,4 @@
+import { Retry } from "../layout/retry";
 import Link from "next/link";
 import { apiGet, getHeadlines } from "@/lib/api";
 import { validHistory, validRuns } from "./validation";
@@ -101,11 +102,7 @@ export async function Research({
           {" "}
           {path === "/methodology" && <Workshop />}
           <p role="alert">
-            Research data unavailable.{" "}
-            <a className="underline" href={path + "?indicator=" + code}>
-              Retry
-            </a>{" "}
-            or{" "}
+            Research data unavailable. <Retry label="Retry" /> or{" "}
             <Link className="underline" href="/status">
               check service status
             </Link>

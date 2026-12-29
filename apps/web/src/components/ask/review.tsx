@@ -119,7 +119,7 @@ function ReviewBody({ runs, code, data, model }: { runs: Run[]; code: Code; data
       </h2>
       <p>
         From {period(code, p.origin)} to {period(code, p.target)} · {p.step} {code === "gdp" ? "quarter" : "month"}{" "}
-        step(s).{" "}
+        period(s).{" "}
         {previous?.index != null &&
           "Change from " + fmt(previous.index) + " = " + fmt(p.prediction - previous.index) + " " + unit(code) + "."}
       </p>

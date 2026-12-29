@@ -5,7 +5,7 @@ import { useCallback, useState } from "react";
 export type ChartMode = "line" | "area" | "bar";
 
 export interface ChartPoint {
-  n: number; // month number
+  n: number; // ordinal period (month or fiscal quarter)
   label: string; // e.g. "Sep 2026"
   value: number | null;
   /** Optional second line (e.g. calculated 3-month average). */
@@ -35,7 +35,7 @@ export function SeriesChart({
   digits?: number;
   suffix?: string;
   overlayName?: string;
-  onInspect?: (month: number) => void;
+  onInspect?: (ordinal: number) => void;
 }) {
   const [width, setWidth] = useState(720);
   const [active, setActive] = useState<number | null>(null);
@@ -113,7 +113,7 @@ export function SeriesChart({
         height={HEIGHT}
         role="group"
         tabIndex={0}
-        aria-label={`${mode === "bar" ? "Bar" : "Line"} chart of ${name}, ${points[0].label} to ${points[points.length - 1].label}. Use left and right arrow keys to read each month. The same values are in the table below.`}
+        aria-label={`${mode === "bar" ? "Bar" : "Line"} chart of ${name}, ${points[0].label} to ${points[points.length - 1].label}. Use left and right arrow keys to read each period.${onInspect ? " Press Enter to inspect a reading." : ""} The same values are in the table below.`}
         className="block touch-pan-y rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         onClick={(e) => onInspect?.(pts[nearest(e.clientX, e.currentTarget)].n)}
         onPointerMove={(e) => setActive(nearest(e.clientX, e.currentTarget))}
@@ -142,7 +142,7 @@ export function SeriesChart({
           <line x1={M.l} x2={width - M.r} y1={zeroY} y2={zeroY} className="stroke-ink-muted" strokeWidth={1.25} data-testid="zero-line" />
         )}
         {xTicks.map((p) => (
-          <text key={p.n} x={sx(p.n)} y={HEIGHT - M.b + 18} textAnchor="middle" className="figure fill-ink-muted text-[11px]">
+          <text key={p.n} x={Math.min(sx(p.n), width - 34)} y={HEIGHT - M.b + 18} textAnchor="middle" className="figure fill-ink-muted text-[11px]">
             {p.label}
           </text>
         ))}
@@ -163,7 +163,7 @@ export function SeriesChart({
                 y={Math.min(p.y, base)}
                 height={Math.max(1, Math.abs(p.y - base))}
                 className={v < 0 ? "fill-warn" : "fill-accent"}
-                opacity={active === null || pts[active].n === p.n ? 1 : 0.6}
+                opacity={active === null || pts[active]?.n === p.n ? 1 : 0.6}
               />
             );
           })}

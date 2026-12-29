@@ -40,8 +40,22 @@ function resolve({ query, ctx, data }: { query: string; ctx: Context; data: Coll
   if (!code || !metric || !(intent in registry)) return simple(copy.clarify);
   const sets = data.filter((s) => s.code === code);
   if (sets.length !== 1) return simple("Evidence unavailable or ambiguous. Refresh to retry.");
-  const all = registry[intent as keyof typeof registry](sets[0], metric);
+  let all = registry[intent as keyof typeof registry](sets[0], metric);
   const end = plan.previous && all.length ? shift(all.at(-1)!.period, -12) : (plan.period ?? all.at(-1)?.period);
+  if (plan.years && end) plan.from = shift(end, -12 * plan.years);
+  const back = sets[0].back;
+  if (
+    code === "cpi" &&
+    back &&
+    back.code === code &&
+    back.source.baseYear === sets[0].source.baseYear &&
+    end &&
+    (plan.from ?? end) < (all[0]?.period ?? end)
+  ) {
+    const historic = registry[intent as keyof typeof registry](back, metric);
+    if (historic.length && all.length && historic.at(-1)!.period >= all[0].period) return simple(missing);
+    all = [...historic, ...all];
+  }
   const points = all.filter((p) => end && p.period <= end && (!plan.from || p.period >= plan.from));
   const last = points.at(-1);
   if (!last || last.period !== end || (plan.from && points[0].period !== plan.from)) return simple(missing);
@@ -49,7 +63,7 @@ function resolve({ query, ctx, data }: { query: string; ctx: Context; data: Coll
   const delta = last.value - start.value;
   const comparison =
     intent === "history" && points.length > 1
-      ? " From " +
+      ? ". From " +
         period(code, start.period) +
         ", " +
         show(delta, 4) +
@@ -62,6 +76,9 @@ function resolve({ query, ctx, data }: { query: string; ctx: Context; data: Coll
     summary: describe(last) + comparison,
     points,
     note:
+      (points.some((x) => x.id.includes(".back."))
+        ? "Includes the official 2024-base back series. Missing periods are gaps. "
+        : "") +
       topics[code] +
       " " +
       (intent === "investigate" ? "Aggregate data alone cannot establish the cause. " : "") +

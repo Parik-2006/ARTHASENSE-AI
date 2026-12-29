@@ -28,7 +28,7 @@ function Basket() {
   );
 }
 export function Visual({ points, expanded, detective }: { points: Evidence[]; expanded: boolean; detective: boolean }) {
-  const [size, resize] = useState(12),
+  const [size, resize] = useState(expanded ? points.length : 12),
     [date, select] = useState(""),
     [bar, toggle] = useState(false);
   const rows = points.slice(-size),
@@ -54,11 +54,16 @@ export function Visual({ points, expanded, detective }: { points: Evidence[]; ex
       "This view uses the current base only. Annual rates compare the same period one year apart. Percentage change = 100 × (new / old − 1). Published rates may differ from rounded levels. Revisions can change comparisons.",
   };
   const [style, set] = useState<keyof typeof styles>("Simple");
+  // SeriesChart joins adjacent ordinal positions. GDP dates begin three months apart.
+  const ordinal = (date: string) => monthNumber(date) / step(p.code);
   const chart = rows.flatMap((r, i) => {
-    const v = { n: monthNumber(r.period), label: period(r.code, r.period), value: r.value, tip: [r.metric] };
-    return i && v.n - monthNumber(rows[i - 1].period) > step(r.code)
-      ? [{ ...v, n: v.n - step(r.code), label: "Gap", value: null }, v]
-      : [v];
+    const v = {
+      n: ordinal(r.period),
+      label: period(r.code, r.period).replace(/FY(\d{4}).*$/, "FY$1"),
+      value: r.value,
+      tip: [r.metric],
+    };
+    return i && v.n - ordinal(rows[i - 1].period) > 1 ? [{ ...v, n: v.n - 1, label: "Gap", value: null }, v] : [v];
   });
   return (
     <>
@@ -91,7 +96,7 @@ export function Visual({ points, expanded, detective }: { points: Evidence[]; ex
           name={p.code.toUpperCase() + " " + p.metric}
           yLabel={p.unit}
           onInspect={(n) => {
-            const row = rows.find((x) => monthNumber(x.period) === n);
+            const row = rows.find((x) => ordinal(x.period) === n);
             if (row) select(row.period);
           }}
         />

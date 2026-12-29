@@ -1,5 +1,5 @@
 "use client";
-import { useState, useRef } from "react";
+import { useState, useRef, useLayoutEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { codes } from "@/components/research/math";
@@ -10,11 +10,14 @@ import dynamic from "next/dynamic";
 const Review = dynamic(() => import("./review").then((m) => m.Review));
 import { Future } from "./future";
 import { assumptions } from "@/lib/ask/future";
+import { detect, explain, labels, type Language } from "@/lib/ask/language";
+import { Definition, PricePair } from "./learn";
 import { Citation } from "./citation";
 const starters = [
   "Latest CPI inflation",
   "How is India doing?",
   "Show WPI history",
+  "Compare five years of inflation",
   "Why did IIP growth change?",
   "Salary vs inflation",
   "Can I trust AI forecasts?",
@@ -51,13 +54,43 @@ export function Conversation({ data }: { data: Collection[] }) {
   )[params.get("topic") ?? ""];
   const [draft, setDraft] = useState(typeof seed === "string" ? seed + (code ? " " + code.toUpperCase() : "") : "");
   const [turns, set] = useState<Answer[]>([]);
+  const [language, languageSet] = useState<Language>("en");
+  const [manual, lock] = useState(false);
+  const words = labels[language];
   const [revision, bump] = useState(0);
   const [personal, configure] = useState<ReturnType<typeof assumptions> | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    // Next can retain the route in an inactive tree. Drop sensitive fields on deactivation and page hide.
+    function forget() {
+      configure(null);
+      setDraft("");
+    }
+    window.addEventListener("pagehide", forget);
+    return () => {
+      window.removeEventListener("pagehide", forget);
+      forget();
+    };
+  }, []);
   const current = turns[0],
     point = current?.points.at(-1);
   function ask(query: string) {
     if (!query.trim()) return;
+    const switchTo = /kannada|ಕನ್ನಡ/i.test(query)
+      ? "kn"
+      : /hindi|हिंदी|हिन्दी/i.test(query)
+        ? "hi"
+        : /english/i.test(query)
+          ? "en"
+          : null;
+    if (switchTo && current) {
+      languageSet(switchTo);
+      lock(true);
+      setDraft("");
+      return;
+    }
+    const lang = detect(query);
+    if (!manual && lang !== "en") languageSet(lang);
     const answer = engine.answer({ query, data, ctx: current?.plan ?? {} });
     bump((v) => v + 1);
     configure(answer.plan.intent === "private" ? assumptions(query) : null);
@@ -72,7 +105,24 @@ export function Conversation({ data }: { data: Collection[] }) {
           ask(draft);
         }}
       >
-        <label htmlFor="question">Ask about the economy</label>
+        <div className="actions">
+          <label htmlFor="question" lang={language}>
+            {words[0]}
+          </label>
+          <select
+            className="language"
+            aria-label="Answer language"
+            value={language}
+            onChange={(e) => {
+              languageSet(e.target.value as Language);
+              lock(true);
+            }}
+          >
+            <option value="en">English</option>
+            <option value="kn">ಕನ್ನಡ</option>
+            <option value="hi">हिन्दी</option>
+          </select>
+        </div>
         <textarea
           ref={input}
           id="question"
@@ -92,18 +142,20 @@ export function Conversation({ data }: { data: Collection[] }) {
         />
         <div className="actions">
           <button className="primary" disabled={!draft.trim()}>
-            Ask ArthaSense →
+            <span lang={language}>{words[1]}</span>
           </button>
           <button
             type="button"
             onClick={() => {
+              lock(false);
+              languageSet("en");
               configure(null);
               set([]);
               setDraft("");
               input.current?.focus();
             }}
           >
-            Clear conversation
+            <span lang={language}>{words[2]}</span>
           </button>
         </div>
         <small>
@@ -119,13 +171,17 @@ export function Conversation({ data }: { data: Collection[] }) {
         {current?.summary}
       </div>
       {current && (
-        <article key={turns.length + current.summary}>
-          <div className="kicker">{current.plan.intent === "private" ? "Private scenario" : "Local answer"}</div>
+        <article key={revision}>
+          <div lang={language} className="kicker">
+            {current.plan.intent === "private" ? "Private scenario" : words[3]}
+          </div>
           <h2>{current.summary}</h2>
-          <p>{current.note}</p>
+          <p lang={language}>{explain(current, language)}</p>
           {current.plan.intent === "forecast" && (
             <Review key={revision} data={data} code={current.plan.code} model={current.plan.model} />
           )}
+          {current.plan.intent === "definition" && current.plan.code && <Definition code={current.plan.code} />}
+          {current.plan.intent === "compare" && <PricePair data={data} />}
           {personal && <Future key={revision} initial={personal} />}
           {point && (
             <Visual

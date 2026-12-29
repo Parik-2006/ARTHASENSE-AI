@@ -5,6 +5,7 @@ import { CONFIGS } from "../indicators";
 import { codes } from "@/components/research/math";
 import type { Collection } from "./evidence";
 export async function catalogue() {
+  const previous = getIndicator("cpi", "?limit=240&series=back").catch(() => null);
   const results = await Promise.allSettled(
     codes.map(async (code): Promise<Collection | null> => {
       if (code === "gdp") {
@@ -21,7 +22,16 @@ export async function catalogue() {
       const config = CONFIGS[code],
         r = await getIndicator(code, config.apiQuery);
       if (!r.ok || r.data.kind !== code) return null;
-      return { code, rows: r.data.observations, source: sourceFor(config, r.data) };
+      const back = code === "cpi" ? await previous : null;
+      return {
+        code,
+        rows: r.data.observations,
+        source: sourceFor(config, r.data),
+        back:
+          back?.ok && back.data.series === "back" && back.data.baseYear === r.data.baseYear
+            ? { code, rows: back.data.observations, source: sourceFor(config, back.data) }
+            : undefined,
+      };
     }),
   );
   return results.flatMap((r) => (r.status === "fulfilled" && r.value ? [r.value] : []));

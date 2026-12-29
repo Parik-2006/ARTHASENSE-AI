@@ -3,7 +3,7 @@ import { type Observation, type Provenance } from "../indicator";
 import type { SourceInfo } from "../source";
 import { SERIES_OPTIONS } from "../series-options";
 export type Metric = "level" | "annual" | "change";
-export type Collection = { code: Code; source: SourceInfo; rows: Observation[] };
+export type Collection = { back?: Collection; code: Code; source: SourceInfo; rows: Observation[] };
 export type Evidence = {
   id: string;
   code: Code;
@@ -69,7 +69,7 @@ export function evidence({ code, source, rows }: Collection, metric: Metric): Ev
 }
 export const registry = { reading: evidence, history: evidence, source: evidence, investigate: evidence };
 export const topics = {
-  cpi: "Consumer prices track a representative basket of household purchases. Your mix can differ.",
+  cpi: "Inflation means the overall price level is rising. Consumer prices track a representative basket of household purchases. Your mix can differ.",
   wpi: "Wholesale prices track goods in bulk. They do not measure your household budget.",
   iip: "Industrial production tracks changes in factory, electricity and mining output. It leaves out most services.",
   gdp: "Real GDP measures the volume of domestic output at constant prices. Growth measures how that output changed.",

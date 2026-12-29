@@ -130,14 +130,12 @@ export function Future({ initial }: { initial: ReturnType<typeof assumptions> })
               download(
                 "hypothetical-paths",
                 [first, second].flatMap((rows, i) =>
-                  rows
-                    .slice(0, year + 1)
-                    .map((row) => ({
-                      path: i ? "Alternative" : "Current",
-                      ...(i ? b : a),
-                      startingExpenses: (i ? b : a).expenses,
-                      ...row,
-                    })),
+                  rows.slice(0, year + 1).map((row) => ({
+                    path: i ? "Alternative" : "Current",
+                    ...(i ? b : a),
+                    startingExpenses: (i ? b : a).expenses,
+                    ...row,
+                  })),
                 ),
               )
             }

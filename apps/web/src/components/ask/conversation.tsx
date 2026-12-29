@@ -6,6 +6,8 @@ import { codes } from "@/components/research/math";
 import { engine, type Answer } from "@/lib/ask/answer";
 import type { Collection } from "@/lib/ask/evidence";
 import { Visual } from "./visual";
+import dynamic from "next/dynamic";
+const Review = dynamic(() => import("./review").then((m) => m.Review));
 import { Future } from "./future";
 import { assumptions } from "@/lib/ask/future";
 import { Citation } from "./citation";
@@ -121,6 +123,9 @@ export function Conversation({ data }: { data: Collection[] }) {
           <div className="kicker">{current.plan.intent === "private" ? "Private scenario" : "Local answer"}</div>
           <h2>{current.summary}</h2>
           <p>{current.note}</p>
+          {current.plan.intent === "forecast" && (
+            <Review key={revision} data={data} code={current.plan.code} model={current.plan.model} />
+          )}
           {personal && <Future key={revision} initial={personal} />}
           {point && (
             <Visual

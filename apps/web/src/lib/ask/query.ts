@@ -14,7 +14,7 @@ export type Intent =
   | "missing"
   | "compare"
   | "guide";
-export type Plan = Context & { intent: Intent; from?: string; previous?: boolean; message?: string };
+export type Plan = Context & { model?: string; intent: Intent; from?: string; previous?: boolean; message?: string };
 const months = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
 const iso = (y: number, m: number) => y + "-" + String(m).padStart(2, "0") + "-01";
 function dates(q: string, c: Code) {
@@ -78,8 +78,14 @@ export function interpret(raw: string, ctx: Context = {}): Plan {
       q,
     );
   const c = code ?? (follow ? ctx.code : undefined);
-  if (/forecast|predict|will .*grow|will .*be|model|xgboost|arima|future result/.test(q))
-    return { intent: "forecast", code: c ?? ctx.code };
+  if (/forecast|predict|will .*grow|will .*be|model|random forest|xgboost|arima|future result/.test(q))
+    return {
+      intent: "forecast",
+      code: c ?? ctx.code,
+      model:
+        q.match(/\b(xgboost|snaive|sarima|arima|ets|naive|rf|drift)\b/)?.[1] ??
+        (/random forest/.test(q) ? "rf" : undefined),
+    };
   if (!c) return { intent: follow || q.length < 10 ? "clarify" : "unsupported" };
   if (
     /\b(define|meaning|definition|stands? for)\b|^what (is|are) (the )?(inflation|gdp|cpi|iip|wpi|wholesale price|consumer price index)\??$/.test(

@@ -24,6 +24,7 @@ export const metadata: Metadata = {
 
 import { Transitions } from "@/components/layout/transitions";
 import "./experience.css";
+import { AskEntry } from "@/components/ask/entry";
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" data-theme="light" suppressHydrationWarning>
@@ -59,6 +60,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8"
         >
           {children}
+          <AskEntry key="ask" />
         </main>
         <Suspense fallback={null}>
           <Transitions />

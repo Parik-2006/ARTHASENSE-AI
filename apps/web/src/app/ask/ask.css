@@ -1,0 +1,109 @@
+.ask {
+  max-width: 900px;
+  margin: auto;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.ask header {
+  padding-block: 1rem;
+}
+.ask h1,
+.ask h2 {
+  font-family: var(--font-newsreader), Georgia, serif;
+  font-weight: 500;
+  line-height: 1.14;
+  margin: 0.6rem 0 1rem;
+}
+.ask h1 {
+  font-size: clamp(2.2rem, 5vw, 4.3rem);
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.ask em,
+.ask a,
+.ask summary {
+  color: var(--accent);
+}
+.ask h2 {
+  font-size: clamp(1.4rem, 3vw, 2rem);
+}
+.ask p {
+  margin: 0.6rem 0;
+}
+.ask form,
+.ask article,
+.ask details {
+  padding: clamp(14px, 3vw, 26px);
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  margin: 1rem 0;
+}
+.ask article {
+  border-top: 4px solid var(--accent);
+}
+.ask small {
+  display: block;
+  color: var(--ink-muted);
+  margin-top: 0.7rem;
+}
+.ask label,
+.ask summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.ask textarea,
+.ask input,
+.ask select {
+  background: var(--bg);
+  border: 1px solid var(--field);
+  border-radius: 9px;
+  padding: 0.75rem;
+  width: 100%;
+  font-size: 1rem;
+  color: var(--ink);
+  margin-block: 0.45rem;
+}
+.ask .actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin: 0.8rem 0;
+}
+.ask button,
+.ask .actions a {
+  padding: 0.55rem 0.95rem;
+  border-radius: 24px;
+  min-height: 44px;
+  border: 1px solid var(--field);
+  color: var(--accent);
+  background: var(--surface);
+  font-weight: 600;
+  cursor: pointer;
+}
+.ask button:hover {
+  background: var(--soft);
+}
+.ask button.primary,
+.ask button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.ask button:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+.ask a {
+  text-decoration: underline;
+}
+.ask summary {
+  padding-block: 0.5rem;
+}
+.ask details {
+  background: var(--bg);
+}
+.ask :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}

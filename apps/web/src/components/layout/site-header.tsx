@@ -53,6 +53,7 @@ const groups = [
   {
     label: "Learn",
     items: [
+      { href: "/ask", label: "Ask ArthaSense" },
       { ...methods, label: "Inside ArthaSense" },
       { label: "Play with the numbers", href: "/methodology?lesson=math" },
       { label: "Historical backtesting", href: "/methodology?lesson=backtest" },

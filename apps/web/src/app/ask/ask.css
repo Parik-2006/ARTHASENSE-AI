@@ -1,5 +1,6 @@
 .ask {
   max-width: 900px;
+  min-width: 0;
   margin: auto;
   overflow-wrap: anywhere;
   line-height: 1.6;
@@ -106,4 +107,16 @@
 .ask :focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
+}
+.ask table {
+  width: 100%;
+  text-align: left;
+}
+.ask th,
+.ask td {
+  border-bottom: 1px solid var(--rule);
+  padding: 0.5rem;
+}
+.ask svg {
+  max-width: 100%;
 }

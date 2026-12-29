@@ -26,6 +26,7 @@ export function SeriesChart({
   digits = 2,
   suffix = "",
   overlayName,
+  onInspect,
 }: {
   points: ChartPoint[];
   mode: ChartMode;
@@ -34,6 +35,7 @@ export function SeriesChart({
   digits?: number;
   suffix?: string;
   overlayName?: string;
+  onInspect?: (month: number) => void;
 }) {
   const [width, setWidth] = useState(720);
   const [active, setActive] = useState<number | null>(null);
@@ -113,11 +115,13 @@ export function SeriesChart({
         tabIndex={0}
         aria-label={`${mode === "bar" ? "Bar" : "Line"} chart of ${name}, ${points[0].label} to ${points[points.length - 1].label}. Use left and right arrow keys to read each month. The same values are in the table below.`}
         className="block touch-pan-y rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        onClick={(e) => onInspect?.(pts[nearest(e.clientX, e.currentTarget)].n)}
         onPointerMove={(e) => setActive(nearest(e.clientX, e.currentTarget))}
         onPointerLeave={() => setActive(null)}
         onBlur={() => setActive(null)}
         onKeyDown={(e) => {
-          if (e.key === "ArrowRight") setActive((i) => Math.min(pts.length - 1, (i ?? -1) + 1));
+          if (e.key === "Enter" && a && onInspect) onInspect(a.n);
+          else if (e.key === "ArrowRight") setActive((i) => Math.min(pts.length - 1, (i ?? -1) + 1));
           else if (e.key === "ArrowLeft") setActive((i) => Math.max(0, (i ?? pts.length) - 1));
           else if (e.key === "Home") setActive(0);
           else if (e.key === "End") setActive(pts.length - 1);

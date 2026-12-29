@@ -5,6 +5,7 @@ import Link from "next/link";
 import { codes } from "@/components/research/math";
 import { engine, type Answer } from "@/lib/ask/answer";
 import type { Collection } from "@/lib/ask/evidence";
+import { Visual } from "./visual";
 import { Citation } from "./citation";
 const starters = [
   "Latest CPI inflation",
@@ -113,6 +114,7 @@ export function Conversation({ data }: { data: Collection[] }) {
           <div className="kicker">{current.plan.intent === "private" ? "Private scenario" : "Local answer"}</div>
           <h2>{current.summary}</h2>
           <p>{current.note}</p>
+          {point && <Visual points={current.points} expanded={current.plan.intent === "history"} />}
           {point && <Citation point={point} open={current.plan.intent === "source"} />}
           <div className="actions">
             {current.plan.intent !== "private" && <Copy text={current.summary} />}

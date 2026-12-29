@@ -114,7 +114,13 @@ export function Conversation({ data }: { data: Collection[] }) {
           <div className="kicker">{current.plan.intent === "private" ? "Private scenario" : "Local answer"}</div>
           <h2>{current.summary}</h2>
           <p>{current.note}</p>
-          {point && <Visual points={current.points} expanded={current.plan.intent === "history"} />}
+          {point && (
+            <Visual
+              detective={current.plan.intent === "investigate"}
+              points={current.points}
+              expanded={current.plan.intent === "history"}
+            />
+          )}
           {point && <Citation point={point} open={current.plan.intent === "source"} />}
           <div className="actions">
             {current.plan.intent !== "private" && <Copy text={current.summary} />}

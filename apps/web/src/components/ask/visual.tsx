@@ -5,6 +5,7 @@ import { shift } from "@/components/research/math";
 import { monthNumber } from "@/lib/indicator";
 import { step, type Evidence } from "@/lib/ask/evidence";
 import { describe } from "@/lib/ask/answer";
+import { Detective } from "./detective";
 import { Citation } from "./citation";
 function Basket() {
   const [rate, set] = useState(5);
@@ -26,7 +27,7 @@ function Basket() {
     </details>
   );
 }
-export function Visual({ points, expanded }: { points: Evidence[]; expanded: boolean }) {
+export function Visual({ points, expanded, detective }: { points: Evidence[]; expanded: boolean; detective: boolean }) {
   const [size, resize] = useState(12),
     [date, select] = useState(""),
     [bar, toggle] = useState(false);
@@ -70,6 +71,7 @@ export function Visual({ points, expanded }: { points: Evidence[]; expanded: boo
         </select>
       </label>
       <p>{styles[style]}</p>
+      <Detective points={points} p={p} open={detective} />
       {p.code === "cpi" && <Basket />}
       <details open={expanded}>
         <summary>Show me · {points.length} available readings</summary>

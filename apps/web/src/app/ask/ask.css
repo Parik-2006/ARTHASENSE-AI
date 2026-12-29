@@ -120,3 +120,17 @@
 .ask svg {
   max-width: 100%;
 }
+.future-grid {
+  display: grid;
+  gap: 0.8rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+}
+.ask section table {
+  table-layout: fixed;
+  font-size: clamp(0.8rem, 2vw, 1rem);
+}
+.ask input[type="range"] {
+  padding: 0;
+  min-height: 44px;
+  accent-color: var(--accent);
+}

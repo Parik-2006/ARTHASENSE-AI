@@ -6,6 +6,8 @@ import { codes } from "@/components/research/math";
 import { engine, type Answer } from "@/lib/ask/answer";
 import type { Collection } from "@/lib/ask/evidence";
 import { Visual } from "./visual";
+import { Future } from "./future";
+import { assumptions } from "@/lib/ask/future";
 import { Citation } from "./citation";
 const starters = [
   "Latest CPI inflation",
@@ -47,12 +49,16 @@ export function Conversation({ data }: { data: Collection[] }) {
   )[params.get("topic") ?? ""];
   const [draft, setDraft] = useState(typeof seed === "string" ? seed + (code ? " " + code.toUpperCase() : "") : "");
   const [turns, set] = useState<Answer[]>([]);
+  const [revision, bump] = useState(0);
+  const [personal, configure] = useState<ReturnType<typeof assumptions> | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const current = turns[0],
     point = current?.points.at(-1);
   function ask(query: string) {
     if (!query.trim()) return;
     const answer = engine.answer({ query, data, ctx: current?.plan ?? {} });
+    bump((v) => v + 1);
+    configure(answer.plan.intent === "private" ? assumptions(query) : null);
     set([answer, ...turns.filter((a) => a.plan.intent !== "private").slice(0, 4)]);
     setDraft("");
   }
@@ -89,6 +95,7 @@ export function Conversation({ data }: { data: Collection[] }) {
           <button
             type="button"
             onClick={() => {
+              configure(null);
               set([]);
               setDraft("");
               input.current?.focus();
@@ -114,6 +121,7 @@ export function Conversation({ data }: { data: Collection[] }) {
           <div className="kicker">{current.plan.intent === "private" ? "Private scenario" : "Local answer"}</div>
           <h2>{current.summary}</h2>
           <p>{current.note}</p>
+          {personal && <Future key={revision} initial={personal} />}
           {point && (
             <Visual
               detective={current.plan.intent === "investigate"}

@@ -6,6 +6,7 @@ import { Tabs, Links } from "./ui";
 import type { ComponentType } from "react";
 import type { Data } from "./math";
 import "./research.css";
+import { Workshop } from "./guidebook/workshop";
 
 export type Params = Promise<Record<string, string | string[] | undefined>>;
 export async function Research({
@@ -26,7 +27,9 @@ export async function Research({
   const selected = query?.indicator;
   const code =
     codes.find((c) => c === selected) ??
-    (path === "/scenarios" || path === "/report-card" ? "cpi" : "gdp");
+    (path === "/scenarios" || path === "/report-card" || path === "/methodology"
+      ? "cpi"
+      : "gdp");
 
   const base = "/api/v1/research/" + code;
   const fetchRuns = path === "/report-card" || path === "/methodology";
@@ -53,11 +56,9 @@ export async function Research({
           revisions: [],
           sectors: path === "/intelligence" ? archive.sectors : [],
           history:
-            path === "/report-card"
-              ? archive.history.slice(-1)
-              : path === "/scenarios"
-                ? archive.history.filter((o) => o.kind === "official current")
-                : archive.history,
+            path === "/scenarios"
+              ? archive.history.filter((o) => o.kind === "official current")
+              : archive.history,
         }
       : archive;
   return (
@@ -96,17 +97,21 @@ export async function Research({
           )}
         />
       ) : (
-        <p role="alert">
-          Research data unavailable.{" "}
-          <a className="underline" href={path + "?indicator=" + code}>
-            Retry
-          </a>{" "}
-          or{" "}
-          <Link className="underline" href="/status">
-            check service status
-          </Link>
-          .
-        </p>
+        <>
+          {" "}
+          {path === "/methodology" && <Workshop />}
+          <p role="alert">
+            Research data unavailable.{" "}
+            <a className="underline" href={path + "?indicator=" + code}>
+              Retry
+            </a>{" "}
+            or{" "}
+            <Link className="underline" href="/status">
+              check service status
+            </Link>
+            .
+          </p>
+        </>
       )}
       {path !== "/status" &&
         path !== "/intelligence" &&

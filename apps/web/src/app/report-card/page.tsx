@@ -1,3 +1,6 @@
+import "../forecasting/studio.css";
+import "@/components/intelligence/life/life.css";
+import "@/components/research/guidebook/book.css";
 import { LoadingPanel } from "@/components/ui/loading";
 import { Card } from "@/components/research/card";
 import { Suspense } from "react";
@@ -9,8 +12,8 @@ export default function Page({ searchParams }: { searchParams: Params }) {
     <>
       <PageHeader
         eyebrow="Research"
-        title="Report Card"
-        lede="Inspect historical errors and track forecasts against official releases."
+        title="AI forecast report card"
+        lede="Inspect the distance between a stored estimate and the recorded level. Trace a prediction or check an issued forecast."
       />
       <Suspense fallback={<LoadingPanel />}>
         <Research panel={Card} path="/report-card" params={searchParams} />

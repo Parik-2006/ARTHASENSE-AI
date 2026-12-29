@@ -13,7 +13,10 @@ import {
 } from "./math";
 import { Box, Select, Plot, Table, useChoice, Links } from "./ui";
 
-import {Ledger} from "./ledger";
+import { Report } from "./guidebook/report";
+import { Issued } from "./guidebook/passport";
+import { eligible, baseline } from "./guidebook/evidence";
+import { Ledger } from "./ledger";
 
 const unique = (a: string[]) => Array.from(new Set(a)).sort();
 const metrics = [
@@ -35,9 +38,7 @@ function gain(r: Run, baseline?: Run) {
 export function Card(data: Data) {
   const { code, runs, archive } = data;
   const { q, change } = useChoice();
-  const back = runs.filter(
-    (r) => r.kind === "backtest" && qualify(r) !== "Insufficient",
-  );
+  const back = runs.filter((r) => eligible(r, code));
   const suites = unique(back.map((r) => r.suite));
   const linkedRun = back.find((x) => String(x.id) === q.get("run"));
   const suite =
@@ -69,15 +70,28 @@ export function Card(data: Data) {
           No qualifying evaluations. At least five complete origins are
           required.
         </p>
+        <div className="book life">
+          <Issued data={data} />
+        </div>
         <Ledger {...data} />
       </>
     );
-  const reset = { from: "", to: "", run: "" };
+  const reset = {
+    from: "",
+    to: "",
+    run: "",
+    target: "",
+    issue: "",
+    event: "",
+    release: "",
+  };
   const peers = options
-    .filter((x) => comparable(x, r))
+    .filter(
+      (x) => comparable(x, r) && x.start === r.start && x.cutoff === r.cutoff,
+    )
     .filter((x, i, list) => list.findIndex((y) => y.model === x.model) === i)
     .sort((a, b) => a.metrics.mae! - b.metrics.mae!);
-  const naive = peers.find((p) => p.model === "naive");
+  const naive = baseline(r, peers, code);
   const valid = qualify(r);
   const sortKeys = ["MAE", "RMSE", "Absolute bias", "Baseline gain"];
   const order = sortKeys.find((k) => k === q.get("order")) ?? "MAE";
@@ -162,66 +176,74 @@ export function Card(data: Data) {
             compatible selection above.
           </p>
         )}
-        <p>
-          <b>{valid}</b> · Run #{r.id} · {unit(code)} · Expanding window,
-          retrospective latest-vintage evaluation. Earlier statistical releases
-          can differ. No live performance inference. The stored evaluation
-          snapshot may differ from the latest release.
-        </p>
-        <p>
-          Training begins {indiaStamp(r.start)} · final origin {indiaStamp(r.cutoff)} · targets{" "}
-          {indiaStamp(dates[0])} to {indiaStamp(dates.at(-1))} · evaluated <time dateTime={r.issued} title={r.issued}>{indiaStamp(r.issued)}</time>
-        </p>
-        <p>
-          {Object.entries(r.counts)
-            .map(([k, v]) => k + " " + v)
-            .join(" · ")}{" "}
-          · execution {fmt((100 * r.rows.length) / r.counts.attempted)}%
-        </p>
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
-          {metrics.map((m) => (
-            <div key={m}>
-              <Link
-                href={
-                  "/methodology?indicator=" +
-                  code +
-                  "&model=" +
-                  r.model +
-                  "&horizon=" +
-                  horizon +
-                  "&metric=" +
-                  m +
-                  "#metrics"
-                }
-              >
-                {m.replace("_", " ").toUpperCase()}
-              </Link>
-              <p className="text-lg font-semibold tabular-nums">
-                {fmt(r.metrics[m])}
-              </p>
+        <Report key={r.id} data={data} r={r} rows={points} b={naive} />
+        <details id="full-evidence">
+          <summary>Full run metrics and technical evidence</summary>
+          <p>
+            <b>{valid}</b> · Run #{r.id} · {unit(code)} · Expanding window,
+            retrospective latest-vintage evaluation. Earlier statistical
+            releases can differ. No live performance inference. The stored
+            evaluation snapshot may differ from the latest release.
+          </p>
+          <p>
+            Training begins {indiaStamp(r.start)} · final origin{" "}
+            {indiaStamp(r.cutoff)} · targets {indiaStamp(dates[0])} to{" "}
+            {indiaStamp(dates.at(-1))} · evaluated{" "}
+            <time dateTime={r.issued} title={r.issued}>
+              {indiaStamp(r.issued)}
+            </time>
+          </p>
+          <p>
+            {Object.entries(r.counts)
+              .map(([k, v]) => k + " " + v)
+              .join(" · ")}{" "}
+            · execution {fmt((100 * r.rows.length) / r.counts.attempted)}%
+          </p>
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
+            {metrics.map((m) => (
+              <div key={m}>
+                <Link
+                  href={
+                    "/methodology?indicator=" +
+                    code +
+                    "&model=" +
+                    r.model +
+                    "&horizon=" +
+                    horizon +
+                    "&metric=" +
+                    m +
+                    "#metrics"
+                  }
+                >
+                  {m.replace("_", " ").toUpperCase()}
+                </Link>
+                <p className="text-lg font-semibold tabular-nums">
+                  {fmt(r.metrics[m])}
+                </p>
+              </div>
+            ))}
+            <div>
+              MAE gain vs naive
+              <p className="text-lg font-semibold">{fmt(gain(r, naive))}%</p>
             </div>
-          ))}
-          <div>
-            MAE gain vs naive
-            <p className="text-lg font-semibold">{fmt(gain(r, naive))}%</p>
           </div>
-        </div>
-        <p>
-          Coverage is a fraction of available intervals. sMAPE is a percentage.
-          MASE is unitless. Dashes indicate unavailable estimates. Positive bias
-          means overprediction.
-        </p>
-        <details>
-          <summary>Dataset and model evidence</summary>Snapshot {r.snapshot} ·
-          origins {r.origins} · seed {r.seed} · {r.version} · {r.config}
-          <p>{r.inputs.join(" · ")}</p>
+          <p>
+            Coverage is a fraction of available intervals. sMAPE is a
+            percentage. MASE is unitless. Dashes indicate unavailable estimates.
+            Positive bias means overprediction.
+          </p>
+          <details>
+            <summary>Dataset and model evidence</summary>Snapshot {r.snapshot} ·
+            origins {r.origins} · seed {r.seed} · {r.version} · {r.config}
+            <p>{r.inputs.join(" · ")}</p>
+          </details>
+          <p>
+            <Link href={"/forecasting/experiments/" + r.id + "?view=research"}>
+              Inspect original run #{r.id}
+            </Link>
+          </p>
+          <Links code={code} model={r.model} horizon={r.horizon} />
         </details>
-        <p>
-          <Link href={"/forecasting/experiments/" + r.id + "?view=research"}>
-            Inspect original run #{r.id}
-          </Link>
-        </p>
-        <Links code={code} model={r.model} horizon={r.horizon} />
       </Box>
       <Box title="Actual versus predicted">
         <details>
@@ -360,16 +382,19 @@ export function Card(data: Data) {
             excluded.
           </p>
         )}
-        {valid === "Rankable" && best && Number.isFinite(score(best)) && (
-          <p>
-            Best observed {order} ·{" "}
-            {ordered
-              .filter((x) => score(x) === score(best))
-              .map((x) => displayName(x.model))
-              .join(", ")}{" "}
-            · {fmt(order === "Baseline gain" ? -score(best) : score(best))}
-          </p>
-        )}
+        {valid === "Rankable" &&
+          code !== "gdp" &&
+          best &&
+          Number.isFinite(score(best)) && (
+            <p>
+              Best observed {order} ·{" "}
+              {ordered
+                .filter((x) => score(x) === score(best))
+                .map((x) => displayName(x.model))
+                .join(", ")}{" "}
+              · {fmt(order === "Baseline gain" ? -score(best) : score(best))}
+            </p>
+          )}
         {valid === "Indicative" && (
           <p>Indicative only. This sample cannot support a ranking.</p>
         )}
@@ -391,7 +416,7 @@ export function Card(data: Data) {
             "Evidence",
           ]}
           rows={ordered.map((x) => [
-            valid === "Rankable" && Number.isFinite(score(x))
+            valid === "Rankable" && code !== "gdp" && Number.isFinite(score(x))
               ? ordered.findIndex((y) => score(y) === score(x)) + 1
               : "—",
             <Link key={x.id} href={detail(x)}>
@@ -441,8 +466,8 @@ export function Card(data: Data) {
             )
             .map((x) => (
               <p key={x.id}>
-                {displayName(x.suite)} · {displayName(x.model)} · h{x.horizon} · {x.state} ·{" "}
-                {x.counts.eligible ?? 0} eligible
+                {displayName(x.suite)} · {displayName(x.model)} · h{x.horizon} ·{" "}
+                {x.state} · {x.counts.eligible ?? 0} eligible
               </p>
             ))}
           <p>Skipped or insufficient runs cannot enter the ranking.</p>

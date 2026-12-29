@@ -23,17 +23,15 @@ function currentSearch() {
 
 export function useChoice() {
   const params = useSearchParams();
-  const search = useSyncExternalStore(
-    subscribeChoice,
-    currentSearch,
-    () => params.toString(),
+  const search = useSyncExternalStore(subscribeChoice, currentSearch, () =>
+    params.toString(),
   );
   const q = new URLSearchParams(search);
   return {
     q,
     change: (values: Record<string, string>) => {
       const next = new URLSearchParams(window.location.search);
-        next.delete("amount");
+      next.delete("amount");
       for (const [key, value] of Object.entries(values)) {
         if (
           value ||
@@ -166,7 +164,13 @@ export function Table({
               <tr key={i} className="border-t border-rule">
                 {r.map((x, j) => (
                   <td key={j} className="p-2">
-                    {typeof x === "string" && /^\d{4}-\d{2}-\d{2}T/.test(x) ? <time dateTime={x} title={x}>{indiaStamp(x)}</time> : (x ?? "—")}
+                    {typeof x === "string" && /^\d{4}-\d{2}-\d{2}T/.test(x) ? (
+                      <time dateTime={x} title={x}>
+                        {indiaStamp(x)}
+                      </time>
+                    ) : (
+                      (x ?? "—")
+                    )}
                   </td>
                 ))}
               </tr>
@@ -198,7 +202,11 @@ export function Select({
         onChange={(e) => onChange(e.target.value)}
       >
         {options.map((x) => (
-          <option key={x} value={x}>{label === "Model" || label === "Evaluation suite" ? displayName(x) : x}</option>
+          <option key={x} value={x}>
+            {label === "Model" || label === "Evaluation suite"
+              ? displayName(x)
+              : x}
+          </option>
         ))}
       </select>
     </label>
@@ -242,7 +250,14 @@ export function Plot({
                 )
               }
             />{" "}
-            <span aria-hidden="true" className="chart-key" style={{borderTopStyle: seriesStyle(k,i).dash ? "dashed" : "solid"}} /> {k}
+            <span
+              aria-hidden="true"
+              className="chart-key"
+              style={{
+                borderTopStyle: seriesStyle(k, i).dash ? "dashed" : "solid",
+              }}
+            />{" "}
+            {k}
           </label>
         ))}
       </div>

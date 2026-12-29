@@ -7,23 +7,24 @@ import { useEffect, useRef, useState } from "react";
 import { ThemeToggle } from "./theme-toggle";
 import { isActive, NAV_ITEMS, type NavItem } from "@/lib/nav";
 
-const [
-  overview,
-  indicators,
-  forecasts,
-  intelligence,
-  report,
-  scenarios,
-  methods,
-] = NAV_ITEMS;
+const [overview, , forecasts, intelligence, report, scenarios, methods] =
+  NAV_ITEMS;
 const status = { href: "/status", label: "Data & releases" };
 const groups = [
   {
     label: "Economy",
     items: [
-      indicators,
+      { ...intelligence, label: "India’s economic story" },
       ...["GDP", "CPI", "WPI", "IIP"].map((label) => ({
-        label,
+        label:
+          label +
+          " · " +
+          {
+            GDP: "Growth",
+            CPI: "Everyday prices",
+            WPI: "Wholesale prices",
+            IIP: "Production",
+          }[label],
         href: "/indicators/" + label.toLowerCase(),
       })),
     ],
@@ -34,8 +35,28 @@ const groups = [
       forecasts,
       { label: "Forecast Explorer", href: "/forecasting/cpi" },
       { label: "Model comparison", href: "/forecasting/comparison" },
+      { label: "Can you beat the AI?", href: "/forecasting/challenge" },
       report,
       { label: "Experiments", href: "/forecasting/experiments" },
+    ],
+  },
+  {
+    label: "Your money",
+    items: [
+      { ...scenarios, label: "Salary vs inflation" },
+      { label: "Future lifestyle", href: "/scenarios#lifestyle" },
+      { label: "Two possible futures", href: "/scenarios#two-futures" },
+      { label: "Build your economy", href: "/scenarios#economy" },
+      { label: "Economic time travel", href: "/intelligence#travel" },
+    ],
+  },
+  {
+    label: "Learn",
+    items: [
+      { ...methods, label: "Inside ArthaSense" },
+      { label: "Play with the numbers", href: "/methodology?lesson=math" },
+      { label: "Historical backtesting", href: "/methodology?lesson=backtest" },
+      { label: "Learning playground", href: "/methodology?lesson=learn" },
     ],
   },
 ];
@@ -75,8 +96,23 @@ export function SiteHeader() {
       if (active) item = { ...item, href: "/forecasting/" + active[1] };
     }
     const selected = pathname === item.href;
+    if (item.href.startsWith("/scenarios"))
+      return (
+        <a
+          key={item.href}
+          href={item.href}
+          aria-current={selected ? "page" : undefined}
+          onClick={() => {
+            setOpen("");
+            drawer.current?.close();
+          }}
+        >
+          {item.label}
+        </a>
+      );
     return (
       <Link
+        prefetch={false}
         key={item.href}
         href={item.href}
         aria-current={selected ? "page" : undefined}
@@ -117,7 +153,7 @@ export function SiteHeader() {
                 type="button"
                 data-active={items.some((i) => isActive(pathname, i.href))}
                 aria-expanded={open === label}
-                aria-controls={"links-" + label}
+                aria-controls={"links-" + label.replaceAll(" ", "-")}
                 onClick={() => setOpen(open === label ? "" : label)}
               >
                 {label}
@@ -128,13 +164,12 @@ export function SiteHeader() {
               <div
                 className="nav-list"
                 hidden={open !== label}
-                id={"links-" + label}
+                id={"links-" + label.replaceAll(" ", "-")}
               >
                 {items.map(link)}
               </div>
             </div>
           ))}
-          {[intelligence, scenarios, methods].map(link)}
         </nav>
         <div className="mast-actions">
           <div className="release-link">{link(status)}</div>
@@ -171,15 +206,16 @@ export function SiteHeader() {
           <nav aria-label="Primary">
             {link(overview)}
             {groups.map(({ label, items }) => (
-              <section key={label}>
-                <h2>{label}</h2>
+              <details
+                key={label}
+                open={items.some((i) => isActive(pathname, i.href))}
+              >
+                <summary>{label}</summary>
                 {items.map(link)}
-              </section>
+              </details>
             ))}
-            <section>
-              <h2>Research</h2>
-              {[intelligence, scenarios, methods, status].map(link)}
-            </section>
+            {link(status)}
+            {link({ href: "/#today", label: "Daily discovery & follows" })}
           </nav>
         </div>
       </dialog>

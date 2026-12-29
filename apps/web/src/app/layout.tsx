@@ -11,7 +11,9 @@ import { PRODUCTION_SITE_URL } from "@/lib/api-config";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.ARTHASENSE_SITE_URL?.trim() || PRODUCTION_SITE_URL),
+  metadataBase: new URL(
+    process.env.ARTHASENSE_SITE_URL?.trim() || PRODUCTION_SITE_URL,
+  ),
   title: {
     default: "ArthaSense AI",
     template: "%s · ArthaSense AI",
@@ -20,6 +22,8 @@ export const metadata: Metadata = {
     "Indian economic intelligence: official statistics, evaluated forecasts and an honest record of forecast accuracy.",
 };
 
+import { Transitions } from "@/components/layout/transitions";
+import "./experience.css";
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" data-theme="light" suppressHydrationWarning>
@@ -28,8 +32,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="flex min-h-screen flex-col bg-bg text-ink">
         {process.env.NEXT_PUBLIC_ARTHASENSE_LOCAL_FIXTURES === "1" && (
-          <aside className="bg-warn px-4 py-2 text-center text-white" role="note">
-            Local test preview · GDP figures and GDP forecasts are synthetic, including exports. Other series use cached snapshots with incomplete coverage.
+          <aside
+            className="bg-warn px-4 py-2 text-center text-white"
+            role="note"
+          >
+            Local test preview · GDP figures and GDP forecasts are synthetic,
+            including exports. Other series use cached snapshots with incomplete
+            coverage.
           </aside>
         )}
         <a
@@ -38,12 +47,22 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
-        <Suspense fallback={<div className="h-[var(--mast)] border-b border-rule bg-surface" />}>
+        <Suspense
+          fallback={
+            <div className="h-[var(--mast)] border-b border-rule bg-surface" />
+          }
+        >
           <SiteHeader />
         </Suspense>
-        <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+        <main
+          id="main"
+          className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8"
+        >
           {children}
         </main>
+        <Suspense fallback={null}>
+          <Transitions />
+        </Suspense>
         <SiteFooter />
       </body>
     </html>

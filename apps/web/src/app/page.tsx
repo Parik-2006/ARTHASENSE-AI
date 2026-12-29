@@ -1,4 +1,21 @@
 import "./home.css";
+import { Desk } from "@/components/layout/desk";
+import { Discovery } from "@/components/layout/discovery";
+import { readings } from "@/components/intelligence/life/data";
+async function ReadingList() {
+  const series = await readings(true);
+  return (
+    <Desk
+      data={series.map((s) => ({
+        ...s,
+        history: s.history.slice(-12),
+        revisions: s.revisions.filter((x) =>
+          s.history.slice(-12).some((y) => y.period === x.period),
+        ),
+      }))}
+    />
+  );
+}
 import { Buy } from "@/components/overview/buy";
 import { Outlook } from "@/components/overview/outlook";
 import { preview } from "@/components/overview/preview-data";
@@ -44,6 +61,14 @@ async function Body({ searchParams }: { searchParams: Search }) {
       <Suspense fallback={<HomeLoading />}>
         <History data={data} />
       </Suspense>
+      <section id="today" className="morning">
+        <Discovery />
+        <Suspense
+          fallback={<article role="status">Checking public readings…</article>}
+        >
+          <ReadingList />
+        </Suspense>
+      </section>
       <Suspense
         fallback={
           <div className="home-block min-h-96" role="status">

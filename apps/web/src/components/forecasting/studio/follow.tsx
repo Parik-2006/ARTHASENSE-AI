@@ -5,7 +5,7 @@ import { codes, fmt, unit, type Code } from "@/components/research/math";
 import { forecastMeta } from "@/lib/forecast-meta";
 import { indiaStamp } from "@/lib/presentation";
 import { name } from "./rules";
-type Ref = { code: Code; id: number; target: string };
+export type Ref = { code: Code; id: number; target: string };
 const key = "artha.forecasts.v1";
 const ident = (x: Ref) => [x.code, x.id, x.target].join("/");
 export function Follow({ item }: { item: Ref }) {
@@ -13,7 +13,7 @@ export function Follow({ item }: { item: Ref }) {
     [error, fail] = useState(false),
     [open, show] = useState(false);
   useEffect(() => {
-    const timer = setTimeout(() => {
+    function sync() {
       try {
         const saved = JSON.parse(localStorage.getItem(key) ?? "[]");
         if (Array.isArray(saved))
@@ -26,13 +26,19 @@ export function Follow({ item }: { item: Ref }) {
                   Number.isSafeInteger(x.id) &&
                   /^\d{4}-\d\d-01$/.test(x.target),
               )
-              .slice(0, 160),
+              .slice(0, 160)
+              .map(({ code, id, target }) => ({ code, id, target })),
           );
       } catch {
         fail(true);
       }
-    }, 0);
-    return () => clearTimeout(timer);
+    }
+    const timer = setTimeout(sync, 0);
+    window.addEventListener("storage", sync);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("storage", sync);
+    };
   }, []);
   function update(list: Ref[]) {
     try {
@@ -116,7 +122,7 @@ export function Follow({ item }: { item: Ref }) {
     </section>
   );
 }
-function RecordView({ item }: { item: Ref }) {
+export function RecordView({ item }: { item: Ref }) {
   const [record, set] = useState<Awaited<ReturnType<typeof lookup>>>();
   useEffect(() => {
     let live = true;

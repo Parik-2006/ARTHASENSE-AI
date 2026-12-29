@@ -207,3 +207,26 @@ export async function lookup(code: Code, id: number, target: string) {
     }),
   };
 }
+
+import { dailySpec, dailyIndex, indiaDay } from "../../layout/daily";
+export async function discovery() {
+  const day = indiaDay(Date.now()),
+    spec = dailySpec(day);
+  const found = await pool(spec);
+  if (!found) return null;
+  const rows = found.items
+    .slice()
+    .sort((a, b) => a.p.origin.localeCompare(b.p.origin));
+  const item = rows[dailyIndex(day, rows.length)];
+  if (!item) return null;
+  const last = found.history.find((x) => x.period === item.p.origin);
+  if (!last) return null;
+  return {
+    day,
+    spec,
+    origin: item.p.origin,
+    target: item.p.target,
+    start: last.value,
+    key: item.key,
+  };
+}

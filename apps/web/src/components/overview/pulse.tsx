@@ -384,8 +384,8 @@ export function Pulse({ series }: { series: Series[] }) {
           India’s Economic <em>Pulse.</em>
         </h1>
         <p>
-          Track growth, prices and industrial output through official statistics
-          and tested forecasts.
+          See how India is growing, what prices mean for your money and what
+          models expect next.
         </p>
         <div className="narrative" aria-live="polite">
           {last
@@ -415,7 +415,20 @@ export function Pulse({ series }: { series: Series[] }) {
           label="Pulse indicator"
         />
         <Explorer key={key} s={s} series={series} />
+        <Link
+          className="origin-link"
+          href={"/status?indicator=" + key + "#archive"}
+        >
+          {key === "wpi" ? "OEA via MoSPI" : "MoSPI · NSO"} · Source & revisions
+          ↗
+        </Link>
       </div>
+      <nav aria-label="Start exploring" className="questions">
+        <Link href="/scenarios">Is my salary keeping up?</Link>
+        <Link href="/indicators/cpi">What could ₹1,000 buy?</Link>
+        <Link href="/forecasting/challenge">Can I beat the AI?</Link>
+        <Link href="#today">What’s new today?</Link>
+      </nav>
     </section>
   );
 }

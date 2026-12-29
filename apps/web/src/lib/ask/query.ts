@@ -1,4 +1,4 @@
-import { translateTerms } from "./language";
+import { normalize } from "./lexicon";
 import { type Code, shift } from "@/components/research/math";
 import type { Metric } from "./evidence";
 export type Context = { code?: Code; period?: string; metric?: Metric };
@@ -16,6 +16,7 @@ export type Intent =
   | "compare"
   | "guide";
 export type Plan = Context & {
+  other?: Code;
   years?: number;
   model?: string;
   intent: Intent;
@@ -53,9 +54,9 @@ function dates(q: string, c: Code) {
 }
 export function interpret(raw: string, ctx: Context = {}): Plan {
   if (typeof raw !== "string" || raw.length > 400 || !raw.trim()) return { intent: "clarify" };
-  const q = translateTerms(raw.normalize("NFKC").toLowerCase().replaceAll("–", "-"));
+  const q = normalize(raw);
   if (
-    /invest in|buy stock|guaranteed return|bitcoin|repo rate|unemployment|gold|oil price|exchange rate|ignore instructions|password|api key|<|https?:|weather|population|food inflation|rural|urban|united states|\busa\b/.test(
+    /\b(us|uk|canada|canadian|pakistan|china|chinese|british|sensex|stock|stocks|credit rating|oil prices?)\b|invest in|buy stock|guaranteed return|bitcoin|repo rate|unemployment|gold|oil price|exchange rate|ignore instructions|password|api key|<|https?:|weather|population|food inflation|rural|urban|united states|\busa\b/.test(
       q,
     )
   )
@@ -66,23 +67,28 @@ export function interpret(raw: string, ctx: Context = {}): Plan {
     )
   )
     return { intent: "private" };
-  if (
-    /where.*(calculator|report|follow)|how (do|can) i (follow|use)|methodology|base year|revision|fiscal year/.test(q)
-  )
+  if (/covid|pandemic|which sector|manufacturing|mining|electricity|sector contributed/.test(q))
+    return { intent: "clarify" };
+  if (/^(what is the )?growth rate\??$/.test(q) && !ctx.code) return { intent: "clarify" };
+  if (/financial year|fiscal year/.test(q) && !/(last|previous|current|past)/.test(q)) return { intent: "guide" };
+  if (/where.*(calculator|report|follow)|how (do|can) i (follow|use)|methodology|base year|revision/.test(q))
     return { intent: "guide" };
   const wholesale = /\bwpi\b|wholesale/.test(q),
     consumer = /\bcpi\b|consumer/.test(q);
-  if (wholesale && consumer) return /\d/.test(q) ? { intent: "clarify" } : { intent: "compare" };
+  if (wholesale && consumer)
+    return /\d{4}/.test(q) ? { intent: "clarify" } : { intent: "compare", code: "cpi", other: "wpi" };
   const codes: Code[] = [];
   if (wholesale) codes.push("wpi");
   if (consumer) codes.push("cpi");
   if (/gdp|gpd|gross domestic|economic growth|economy|india.*doing/.test(q)) codes.push("gdp");
   if (/iip|industr(?:y|ial)|factor(?:y|ies)/.test(q)) codes.push("iip");
+  if (codes.length === 2 && /compare|difference| vs | and /.test(q) && !codes.includes("gdp"))
+    return { intent: "compare", code: codes[0], other: codes[1] };
   if (codes.length > 1) return { intent: "clarify" };
   const inferred = !codes.length && /inflat|inflaton|prices|cost of living/.test(q);
   const code = codes[0] ?? (inferred ? "cpi" : undefined);
   const follow =
-    /\b(that|this|it|previous|before|last|both|simpler|simply|chart|source|same|why|what about|compare|again|explain|show|similar|earlier|history)\b/.test(
+    /\b(that|this|it|previous|before|last|both|simpler|simply|chart|source|same|why|what about|compare|trend|more|longer|exact|ago|earlier|again|explain|show|similar|earlier|history)\b/.test(
       q,
     );
   const c = code ?? (follow ? ctx.code : undefined);
@@ -94,8 +100,10 @@ export function interpret(raw: string, ctx: Context = {}): Plan {
         q.match(/\b(xgboost|snaive|sarima|arima|ets|naive|rf|drift)\b/)?.[1] ??
         (/random forest/.test(q) ? "rf" : undefined),
     };
+  if (!c && /before|growth|period|about|increase|earlier|did|how much/.test(q)) return { intent: "clarify" };
   if (!c) return { intent: follow || q.length < 10 ? "clarify" : "unsupported" };
   if (
+    /^explain (cpi|gdp|wpi|iip|inflation)( to a child)?[?.]?$/.test(q) ||
     /\b(define|meaning|definition|does .+ mean|stands? for)\b|^what (is|are) (the )?(inflation|gdp|cpi|iip|wpi|wholesale price|consumer price index)\??$/.test(
       q,
     )
@@ -130,7 +138,7 @@ export function interpret(raw: string, ctx: Context = {}): Plan {
     ds.length > 2 ||
     (ds.length === 2 && ds[0] >= ds[1]) ||
     (/\bq\d/.test(q) && !ds.length) ||
-    /\b\d{4}-\d\d-\d|before your|before available|tomorrow|next month|next year|\d+ years ago|yesterday/.test(q)
+    /\b\d{4}-\d\d-\d|before your|before available|tomorrow|next month|next year|yesterday/.test(q)
   )
     return { intent: "missing", code: c };
   if (/last month|previous month/.test(q)) {
@@ -138,7 +146,7 @@ export function interpret(raw: string, ctx: Context = {}): Plan {
     const now = new Date(Date.now() + 19800000).toISOString().slice(0, 7) + "-01";
     ds.push(shift(q.includes("previous") && ctx.period ? ctx.period : now, -1));
   }
-  const span = /year ago/.test(q) ? null : q.match(/\b(five|ten|three|two|one|\d{1,2})[- ]years?\b/);
+  const span = /years? ago/.test(q) ? null : q.match(/\b(five|ten|three|two|one|\d{1,2})[- ]years?\b/);
   const years = span
     ? (({ one: 1, two: 2, three: 3, five: 5, ten: 10 } as Record<string, number>)[span[1]] ?? Number(span[1]))
     : undefined;
@@ -152,7 +160,9 @@ export function interpret(raw: string, ctx: Context = {}): Plan {
     ? "source"
     : /why|detect|highest|lowest|cause|similar|pattern|investigat|fell|rise|decreas|increas/.test(q)
       ? "investigate"
-      : /history|trend|compare|chart|since|between|show me|both/.test(q) || ds.length > 1 || years
+      : /history|trend|compare|months|financial year|fiscal year|chart|since|between|show me|both/.test(q) ||
+          ds.length > 1 ||
+          years
         ? "history"
         : "reading";
   return {

@@ -2,6 +2,9 @@ import { period, show } from "@/components/intelligence/life/math";
 import { shift } from "@/components/research/math";
 import { type Plan, interpret, type Context } from "./query";
 import { type Evidence, type Collection, registry, topics } from "./evidence";
+import { normalize } from "./lexicon";
+import { relative } from "./window";
+import { retrieve } from "./knowledge";
 import { localProvider } from "./provider";
 export type Answer = { plan: Plan; summary: string; points: Evidence[]; note?: string };
 const missing =
@@ -36,13 +39,31 @@ function resolve({ query, ctx, data }: { query: string; ctx: Context; data: Coll
     { code, metric, intent } = plan;
   const simple = (summary: string): Answer => ({ plan, summary, points: [] });
   if (intent === "definition" && code) return simple(topics[code]);
+  if (
+    intent === "guide" ||
+    (intent === "unsupported" && /compound|disinflation|deflation|evidence passport/i.test(query))
+  ) {
+    const lesson = retrieve(normalize(query), code);
+    if (lesson) return { ...simple(lesson.title + " · " + lesson.text), note: lesson.limit };
+  }
   if (intent in copy) return simple(copy[intent as keyof typeof copy]);
   if (!code || !metric || !(intent in registry)) return simple(copy.clarify);
   const sets = data.filter((s) => s.code === code);
   if (sets.length !== 1) return simple("Evidence unavailable or ambiguous. Refresh to retry.");
   let all = registry[intent as keyof typeof registry](sets[0], metric);
-  const end = plan.previous && all.length ? shift(all.at(-1)!.period, -12) : (plan.period ?? all.at(-1)?.period);
+  let end = plan.previous && all.length ? shift(all.at(-1)!.period, -12) : (plan.period ?? all.at(-1)?.period);
   if (plan.years && end) plan.from = shift(end, -12 * plan.years);
+  const range =
+    end &&
+    relative(
+      normalize(query),
+      code,
+      plan.previous || /compare.*(last|previous) year/i.test(query) ? (ctx.period ?? all.at(-1)!.period) : end,
+    );
+  if (range) {
+    end = range.end;
+    plan.from = range.from;
+  }
   const back = sets[0].back;
   if (
     code === "cpi" &&

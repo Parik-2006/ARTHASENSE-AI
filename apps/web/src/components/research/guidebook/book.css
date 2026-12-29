@@ -1,0 +1,387 @@
+.research .book {
+  margin: 0 0 1.5rem;
+  min-width: 0;
+  width: 100%;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+.book .row,
+.book .ends {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin: 1rem 0;
+}
+.book .ends {
+  justify-content: space-between;
+  font-size: 0.82rem;
+  margin: 0;
+}
+.book .row > label {
+  flex: 1 1 135px;
+}
+.book .tabs {
+  padding-block: 0.7rem;
+  border-block: 1px solid var(--rule);
+  margin: 0 0 1.3rem;
+}
+.book .tabs a {
+  margin-left: auto;
+}
+.book .duo {
+  display: grid;
+  gap: clamp(14px, 2vw, 32px);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: start;
+}
+.book .duo > * {
+  min-width: 0;
+}
+.book .duo:has(> .tracklist) {
+  grid-template-columns: minmax(214px, 1fr) minmax(0, 2.4fr);
+}
+.book .folio {
+  padding: clamp(15px, 2.2vw, 32px);
+  border-radius: 16px;
+  background: var(--wash);
+  border: 1px solid var(--rule);
+}
+.book .tracklist {
+  display: grid;
+  gap: 0.3rem;
+  padding-left: 14px;
+  position: relative;
+}
+.book .tracklist:before {
+  content: "";
+  position: absolute;
+  left: 24px;
+  top: 22px;
+  bottom: 22px;
+  border-left: 1px solid var(--rule);
+}
+.book .tracklist button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 1rem;
+  padding: 5px 8px 5px 0;
+  border: 1px solid transparent;
+  background: transparent;
+  line-height: 1.2;
+  min-height: 44px;
+}
+.book .tracklist span {
+  border-radius: 50%;
+  padding: 7px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  font-size: 0.76rem;
+  min-width: 32px;
+  text-align: center;
+  color: var(--accent);
+}
+.book .tracklist button[aria-current],
+.book .tracklist button:hover {
+  background: var(--wash);
+  border-color: var(--accent);
+}
+.book .tracklist button[aria-current] span,
+.research .book button.solid,
+.research .book button[aria-pressed="true"] {
+  color: var(--accent-ink);
+  background: var(--accent);
+}
+.book .big {
+  font:
+    500 clamp(2.2rem, 3.8vw, 4.3rem)/1.04 var(--font-serif),
+    Georgia,
+    serif;
+  color: var(--accent);
+  letter-spacing: -0.04em;
+  margin: 1rem 0;
+}
+.book .big small {
+  font: 500 1rem/1.5 system-ui;
+  letter-spacing: 0;
+}
+.book .datum {
+  font-size: clamp(1.1rem, 1.7vw, 1.5rem);
+  padding: 0.7rem 1rem;
+  border-left: 3px solid #d99744;
+  background: var(--wash);
+  margin: 1rem 0;
+  font-weight: 600;
+}
+.book .tagline {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.095em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.book .night {
+  background: linear-gradient(120deg, #0b413f, #092b2b);
+  color: #f5f6ed;
+  --accent: #98ead9;
+  --accent-ink: #092b2b;
+  --ink: #f5f6ed;
+  --ink-muted: #c3dfdb;
+  --surface: #163e3c;
+  --rule: #57817d;
+  --wash: #1c4946;
+}
+.book .night :is(a, summary, .big) {
+  color: #ffce8a;
+}
+.book .night .row button {
+  background: #143f3e;
+  border-color: #70968f;
+  color: #f5f6ed;
+}
+.book :is(svg, .rail) {
+  width: 100%;
+  display: block;
+  margin-top: 0.6rem;
+}
+.book .rail {
+  margin-block: 1.5rem;
+}
+.book .measure {
+  padding: 0.45rem 0;
+}
+.book .measure div {
+  height: 9px;
+  background: var(--rule);
+  border-radius: 8px;
+}
+.book .measure i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 8px;
+  transition: width 0.18s;
+}
+.book .measure:nth-child(2) i {
+  background: #d49744;
+}
+.book .segments {
+  display: flex;
+  height: 48px;
+  gap: 1px;
+  margin: 0.7rem 0;
+}
+.book .segments i {
+  background: var(--rule);
+  flex: 1;
+}
+.book .segments [data-active="true"] {
+  background: var(--accent);
+}
+.book table {
+  font-size: 0.9rem;
+}
+.book td input[type="number"] {
+  min-width: 5.3rem;
+}
+.book .trace summary {
+  color: #bce9df;
+}
+.book .trace table {
+  color: #f3faf4;
+}
+.book input[type="range"] {
+  min-height: 44px;
+}
+.book .facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.book .facts div {
+  border-top: 1px solid var(--rule);
+  padding-top: 0.6rem;
+}
+.book .facts dd {
+  font-size: 1rem;
+  line-height: 1.45;
+}
+.book dialog {
+  width: min(1000px, 96vw);
+  max-height: 92dvh;
+  background: var(--surface);
+  padding: 1rem;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  color: var(--ink);
+  margin: auto;
+}
+.book dialog::backdrop {
+  background: #021b1bcc;
+}
+.book .errorbars {
+  display: flex;
+  overflow: auto;
+  padding: 6px 4px;
+  gap: 3px;
+}
+.research .book .errorbars button {
+  height: 148px;
+  flex: 1 0 32px;
+  position: relative;
+  background: var(--wash);
+  border: 1px solid var(--rule);
+  padding: 0;
+}
+.book .errorbars button:before {
+  position: absolute;
+  content: "";
+  top: 50%;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--ink-muted);
+}
+.book .errorbars i {
+  position: absolute;
+  left: 24%;
+  width: 52%;
+}
+.research .book .errorbars [aria-pressed="true"] {
+  border: 2px solid var(--accent);
+}
+.book summary,
+.book a {
+  font-size: 0.94rem;
+}
+.book .night summary {
+  color: #ffce8a;
+}
+.book .row button {
+  min-height: 44px;
+}
+.research :is(#workshop, #research-notes, #full-evidence, .book) {
+  scroll-margin-top: 110px;
+}
+@media (max-width: 850px) {
+  .book .duo,
+  .book .duo:has(> .tracklist) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .book .tracklist {
+    display: flex;
+    gap: 0.55rem;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    padding: 0.35rem;
+  }
+  .book .tracklist button {
+    flex: 0 0 auto;
+    max-width: 76vw;
+    scroll-snap-align: start;
+    gap: 0.4rem;
+  }
+  .book .tracklist:before {
+    display: none;
+  }
+  .book .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .book .tabs button {
+    height: 100%;
+    padding: 0.5rem;
+    line-height: 1.22;
+  }
+  .book .facts {
+    grid-template-columns: 1fr;
+  }
+  .book .tabs a {
+    margin-left: 0;
+  }
+  .book .row > button {
+    font-size: 0.88rem;
+  }
+  .book .big {
+    font-size: 2.3rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .book * {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.research .book .studio .trace {
+  color: #f3faf4;
+  --rule: #68998f;
+  --accent: #a6eee4;
+  --ink: #fff;
+}
+.research .book .studio .trace svg[role="img"] {
+  background: transparent;
+  border: 0;
+}
+.research .book .tracklist button {
+  display: flex;
+  gap: 0.8rem;
+  padding-left: 0.45rem;
+}
+.research .book .tracklist button[aria-current="step"] {
+  border-color: var(--accent);
+  background: var(--wash);
+}
+.research .book .night button[aria-pressed="true"] {
+  background: #94e6d7;
+  color: #092724;
+}
+.research .book .night button:not(:disabled):hover {
+  background: #265c56;
+  color: white;
+}
+.book .scroll table {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+.research .book td input[type="number"] {
+  min-width: 4.6rem;
+  max-width: 7.5rem;
+}
+.book .pass .folio,
+.book .pass .tracklist {
+  min-width: 0;
+}
+.book .night .datum {
+  font-weight: 500;
+}
+.book .night .big {
+  color: #e3fffa;
+}
+.research .book .pass {
+  padding: 0;
+  background: transparent;
+}
+.research .book input[type="range"] {
+  accent-color: var(--accent);
+}
+.research .book .trace input[type="range"] {
+  accent-color: #a6eee4;
+}
+@media (max-width: 520px) {
+  .research .book .tracklist button {
+    display: flex;
+    min-width: max-content;
+  }
+  .book .row > span {
+    width: 100%;
+  }
+  .book .tracklist {
+    scroll-padding-inline: 8px;
+  }
+  .book .folio {
+    padding: 12px;
+  }
+}

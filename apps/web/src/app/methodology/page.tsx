@@ -1,3 +1,6 @@
+import "../forecasting/studio.css";
+import "@/components/intelligence/life/life.css";
+import "@/components/research/guidebook/book.css";
 import { LoadingPanel } from "@/components/ui/loading";
 import { Methods } from "@/components/research/methods";
 import { Suspense } from "react";
@@ -9,8 +12,8 @@ export default function Page({ searchParams }: { searchParams: Params }) {
     <>
       <PageHeader
         eyebrow="Research"
-        title="Methodology"
-        lede="Explore the calculations behind the indicators, models and evaluation results."
+        title="Inside ArthaSense"
+        lede="Follow an official reading through validation, forecasting and evaluation. Change a number or replay a historical test."
       />
       <Suspense fallback={<LoadingPanel />}>
         <Research panel={Methods} path="/methodology" params={searchParams} />

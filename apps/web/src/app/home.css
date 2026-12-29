@@ -744,11 +744,18 @@
 }
 
 .home .pending-pulse {
-  min-height: min(610px, 80vh);
+  /* The same boundary also streams the pillars and historical comparison. */
+  min-height: max(660px, 100svh);
   align-content: start;
 }
 .home .pending-pulse .instrument {
-  min-height: clamp(420px, 42vw, 580px);
+  min-height: 580px;
+}
+.home .pending-pulse .narrative {
+  min-height: 3rem;
+}
+.home .pending-pulse .hero-actions a {
+  padding-block: 12px;
 }
 .home .morning {
   align-items: start;

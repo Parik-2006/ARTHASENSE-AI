@@ -66,8 +66,7 @@
   font-weight: 500;
   padding-block: 10px;
 }
-.home .pulse-hero,
-.home-loading {
+.home .pulse-hero {
   display: grid;
   grid-template-columns: minmax(0, 39fr) minmax(0, 61fr);
   align-items: center;
@@ -507,22 +506,7 @@
 .home .verify p a {
   text-decoration: underline;
 }
-.home-loading {
-  /* History also fills the pillars and evidence above the forecast. */
-  min-height: max(540px, 100svh);
-  align-content: start;
-}
-.home-loading div {
-  border-radius: 12px;
-  background: var(--subtle);
-  padding: 22px;
-  min-height: 330px;
-  color: var(--ink-muted);
-}
-.home-loading div + div {
-  min-height: 485px;
-  background: var(--soft);
-}
+
 @media (prefers-reduced-motion: no-preference) {
   .home .instrument {
     animation: pulse-in 0.42s ease-out;
@@ -540,8 +524,7 @@
   .home #calendar ol {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .home .pulse-hero,
-  .home-loading {
+  .home .pulse-hero {
     column-gap: 24px;
   }
   .home .pulse-line span {
@@ -552,8 +535,7 @@
   }
 }
 @media (max-width: 880px) {
-  .home .pulse-hero,
-  .home-loading {
+  .home .pulse-hero {
     grid-template-columns: 1fr;
     gap: 18px;
   }
@@ -587,12 +569,6 @@
   }
   .home .stories {
     grid-template-columns: 1fr;
-  }
-  .home-loading div {
-    min-height: 175px;
-  }
-  .home-loading {
-    min-height: max(820px, 100svh);
   }
 }
 @media (max-width: 600px) {
@@ -765,4 +741,30 @@
   .home .hero-actions button {
     font-size: 0.82rem;
   }
+}
+
+.home .pending-pulse {
+  min-height: min(610px, 80vh);
+  align-content: start;
+}
+.home .pending-pulse .instrument {
+  min-height: clamp(420px, 42vw, 580px);
+}
+.home .morning {
+  align-items: start;
+}
+.home .morning article {
+  overflow-wrap: anywhere;
+}
+.home .morning .follow-row button {
+  margin-block: 4px;
+}
+.home .morning .follow-row a {
+  flex: 1;
+}
+.home .morning .choices {
+  gap: 4px 8px;
+}
+.home .morning .choices button {
+  margin-block: 4px;
 }

@@ -1,4 +1,5 @@
 import "./home.css";
+import { PulseIntro } from "@/components/overview/pulse-intro";
 import { Desk } from "@/components/layout/desk";
 import { Discovery } from "@/components/layout/discovery";
 import { readings } from "@/components/intelligence/life/data";
@@ -232,9 +233,19 @@ function Sources() {
 
 function HomeLoading() {
   return (
-    <div className="home-loading" role="status">
-      <div>Loading India’s Economic Pulse…</div>
-      <div />
+    <div className="pulse-hero pending-pulse" aria-busy="true">
+      <div className="lead">
+        <PulseIntro />
+        <div className="narrative" role="status">
+          Loading India’s Economic Pulse…
+        </div>
+      </div>
+      <div className="hero-actions">
+        <Link href="/intelligence">Explore the economic story →</Link>
+      </div>
+      <div className="instrument" aria-hidden="true">
+        <span>Checking official readings…</span>
+      </div>
     </div>
   );
 }

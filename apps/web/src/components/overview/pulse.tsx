@@ -379,14 +379,7 @@ export function Pulse({ series }: { series: Series[] }) {
   return (
     <section className="pulse-hero" id="pulse" data-tour="hero">
       <div className="lead">
-        <div className="kicker">India · Economic intelligence</div>
-        <h1>
-          India’s Economic <em>Pulse.</em>
-        </h1>
-        <p>
-          See how India is growing, what prices mean for your money and what
-          models expect next.
-        </p>
+        <PulseIntro />
         <div className="narrative" aria-live="polite">
           {last
             ? observation(s, last.n)
@@ -432,3 +425,5 @@ export function Pulse({ series }: { series: Series[] }) {
     </section>
   );
 }
+
+import { PulseIntro } from "./pulse-intro";

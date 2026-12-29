@@ -46,6 +46,10 @@ function resolve({ query, ctx, data }: { query: string; ctx: Context; data: Coll
     const lesson = retrieve(normalize(query), code);
     if (lesson) return { ...simple(lesson.title + " · " + lesson.text), note: lesson.limit };
   }
+  if (intent === "compare" && plan.other === "iip")
+    return simple(
+      "Industrial production measures output, while price indices measure prices. Compare annual changes with care.",
+    );
   if (intent in copy) return simple(copy[intent as keyof typeof copy]);
   if (!code || !metric || !(intent in registry)) return simple(copy.clarify);
   const sets = data.filter((s) => s.code === code);

@@ -3,7 +3,8 @@ import { useState, useRef, useLayoutEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { codes } from "@/components/research/math";
-import { engine, type Answer } from "@/lib/ask/answer";
+import { converse, remember, type Turn } from "@/lib/ask/conversation";
+import type { Plan } from "@/lib/ask/query";
 import type { Collection } from "@/lib/ask/evidence";
 import { Visual } from "./visual";
 import dynamic from "next/dynamic";
@@ -54,7 +55,7 @@ export function Conversation({ data }: { data: Collection[] }) {
     } as Record<string, string>
   )[params.get("topic") ?? ""];
   const [draft, setDraft] = useState(typeof seed === "string" ? seed + (code ? " " + code.toUpperCase() : "") : "");
-  const [turns, set] = useState<Answer[]>([]);
+  const [turns, set] = useState<Turn[]>([]);
   const [language, languageSet] = useState<Language>("en");
   const [manual, lock] = useState(false);
   const words = labels[language];
@@ -73,10 +74,51 @@ export function Conversation({ data }: { data: Collection[] }) {
       forget();
     };
   }, []);
+  const [selection, select] = useState<Plan>();
+  const [style, setStyle] = useState("Simple");
+  const [numbers, only] = useState(false);
+  function clear() {
+    set([]);
+    select(undefined);
+    configure(null);
+    setDraft("");
+    setStyle("Simple");
+    only(false);
+    lock(false);
+    languageSet("en");
+    input.current?.focus();
+  }
+  function back() {
+    set(turns.slice(1));
+    configure(null);
+    select(undefined);
+    setDraft("");
+    bump((v) => v + 1);
+  }
   const current = turns[0],
     point = current?.points.at(-1);
   function ask(query: string) {
     if (!query.trim()) return;
+    const command = query.trim().toLowerCase();
+    if (/^(start again|clear conversation|new conversation|reset)[.!]?$/.test(command)) {
+      clear();
+      return;
+    }
+    if (/^(go back|forget that|back)[.!]?$/.test(command)) {
+      back();
+      return;
+    }
+    if (
+      current &&
+      /^(show only the numbers|use a simpler explanation|explain that more simply|give me an example|show the explanation)[.!]?$/.test(
+        command,
+      )
+    ) {
+      only(command.includes("numbers"));
+      setStyle(command.includes("example") ? "Student" : "Simple");
+      setDraft("");
+      return;
+    }
     const switchTo = /kannada|ಕನ್ನಡ/i.test(query)
       ? "kn"
       : /hindi|हिंदी|हिन्दी/i.test(query)
@@ -84,7 +126,11 @@ export function Conversation({ data }: { data: Collection[] }) {
         : /english/i.test(query)
           ? "en"
           : null;
-    if (switchTo && current) {
+    if (switchTo) {
+      languageSet(switchTo);
+      lock(true);
+    }
+    if (switchTo && current && !/gdp|cpi|iip|wpi|inflation|salary|₹/i.test(query)) {
       languageSet(switchTo);
       lock(true);
       setDraft("");
@@ -92,10 +138,12 @@ export function Conversation({ data }: { data: Collection[] }) {
     }
     const lang = detect(query);
     if (!manual && lang !== "en") languageSet(lang);
-    const answer = engine.answer({ query, data, ctx: current?.plan ?? {} });
+    const answer = converse(query, data, turns, selection);
+    select(undefined);
+    only(false);
     bump((v) => v + 1);
     configure(answer.plan.intent === "private" ? assumptions(query) : null);
-    set([answer, ...turns.filter((a) => a.plan.intent !== "private").slice(0, 4)]);
+    set(remember(turns, answer));
     setDraft("");
   }
   return (
@@ -145,17 +193,7 @@ export function Conversation({ data }: { data: Collection[] }) {
           <button className="primary" disabled={!draft.trim()}>
             <span lang={language}>{words[1]}</span>
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              lock(false);
-              languageSet("en");
-              configure(null);
-              set([]);
-              setDraft("");
-              input.current?.focus();
-            }}
-          >
+          <button type="button" onClick={clear}>
             <span lang={language}>{words[2]}</span>
           </button>
         </div>
@@ -177,15 +215,32 @@ export function Conversation({ data }: { data: Collection[] }) {
             {current.plan.intent === "private" ? "Private scenario" : words[3]}
           </div>
           <h2>{current.summary}</h2>
-          <p lang={language}>{explain(current, language)}</p>
+          {!numbers && <p lang={language}>{explain(current, language)}</p>}
+          {current.parts?.map((a, i) => (
+            <section key={i}>
+              <h3>{a.summary}</h3>
+              {a.points.at(-1) && <Citation point={a.points.at(-1)!} />}
+              {a.plan.intent === "forecast" && <Review data={data} code={a.plan.code} model={a.plan.model} />}
+            </section>
+          ))}
+          <div className="actions">
+            {turns.length > 1 && <button onClick={back}>Go back</button>}
+            {current.plan.intent === "private" && <button onClick={back}>Clear private calculation</button>}
+            {current.plan.intent === "compare" && <button onClick={back}>Remove comparison</button>}
+            {style !== "Simple" && <button onClick={() => setStyle("Simple")}>Reset style</button>}
+            {numbers && <button onClick={() => only(false)}>Show explanation</button>}
+          </div>
           {current.plan.intent === "forecast" && (
             <Review key={revision} data={data} code={current.plan.code} model={current.plan.model} />
           )}
           {current.plan.intent === "definition" && current.plan.code && <Definition code={current.plan.code} />}
-          {current.plan.intent === "compare" && <PricePair data={data} />}
+          {current.plan.intent === "compare" && current.plan.other !== "iip" && <PricePair data={data} />}
           {personal && <Future key={revision} initial={personal} />}
           {point && (
             <Visual
+              style={style}
+              setStyle={setStyle}
+              onSelect={(p) => select({ code: p.code, period: p.period, metric: p.metric, intent: "reading" })}
               detective={current.plan.intent === "investigate"}
               points={current.points}
               expanded={current.plan.intent === "history"}

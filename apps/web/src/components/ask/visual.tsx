@@ -27,7 +27,21 @@ function Basket() {
     </details>
   );
 }
-export function Visual({ points, expanded, detective }: { points: Evidence[]; expanded: boolean; detective: boolean }) {
+export function Visual({
+  points,
+  expanded,
+  detective,
+  onSelect,
+  style: chosen,
+  setStyle: choose,
+}: {
+  style?: string;
+  setStyle?: (s: string) => void;
+  onSelect?: (p: Evidence) => void;
+  points: Evidence[];
+  expanded: boolean;
+  detective: boolean;
+}) {
   const [size, resize] = useState(expanded ? points.length : 12),
     [date, select] = useState(""),
     [bar, toggle] = useState(false);
@@ -53,7 +67,9 @@ export function Visual({ points, expanded, detective }: { points: Evidence[]; ex
     Research:
       "This view uses the current base only. Annual rates compare the same period one year apart. Percentage change = 100 × (new / old − 1). Published rates may differ from rounded levels. Revisions can change comparisons.",
   };
-  const [style, set] = useState<keyof typeof styles>("Simple");
+  const [mode, update] = useState("Simple");
+  const style = (chosen ?? mode) as keyof typeof styles;
+  const set = choose ?? update;
   // SeriesChart joins adjacent ordinal positions. GDP dates begin three months apart.
   const ordinal = (date: string) => monthNumber(date) / step(p.code);
   const chart = rows.flatMap((r, i) => {
@@ -97,12 +113,21 @@ export function Visual({ points, expanded, detective }: { points: Evidence[]; ex
           yLabel={p.unit}
           onInspect={(n) => {
             const row = rows.find((x) => ordinal(x.period) === n);
-            if (row) select(row.period);
+            if (row) {
+              select(row.period);
+              onSelect?.(row);
+            }
           }}
         />
         <label>
           Explain this point
-          <select value={p.period} onChange={(e) => select(e.target.value)}>
+          <select
+            value={p.period}
+            onChange={(e) => {
+              select(e.target.value);
+              onSelect?.(rows[e.target.selectedIndex]);
+            }}
+          >
             {rows.map((r) => (
               <option key={r.period} value={r.period}>
                 {period(p.code, r.period)}

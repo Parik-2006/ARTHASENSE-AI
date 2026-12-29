@@ -464,7 +464,7 @@ export function ForecastIndicatorPage({ id }: { id: ForecastId }) {
     <>
       <header className="studio fx-head"><div className="eyeline">{FORECAST_NAMES[id]} · Stored forecasts</div>
       <h1>What happens next?</h1><Link className="play" href="/forecasting/challenge">Can you beat the AI? ↗</Link></header>
-      <Questions id={id}/>
+      <details className="fx-topics"><summary>Explore another indicator</summary><Questions id={id}/></details>
       <Suspense fallback={<LoadingPanel label="Loading forecast evidence…" />}>
         <IndicatorData id={id} />
       </Suspense>

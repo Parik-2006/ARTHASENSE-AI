@@ -671,6 +671,16 @@ export function ForecastExplorer({
             </div>
           </dl>
 
+          <p className="fx-interval">
+            {last.lower_80 != null && last.upper_80 != null ? (
+              <>
+                80% model range · {fv(last.lower_80)} to {fv(last.upper_80)}.
+                Outcomes can fall outside it.
+              </>
+            ) : (
+              "No 80% range available for this target."
+            )}
+          </p>
           {/* 2. Forecast controls (model + horizon), separate from the history window on the chart */}
           <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
             <label className="text-sm" data-tour="fx-model">
@@ -706,7 +716,7 @@ export function ForecastExplorer({
             </label>
             <div className="text-sm" data-tour="fx-horizon">
               <span id="fx-horizon-label" className="mb-1 block text-ink-muted">
-                Forecast horizon <HelpTip id="forecast-horizon" />
+                How far ahead? <HelpTip id="forecast-horizon" />
               </span>
               <Segmented
                 labelledBy="fx-horizon-label"

@@ -90,12 +90,11 @@ export function Follow({ item }: { item: Ref }) {
           {missing && <p role="alert">Eligible issued record unavailable.</p>}
           {open &&
             items.map((x) => (
-              <details key={ident(x)} open={ident(x) === ident(item)}>
-                <summary>
-                  {x.code.toUpperCase()} ·{" "}
-                  {forecastMeta(x.code).period(x.target, true)} · #{x.id}
-                </summary>
-                <RecordView item={x} />
+              <Followed
+                key={ident(x)}
+                initial={ident(x) === ident(item)}
+                item={x}
+              >
                 <button
                   disabled={busy}
                   onClick={() =>
@@ -104,7 +103,7 @@ export function Follow({ item }: { item: Ref }) {
                 >
                   Remove follow
                 </button>
-              </details>
+              </Followed>
             ))}
         </>
       )}
@@ -112,10 +111,35 @@ export function Follow({ item }: { item: Ref }) {
   );
 }
 export function RecordView({ item }: { item: Ref }) {
+  const [version, refresh] = useState(0);
+  return (
+    <div role="status">
+      <Publication
+        key={ident(item) + ":" + version}
+        item={item}
+        retry={() => refresh((v) => v + 1)}
+      />
+    </div>
+  );
+}
+// Share a pending check across mounted panels. Never cache a completed outcome.
+const pending = new Map<string, ReturnType<typeof lookup>>();
+export function checkPublication(item: Ref) {
+  const k = ident(item);
+  let request = pending.get(k);
+  if (!request) {
+    request = lookup(item.code, item.id, item.target).finally(() =>
+      pending.delete(k),
+    );
+    pending.set(k, request);
+  }
+  return request;
+}
+function Publication({ item, retry }: { item: Ref; retry: () => void }) {
   const [record, set] = useState<Awaited<ReturnType<typeof lookup>>>();
   useEffect(() => {
     let live = true;
-    lookup(item.code, item.id, item.target)
+    checkPublication(item)
       .then((x) => {
         if (live) set(x);
       })
@@ -128,7 +152,15 @@ export function RecordView({ item }: { item: Ref }) {
   }, [item]);
   if (!record)
     return (
-      <p>{record === null ? "Record unavailable" : "Checking publication…"}</p>
+      <p>
+        {record === null ? (
+          <>
+            Record unavailable. <button onClick={retry}>Retry status</button>
+          </>
+        ) : (
+          "Checking publication…"
+        )}
+      </p>
     );
   return (
     <>
@@ -139,6 +171,7 @@ export function RecordView({ item }: { item: Ref }) {
           record.hi != null &&
           " · 80% interval " + fmt(record.lo) + " – " + fmt(record.hi)}
       </p>
+      <button onClick={retry}>Refresh status</button>
       {record.events.map((e, i) => (
         <p key={i}>
           {e.status === "pending"
@@ -157,5 +190,27 @@ export function RecordView({ item }: { item: Ref }) {
         </p>
       ))}
     </>
+  );
+}
+
+function Followed({
+  item,
+  initial,
+  children,
+}: {
+  item: Ref;
+  initial: boolean;
+  children: React.ReactNode;
+}) {
+  const [open, set] = useState(initial);
+  return (
+    <details open={open} onToggle={(e) => set(e.currentTarget.open)}>
+      <summary>
+        {item.code.toUpperCase()} ·{" "}
+        {forecastMeta(item.code).period(item.target, true)} · #{item.id}
+      </summary>
+      {open && <RecordView item={item} />}
+      {children}
+    </details>
   );
 }

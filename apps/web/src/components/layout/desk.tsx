@@ -19,6 +19,7 @@ export function Desk({ data }: { data: Series[] }) {
     [resume, go] = useState(""),
     [saved, save] = useState<string[]>([]),
     [items, follow] = useState<Ref[]>([]),
+    [expanded, expand] = useState(false),
     [selected, select] = useState<Ref>(),
     [lines, show] = useState<string[]>([]);
   function sync() {
@@ -105,7 +106,7 @@ export function Desk({ data }: { data: Series[] }) {
           {resume.slice(1).replace("/", " · ").replaceAll("-", " ")} →
         </Link>
       )}
-      <details>
+      <details onToggle={(e) => expand(e.currentTarget.open)}>
         <summary>
           Manage follows ({saved.length + items.length}) & privacy
         </summary>
@@ -140,7 +141,10 @@ export function Desk({ data }: { data: Series[] }) {
                 Remove follow
               </button>
             </div>
-            {selected === x && <RecordView item={x} />}
+            {expanded &&
+              (selected === x || (!selected && items.length === 1)) && (
+                <RecordView item={x} />
+              )}
           </div>
         ))}
         <button onClick={() => change()}>

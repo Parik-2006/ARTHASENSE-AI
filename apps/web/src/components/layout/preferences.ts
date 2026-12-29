@@ -57,8 +57,14 @@ export function compareVisit(data: Series[], raw: string | null) {
   const old = list(raw),
     lines: string[] = [];
   let returning = false;
-  const next = data.map((s) => {
-    const prev = old.find((x): x is Series => {
+  const ordered = (series: Series) => ({
+    ...series,
+    history: series.history
+      .slice()
+      .sort((a, b) => a.period.localeCompare(b.period)),
+  });
+  const next = data.map(ordered).map((s) => {
+    const found = old.find((x): x is Series => {
       const a = x as Series;
       return (
         a?.code === s.code &&
@@ -77,6 +83,7 @@ export function compareVisit(data: Series[], raw: string | null) {
         )
       );
     });
+    const prev = found ? ordered(found) : undefined;
     if (prev) {
       returning = true;
       lines.push(

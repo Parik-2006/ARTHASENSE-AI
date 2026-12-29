@@ -540,7 +540,7 @@ class GdpResponse(BaseModel):
     geography: str = "India"
     seasonally_adjusted: bool = False
     source: Source = Source()
-    source_url: str = NAS_SOURCE_URL
+    source_url: str = NAS_SOURCE_URL + "&indicator_code=5&limit=100&page=1"
     publisher_note: str = "National Accounts Division, National Statistics Office (NSO), MoSPI"
     count: int
     observations: list[GdpObservation]
@@ -569,7 +569,7 @@ class GvaResponse(BaseModel):
     measure: str = "Gross value added by industry, constant 2022-23 prices (real)"
     unit: str = "percent, year-on-year (official)"
     source: Source = Source()
-    source_url: str = NAS_SOURCE_URL
+    source_url: str = NAS_SOURCE_URL + "&indicator_code=21&limit=100&page=1"
     industries: list[GvaIndustry]
     limitations: list[str] = [
         *NAS_LIMITATIONS[:4],

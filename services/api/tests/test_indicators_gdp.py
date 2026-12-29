@@ -159,3 +159,15 @@ def test_gdp_revisions_latest_snapshot_wins_and_dates_filter(migrated_db_url, mo
     )  # empty range: honest 404, nothing invented
     assert c.get("/api/v1/indicators/gdp?start=2026-01-01&end=2025-01-01").status_code == 400
     get_settings.cache_clear()
+
+
+def test_quarterly_sources_select_the_returned_measure():
+    from urllib.parse import parse_qs, urlsplit
+
+    for model, code in [(indicators.GdpResponse, "5"), (indicators.GvaResponse, "21")]:
+        url = urlsplit(model.model_fields["source_url"].default)
+        params = parse_qs(url.query)
+        assert url.hostname == "api.mospi.gov.in"
+        assert params["indicator_code"] == [code]
+        assert params["frequency_code"] == ["Quarterly"]
+        assert params["base_year"] == ["2022-23"]

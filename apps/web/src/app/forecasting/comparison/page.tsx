@@ -21,14 +21,17 @@ async function Data({ searchParams }: Props) {
     first(params.indicator),
     first(params.horizon),
   );
-  // The default needs all eligible horizons of this indicator only. Reuse those
-  // comparisons and ask separately only for horizons without a stored forecast.
-  const loaded = await loadIndicatorForecast(indicator);
+  // Overlap the requested comparison with history and model discovery.
+  // Reuse its promise when the horizon is also offered by a stored run.
+  const requested = getComparison(indicator, horizon);
+  const [loaded, comparison] = await Promise.all([
+    loadIndicatorForecast(indicator, (id, h) =>
+      id === indicator && h === horizon ? requested : getComparison(id, h),
+    ),
+    requested,
+  ]);
   const selected = summarize(loaded).selected;
-  const fallback =
-    horizon in loaded.comparisons
-      ? null
-      : await getComparison(indicator, horizon);
+  const fallback = horizon in loaded.comparisons ? null : comparison;
   const result = fallback?.ok
     ? fallback.data
     : (loaded.comparisons[horizon] ?? null);

@@ -170,7 +170,7 @@ function Publication({
     return () => {
       live = false;
     };
-  }, [item]);
+  }, [item, previous]);
   if (!record)
     return (
       <p>

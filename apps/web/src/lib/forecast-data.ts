@@ -57,7 +57,7 @@ async function loadHistory(id: ForecastId): Promise<{ hist: ForecastHistory | nu
   return { hist: { baseYear: h.data.baseYear, observations: h.data.observations, source: sourceFor(config, h.data) }, error: null };
 }
 
-export async function loadIndicatorForecast(id: ForecastId): Promise<IndicatorForecastData> {
+export async function loadIndicatorForecast(id: ForecastId, comparison = getComparison): Promise<IndicatorForecastData> {
   const [hist, series, models, runs, status] = await Promise.all([loadHistory(id), getForecastSeries(), getForecastModels(), getRuns(`?indicator=${id}&limit=200`), getModelStatus(id)]);
   const base: IndicatorForecastData = {
     id,
@@ -84,7 +84,7 @@ export async function loadIndicatorForecast(id: ForecastId): Promise<IndicatorFo
   const std = HORIZONS_BY_FREQ[FREQUENCY[id]];
   const maxH = Math.max(0, ...base.stored.map((s) => s.run.horizon));
   const horizons = [...new Set([...std.filter((h) => h <= maxH), ...base.stored.map((s) => s.run.horizon)])];
-  const cmps = await Promise.all(horizons.map((h) => getComparison(id, h)));
+  const cmps = await Promise.all(horizons.map((h) => comparison(id, h)));
   horizons.forEach((h, i) => {
     const c = cmps[i];
     base.comparisons[h] = c.ok ? c.data : null;

@@ -286,7 +286,7 @@ function ModelsTable({ models }: { models: ModelInfo[] }) {
 }
 
 async function OverviewData() {
-  const [datas, models, runs] = await Promise.all([Promise.all(FORECAST_IDS.map(loadIndicatorForecast)), getForecastModels(), getRuns("?limit=8&status=completed")]);
+  const [datas, models, runs] = await Promise.all([Promise.all(FORECAST_IDS.map((id) => loadIndicatorForecast(id))), getForecastModels(), getRuns("?limit=8&status=completed")]);
   const sums = datas.map(summarize);
   const firstAvail = sums.find((s) => s.selected)?.id;
   return (

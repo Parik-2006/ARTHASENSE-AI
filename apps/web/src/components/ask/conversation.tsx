@@ -15,6 +15,8 @@ import { detect, explain, labels, type Language } from "@/lib/ask/language";
 import { Definition, PricePair } from "./learn";
 import { Extra } from "./extra";
 import { Citation } from "./citation";
+import { Listen } from "./listen";
+import { prompts, wordsByLanguage } from "@/lib/ask/locale";
 import { Starts } from "./starts";
 function Copy({ text }: { text: string }) {
   const [label, set] = useState("Copy answer");
@@ -51,7 +53,8 @@ export function Conversation({ data, initial }: { data: Collection[]; initial?: 
   const [turns, set] = useState<Turn[]>([]);
   const [language, languageSet] = useState<Language>("en");
   const [manual, lock] = useState(false);
-  const words = labels[language];
+  const words = labels[language],
+    local = wordsByLanguage[language];
   const [revision, bump] = useState(0);
   const [personal, configure] = useState<ReturnType<typeof assumptions> | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -59,7 +62,7 @@ export function Conversation({ data, initial }: { data: Collection[]; initial?: 
     // Next can retain the route in an inactive tree. Drop sensitive fields on deactivation and page hide.
     function forget() {
       configure(null);
-      setDraft(initial??"");
+      setDraft(initial ?? "");
     }
     window.addEventListener("pagehide", forget);
     return () => {
@@ -173,7 +176,7 @@ export function Conversation({ data, initial }: { data: Collection[]; initial?: 
           rows={2}
           autoComplete="off"
           spellCheck={false}
-          placeholder="For example, what was inflation in November 2026?"
+          placeholder={local[0]}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
@@ -198,7 +201,7 @@ export function Conversation({ data, initial }: { data: Collection[]; initial?: 
       </form>
       {data.length < 4 && (
         <p role="alert">
-          Some series are unavailable. <button onClick={() => location.reload()}>Retry public data</button>
+          {local[5]} <button onClick={() => location.reload()}>Retry public data</button>
         </p>
       )}
       <div role="status" className="sr-only">
@@ -242,15 +245,25 @@ export function Conversation({ data, initial }: { data: Collection[]; initial?: 
               expanded={current.plan.intent === "history"}
             />
           )}
+          {current.plan.intent !== "private" && (
+            <Listen
+              lang={language}
+              text={language === "en" ? current.summary : (explain(current, language) ?? local[4])}
+            />
+          )}
           {point && <Extra point={point} />}
-          {point && <Citation point={point} open={current.plan.intent === "source"} />}
+          {point && <Citation label={local[3]} point={point} open={current.plan.intent === "source"} />}
           <div className="actions">
             {current.plan.intent !== "private" && <Copy text={current.summary} />}
             {point && (
               <>
                 <Link href={"/indicators/" + point.code}>Open {point.code.toUpperCase()}</Link>
-                <button onClick={() => ask("Previous year")}>Previous year</button>
-                <button onClick={() => ask("Show this as a chart")}>Show history</button>
+                <button onClick={() => ask("Previous year")} lang={language}>
+                  {local[1]}
+                </button>
+                <button onClick={() => ask("Show this as a chart")} lang={language}>
+                  {local[2]}
+                </button>
               </>
             )}
             <Link
@@ -270,10 +283,10 @@ export function Conversation({ data, initial }: { data: Collection[]; initial?: 
       {current ? (
         <details>
           <summary>Explore another question</summary>
-          <Starts ask={ask} />
+          <Starts ask={ask} questions={prompts[language]} />
         </details>
       ) : (
-        <Starts ask={ask} />
+        <Starts ask={ask} questions={prompts[language]} />
       )}
       {turns.length > 1 && (
         <details>

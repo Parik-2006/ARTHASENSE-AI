@@ -1,14 +1,27 @@
 import type { Answer } from "./answer";
 export type Language = "en" | "kn" | "hi";
 export function detect(q: string): Language {
-  return /[\u0c80-\u0cff]|andre enu|mattu|aagide|jaasti/i.test(q)
+  return /[\u0c80-\u0cff]|andre enu|mattu|aagide|jaasti|kannadadalli|yaake|nanna|eshtu|hegide|maadi|percent ide/i.test(
+    q,
+  )
     ? "kn"
-    : /[\u0900-\u097f]|kitna|kya hai|mehangai|mahngai/i.test(q)
+    : /[\u0900-\u097f]|kitn[ai]|kya hai|mehangai|mahngai|kyun|batao|badh|samjhao|dikhao|mah[e]ngai/i.test(q)
       ? "hi"
       : "en";
 }
 export function translateTerms(q: string) {
   const rules: [RegExp, string][] = [
+    [/सीपीआई/g, "cpi"],
+    [/जीडीपी/g, "gdp"],
+    [/डब्ल्यूपीआई/g, "wpi"],
+    [/आईआईपी/g, "iip"],
+    [/ग्राहक कीमतें|ಉಪಭೋಕ್ತೃ ಬೆಲೆಗಳು|ಚಿಲ್ಲರೆ ಬೆಲೆ/g, "consumer prices"],
+    [/का मतलब|मतलब|अर्थ बताओ|ಅರ್ಥವೇನು|andre yenu/g, "define"],
+    [/कमी|बढ़ रही|ಹೆಚ್ಚಾಗುತ್ತಿವೆ|yaake|kyun/g, "why"],
+    [/पिछले पाँच साल|ಐದು ವರ್ಷಗಳ/g, "last five years"],
+    [/ಮೌಲ್ಯ|कीमत का मूल्य|क्रय क्षमता/g, "purchasing power"],
+    [/हिंदी में|ಕನ್ನಡದಲ್ಲಿ/g, " "],
+    [/महँगाइ|महंगाइ|mah[e]ngai|mehengai/g, "inflation"],
     [/ಹಣದುಬ್ಬರ|ಬೆಲೆ ಏರಿಕೆ|महँगाई|महंगाई|मुद्रास्फीति|mehangai|mahngai/g, "inflation"],
     [/ಬೆಲೆಗಳು|कीमतें|कीमतों/g, "prices"],
     [/ಆರ್ಥಿಕ ಬೆಳವಣಿಗೆ\S*|आर्थिक वृद्धि|आर्थिक विकास/g, "economic growth"],

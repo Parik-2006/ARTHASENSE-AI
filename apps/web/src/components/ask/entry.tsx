@@ -26,7 +26,11 @@ export function AskEntry() {
           : code
             ? "Why did this change?"
             : "How is India doing?";
-  const prompt = code ? topic==="Why did this change?"?"Why did "+code.toUpperCase()+" change?":topic+" "+code.toUpperCase() : topic;
+  const prompt = code
+    ? topic === "Why did this change?"
+      ? "Why did " + code.toUpperCase() + " change?"
+      : topic + " " + code.toUpperCase()
+    : topic;
   return (
     <aside className="mt-8 rounded-xl border border-rule bg-surface p-4">
       <button

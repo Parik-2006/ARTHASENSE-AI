@@ -1,11 +1,21 @@
 import type { Evidence } from "@/lib/ask/evidence";
 import { describe } from "@/lib/ask/answer";
-export function Citation({ point: p, open = false }: { point: Evidence; open?: boolean }) {
+export function Citation({
+  point: p,
+  open = false,
+  label = "Inspect evidence",
+}: {
+  point: Evidence;
+  label?: string;
+  open?: boolean;
+}) {
   const { proof, source, derived } = p;
   const url = [source.url, source.publisherUrl].find((v) => v && /^https:\/\/(?:[\w-]+\.)*gov\.in\//.test(v + "/"));
   return (
     <details open={open}>
-      <summary>Inspect evidence · {derived ? "Calculated from official data" : "Official reading"}</summary>
+      <summary>
+        {label} · {derived ? "Calculated from official data" : "Official reading"}
+      </summary>
       <strong>{describe(p)}</strong>
       <p>
         {source.publisher} · {p.frequency} · Base {source.baseYear}

@@ -10,7 +10,10 @@ export const example = {
 };
 export type Path = typeof example;
 export function assumptions(query: string) {
-  const q = query.toLowerCase().replace(/(?<=\d),(?=\d)/g, "");
+  const q = query
+    .toLowerCase()
+    .replace(/(\d)\s*(?:percent|प्रतिशत|ಶೇಕಡಾ)/g, "$1%")
+    .replace(/(?<=\d),(?=\d)/g, "");
   const income = q.match(/(?:salary|income|earn)\s*(?:is|of|=|:)?\s*₹?\s*(-?\d+(?:\.\d+)?)(?![\d%])/);
   const amount = q.match(/₹\s*(\d+(?:\.\d+)?)/);
   const fixed = !income && amount && /worth|power|ಮೌಲ್ಯ|क्रय|value/.test(q);
@@ -20,7 +23,7 @@ export function assumptions(query: string) {
     raise: fixed
       ? "0"
       : (q.match(/(-?\d+(?:\.\d+)?)%\s*(?:increment|raise|hike)/)?.[1] ??
-        q.match(/(?:salary grows|raise|increment)\s*(?:by|of)?\s*(-?\d+(?:\.\d+)?)%/)?.[1]),
+        q.match(/(?:salary grows|salary increased|raise|hike|increment)\s*(?:by|of)?\s*(-?\d+(?:\.\d+)?)%/)?.[1]),
     prices: q.match(/inflation\s*(?:is|of|at|stays at)?\s*(-?\d+(?:\.\d+)?)%/)?.[1],
   };
   const values = { ...example };

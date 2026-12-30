@@ -1,4 +1,5 @@
 "use client";
+import { VintageView } from "./vintage-view";
 import { indiaStamp } from "@/lib/presentation";
 import { type Data, type Obs, download, ratio, fmt, fy, shift } from "./math";
 import { Plot, Box, Table, Select, useChoice, Links } from "./ui";
@@ -109,6 +110,7 @@ export function Archive({ archive, code }: Data) {
         </p>
         {rev.length ? (
           <>
+            <VintageView key={snapshot} items={archive.revisions} />
             <Table
               heads={[
                 "Period",

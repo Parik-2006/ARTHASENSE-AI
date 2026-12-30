@@ -377,7 +377,6 @@ def run(argv: list[str] | None = None, client: MospiClient | None = None, today:
     ):
         p.error("--expect-release requires one --only target with --apply")
 
-
     unknown = [k for k in a.only if k not in {t.key for t in TARGETS}]
     if a.delay < 0 or unknown or a.years_back < 0 or a.years_back > 5:
         print(f"Error: unknown target(s) {unknown} or --years-back outside 0..5", file=sys.stderr)

@@ -45,6 +45,20 @@ def save_event(directory: Path, event: dict) -> bool:
         temp.unlink(missing_ok=True)
 
 
+def assessment(point):
+    """Evaluate one verified publication. Never pool distinct models as independent targets."""
+    if point["status"] not in {"published", "revised"} or point["error"] is None:
+        return None
+    if not point["release"] or not point["publication"] or point["actual"] is None:
+        return None
+    error = point["error"]
+    result = {"method": "forecast minus published level v1", "absolute": abs(error), "squared": error**2}
+    for level in ("80", "95"):
+        lo, hi = point.get("lo" + level), point.get("hi" + level)
+        result["covered" + level] = lo <= point["actual"] <= hi if lo is not None and hi is not None else None
+    return result
+
+
 def outcomes(conn):
     for code, series in CURRENT.items():
         before = None
@@ -58,6 +72,7 @@ def outcomes(conn):
                         "series": series,
                         "issue": run.model_dump(mode="json", exclude={"rows"}),
                         "outcome": point.model_dump(mode="json"),
+                        "assessment": assessment(point.model_dump(mode="json")),
                         "reason": {
                             "excluded": "Target public or captured at or before issuance",
                             "unverified": "Missing publication or first-release evidence",
@@ -91,7 +106,7 @@ def main():
         for item in outcomes(conn):
             status = item["outcome"]["status"]
             counts[status] += 1
-            if args.record and status != "pending":
+            if args.record and item["assessment"] is not None:
                 saved += save_event(ARCHIVE, item)
     print(json.dumps({"counts": counts, "new_records": saved}))
 

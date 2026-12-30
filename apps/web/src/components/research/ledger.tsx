@@ -9,6 +9,8 @@ export function Ledger({ runs, code, archive }: Data) {
     .flatMap((r) =>
       r.rows.map((p) => ({
         ...p,
+        absolute_error: p.error == null ? null : Math.abs(p.error),
+        squared_error: p.error == null ? null : p.error ** 2,
         indicator: code,
         unit: unit(code),
         model: r.model,
@@ -58,6 +60,18 @@ export function Ledger({ runs, code, archive }: Data) {
         {states.map((s) => s + " " + count(s)).join(" · ")} · Evaluated{" "}
         {count("published")}
       </p>
+      {count("published") > 0 && (
+        <p role="status">
+          Distinct target periods with a first publication ·{" "}
+          {
+            new Set(
+              all.filter((p) => p.status === "published").map((p) => p.target),
+            ).size
+          }
+          . Multiple models for one period share the same actual reading.
+          Positive errors mean the forecast was too high.
+        </p>
+      )}
       <div className="controls">
         <Select
           label="Outcome"
@@ -83,7 +97,8 @@ export function Ledger({ runs, code, archive }: Data) {
           "95%",
           "Actual",
           "Status",
-          "Error",
+          "Signed error",
+          "Absolute error",
           "Published",
           "Run",
         ]}
@@ -99,6 +114,7 @@ export function Ledger({ runs, code, archive }: Data) {
           fmt(p.actual),
           p.status,
           fmt(p.error),
+          fmt(p.absolute_error),
           p.publication,
           p.run,
         ])}
@@ -111,7 +127,8 @@ export function Ledger({ runs, code, archive }: Data) {
         const distinct = Array.from(targets.values());
         return distinct.length >= 5 ? (
           <p key={k}>
-            {displayName(k.split(" · ")[0])} · {k.split(" · ")[1]} · earliest issue per target · n={distinct.length} · MAE{" "}
+            {displayName(k.split(" · ")[0])} · {k.split(" · ")[1]} · earliest
+            issue per target · n={distinct.length} · MAE{" "}
             {fmt(
               distinct.reduce((s, p) => s + Math.abs(p.error!), 0) /
                 distinct.length,

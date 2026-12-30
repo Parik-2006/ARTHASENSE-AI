@@ -370,7 +370,13 @@ def run(argv: list[str] | None = None, client: MospiClient | None = None, today:
     p.add_argument("--delay", type=float, default=0.5)
     p.add_argument("--trigger", choices=("manual", "scheduled"), default="manual")
     p.add_argument("--allow-host", default=None)
+    p.add_argument("--expect-release", help="Require the single normalized snapshot reviewed on staging")
     a = p.parse_args(argv)
+    if a.expect_release is not None and (
+        not a.expect_release or len(a.only) != 1 or not a.apply or a.publications
+    ):
+        p.error("--expect-release requires one --only target with --apply")
+
 
     unknown = [k for k in a.only if k not in {t.key for t in TARGETS}]
     if a.delay < 0 or unknown or a.years_back < 0 or a.years_back > 5:
@@ -435,6 +441,8 @@ def run(argv: list[str] | None = None, client: MospiClient | None = None, today:
                         run_id = _log_start(lock_conn, t, a, years) if a.apply else None
                         try:
                             rep = check_target(t, mospi, conn, years, a.delay, a.apply)
+                            if a.expect_release and rep["stored_snapshots"] not in ([], [a.expect_release]):
+                                raise ValidationError("Snapshot changed after review")
                             status = (
                                 "failed"
                                 if rep["failures"]

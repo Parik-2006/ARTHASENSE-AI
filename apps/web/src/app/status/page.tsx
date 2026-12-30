@@ -65,13 +65,23 @@ async function EconomicReleases() {
     <ul className="release-grid">
       {rows.map((r) => (
         <li key={r.indicator}>
+          <h2 className="font-serif text-2xl">
+            {
+              {
+                GDP: "Economic output",
+                CPI: "Consumer prices",
+                WPI: "Wholesale prices",
+                IIP: "Industrial production",
+              }[r.indicator]
+            }
+          </h2>
           <strong>{r.indicator}</strong> · Base {r.base_year} ·{" "}
           {r.indicator === "WPI" ? "OEA via MoSPI" : "MoSPI / NSO"}
           {typeof r.value === "number" &&
             Number.isFinite(r.value) &&
             r.value > 0 && (
-              <p>
-                <strong>
+              <p className="tabular-nums">
+                <strong className="text-2xl">
                   {r.indicator === "GDP" ? "₹" : ""}
                   {r.value.toLocaleString("en-IN", {
                     maximumFractionDigits: 6,
@@ -108,8 +118,18 @@ async function EconomicReleases() {
             {indiaDate(r.checked_at)} · Revised periods {r.revised_periods}
           </small>
           <div>
-            <a href={"/indicators/" + r.indicator.toLowerCase()}>
+            <a
+              className="mr-4"
+              href={"/indicators/" + r.indicator.toLowerCase()}
+            >
               Explore {r.indicator} →
+            </a>
+            <a
+              href={
+                "/status?indicator=" + r.indicator.toLowerCase() + "#archive"
+              }
+            >
+              History & revisions
             </a>
           </div>
         </li>
@@ -144,6 +164,19 @@ export default function StatusPage({ searchParams }: { searchParams: Params }) {
           <EconomicReleases />
         </Suspense>
       </Panel>
+      <details className="controls-fold">
+        <summary>Why do readings change and forecasts stay pending?</summary>
+        <p>
+          Agencies publish early estimates while some responses are still
+          arriving. A later release can revise the same month or quarter.
+          Compare the archived versions below.
+        </p>
+        <p>
+          A forecast needs a matching official reading published after it was
+          issued. If we cannot verify the publication time or the series has
+          changed, we withhold the score.
+        </p>
+      </details>
       <Suspense fallback={<LoadingPanel label="Loading history…" />}>
         <Research panel={Archive} path="/status" params={searchParams} />
       </Suspense>

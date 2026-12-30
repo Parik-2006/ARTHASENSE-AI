@@ -7,6 +7,8 @@ Ingestion, backfill and scheduler commands write only to a LOCAL PostgreSQL by d
 
 from __future__ import annotations
 
+import os
+
 from psycopg.conninfo import conninfo_to_dict
 
 LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
@@ -17,7 +19,14 @@ class RemoteTargetRefused(RuntimeError):
 
 
 def host_of(url: str) -> str:
-    return conninfo_to_dict(url).get("host") or "(unix socket)"
+    info = conninfo_to_dict(url)
+    if any(info.get(k) for k in ("service", "hostaddr", "options")) or any(
+        os.getenv(k) for k in ("PGSERVICE", "PGHOSTADDR", "PGOPTIONS")
+    ):
+        raise RemoteTargetRefused("Ambiguous database connection overrides are not allowed")
+    if not info.get("host") or "," in info["host"]:
+        raise RemoteTargetRefused("Expected a single explicit database host")
+    return info["host"]
 
 
 def parse_allow(allow_host: str | None) -> frozenset[str]:

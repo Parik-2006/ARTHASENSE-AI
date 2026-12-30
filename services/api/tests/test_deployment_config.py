@@ -204,3 +204,28 @@ def test_data_endpoints_still_require_a_working_database_and_do_not_leak(make_cl
             r.headers["access-control-allow-origin"] == VERCEL
         )  # a failing response is still readable by the allowed origin
     assert make_client(database_url=None).get("/api/v1/indicators/cpi").status_code == 503
+
+
+@pytest.mark.parametrize(
+    "origin",
+    [
+        "https://user@host",
+        "https://host?next",
+        "https://host#x",
+        "http://host:70000",
+        "https://host name",
+        "https://[broken",
+        "https://",
+        "https://host:",
+        "https://host%20",
+    ],
+)
+def test_invalid_origin_not_allowed(origin):
+    assert parse_cors_origins(origin) == []
+
+
+def test_readiness_headers(make_client):
+    res = make_client(None, None).get("/health/ready")
+    assert res.status_code == 503
+    assert res.headers["cache-control"] == "no-store"
+    assert res.headers["x-content-type-options"] == "nosniff"

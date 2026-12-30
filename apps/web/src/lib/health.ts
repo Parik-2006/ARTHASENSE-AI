@@ -25,7 +25,8 @@ export function parseApiHealth(json: unknown): ApiHealth | null {
   ) {
     return null;
   }
-  return j as unknown as ApiHealth;
+  return { status: j.status, service: "arthasense-api", version: /^\d+\.\d+\.\d+$/.test(j.version) ? j.version : "",
+    database: { status: db.status as ApiHealth["database"]["status"], detail: null } };
 }
 
 export function apiTone(r: HealthResult): StatusTone {

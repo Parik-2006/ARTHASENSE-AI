@@ -1,0 +1,85 @@
+.research {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  margin-block: 1.25rem;
+  overflow-wrap: anywhere;
+  font-size: 0.94rem;
+  line-height: 1.6;
+}
+.research .controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: end;
+}
+.research label {
+  min-width: 0;
+  max-width: 100%;
+  font-weight: 500;
+}
+.research :is(input:not([type="checkbox"], [type="range"]), select, button) {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.55rem 0.8rem;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 0.4rem;
+  min-height: 44px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.research input:not([type="checkbox"]) {
+  width: 100%;
+}
+.research input {
+  accent-color: var(--accent);
+}
+.research :is(button, summary) {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+.research button:hover {
+  border-color: var(--accent);
+}
+.research section a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.research details {
+  border-top: 1px solid var(--rule);
+  padding: 0.65rem 0;
+}
+.research summary {
+  padding-block: 0.4rem;
+}
+.research svg {
+  max-width: 850px;
+  margin-inline: auto;
+}
+.research :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (max-width: 480px) {
+  .research .controls > * {
+    width: 100%;
+  }
+}
+
+.research nav a[aria-current="page"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+.research svg {
+  touch-action: pan-y;
+}
+.research a,
+.research button,
+.research summary {
+  touch-action: manipulation;
+}

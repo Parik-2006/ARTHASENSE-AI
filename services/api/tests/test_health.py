@@ -28,6 +28,26 @@ def test_health_without_database_config(client):
     body = r.json()
     assert body["status"] == "degraded"
     assert body["database"]["status"] == "not_configured"
+    assert "ARTHASENSE_" not in r.text
+
+
+def test_diagnostics_are_allowlisted(client, monkeypatch):
+    from app import forecasting
+
+    marker = "private-provider-token"
+    c = client(None)
+    assert marker not in c.get("/api/v1/indicators/cpi?limit=" + marker).text
+    assert marker not in forecasting.public_reason("unavailable: " + marker)
+    assert marker not in str(
+        forecasting.public_configuration({"diagnostics": {"message": marker}, "model": {"lags": marker}})
+    )
+
+    def fail(*args):
+        raise RuntimeError(marker)
+
+    monkeypatch.setattr("app.main.check_database", fail)
+    response = c.get("/health")
+    assert response.status_code == 500 and marker not in response.text
 
 
 def test_ready_is_503_when_database_unreachable(client):
@@ -49,4 +69,4 @@ def test_health_with_real_database(client):
     assert c.get("/health/ready").status_code == 200
     body = c.get("/health").json()
     assert body["status"] == "ok"
-    assert body["database"]["detail"].startswith("PostgreSQL ")
+    assert body["database"]["detail"] == "PostgreSQL available"

@@ -1,13 +1,23 @@
-import type { Metadata } from "next";
-import { SectionStub } from "@/components/layout/section-stub";
-
-export const metadata: Metadata = { title: "Report Card" };
-
-export default function ReportCardPage() {
+import "../forecasting/studio.css";
+import "@/components/intelligence/life/life.css";
+import "@/components/research/guidebook/book.css";
+import { LoadingPanel } from "@/components/ui/loading";
+import { Card } from "@/components/research/card";
+import { Suspense } from "react";
+import { Research, type Params } from "@/components/research/server";
+import { PageHeader } from "@/components/ui/primitives";
+export const metadata = { title: "Report Card" };
+export default function Page({ searchParams }: { searchParams: Params }) {
   return (
-    <SectionStub
-      href="/report-card"
-      notice="The ledger starts with the first live forecast. Each entry stays pending until the official figure is released, then it is scored. Entries are never edited or replaced."
-    />
+    <>
+      <PageHeader
+        eyebrow="Research"
+        title="AI forecast report card"
+        lede="How far off were the predictions? Compare past tests or check a forecast made before publication."
+      />
+      <Suspense fallback={<LoadingPanel />}>
+        <Research panel={Card} path="/report-card" params={searchParams} />
+      </Suspense>
+    </>
   );
 }

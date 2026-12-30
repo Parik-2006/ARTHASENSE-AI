@@ -341,7 +341,7 @@ export function forecastsToCsvV2(rows: ForecastRow[], m: ForecastCsvMeta): strin
     "indicator", "classification", "target_month", "forecast_index", "change_from_latest_observed", "change_from_latest_observed_pct_model_derived",
     "lower_80", "upper_80", "lower_95", "upper_95", "interval_method", "forecast_origin", "latest_observed_month", "latest_observed_index",
     "horizon_months", "model_id", "model_name", "run_id", "training_start", "training_cutoff", "dataset_fingerprint", "stored_at",
-    "base_year", "training_series_id", "training_data_publisher", "reliability_assessment",
+    "base_year", "training_series_id", "training_data_publisher", "reliability_assessment", "level_and_interval_unit",
   ]; // prettier-ignore
   const lines = rows.map((r) => {
     const c = m.latest ? changeFrom(m.latest.value, r.forecast) : null;
@@ -349,7 +349,7 @@ export function forecastsToCsvV2(rows: ForecastRow[], m: ForecastCsvMeta): strin
       m.indicator, "model_forecast_not_official", r.target_date, r.forecast, c ? c.abs.toFixed(4) : null, c?.pct == null ? null : c.pct.toFixed(4),
       r.lower_80, r.upper_80, r.lower_95, r.upper_95, r.interval_method, r.origin_date, m.latest?.period ?? null, m.latest?.value ?? null,
       m.run.horizon, m.modelId, m.modelName, m.run.id, m.run.training_start, m.run.training_cutoff, m.run.dataset_fingerprint, m.run.created_at,
-      m.baseYear, m.seriesId, m.publisher, m.reliability,
+      m.baseYear, m.seriesId, m.publisher, m.reliability, "index points",
     ]
       .map(csvCell)
       .join(",");

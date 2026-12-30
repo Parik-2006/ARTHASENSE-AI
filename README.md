@@ -1,5 +1,14 @@
 # 📈 ArthaSense AI
 
+## V2 local development · Phase 3
+
+Use the development worktree and the isolated official database. The hosted links below describe the earlier deployment. For local data setup see [the data foundation guide](docs/PHASE-2A.md). Keep fixture mode off when checking genuine history. Run the API from the root with `python -m uvicorn app.main:app --app-dir services/api --host 127.0.0.1 --port 8000` after setting the local database URL. In apps/web set ARTHASENSE_API_URL to http://127.0.0.1:8000 and run `npm run dev -- --hostname 127.0.0.1 --port 3000`.
+
+- Visit /status for source history, /forecasting/comparison for common-origin evidence, /report-card for outcomes, /methodology for definitions and /scenarios for assumptions. Tables with more than 24 rows in shared research views paginate locally. Downloads retain the full filtered result.
+- GET /api/v1/research/{indicator}/evidence accepts limit (1–300), before (exclusive last run ID) and issued_only. Request explicit pages for large archives. Without a limit, oversized responses fail closed. Keep evaluation cohorts intact when comparing models.
+- After a verified sync, run `python -m app.reconcile` from services/api to preview pending and matched counts. Add `--record` to append distinct matched outcomes under data/exports/prospective. Requires the marked loopback development database on 55432. Preserve this ignored directory across rebuilds and back it up privately. HTTP reads do not write events. Multiple revisions can coexist. Re-run after each release to capture intermediate states.
+- From the root, optional `python tools/e2e/local_research.py` needs Python Playwright and Chrome plus both local servers. It checks desktop and narrow-screen comparison switches, keyboard navigation, scenario pagination and downloaded arithmetic. Use a separate disposable PostgreSQL test database for pytest. Restart long-running workers after changing installed libraries to refresh version metadata.
+
 > **Indian Economic Intelligence & Evaluated Macroeconomic Forecasting.**
 > *Official MoSPI statistics with full provenance, rolling-origin ML backtests, and a public record of forecast accuracy.*
 
@@ -71,6 +80,42 @@ The diagram illustrates the complete end-to-end architecture — from official *
 * **CI/CD & QA:** GitHub Actions (`ruff`, `pytest`, `ESLint`, `typecheck`, `vitest`, `next build`), Playwright E2E, axe WCAG 2.1 AA
 
 ---
+
+## Phase 1 evaluation and local safety
+
+Use separate development and disposable test clusters or roles. Never use the
+application URL as the test URL. A new Docker volume runs `db/init/01-test-db.sql`.
+For existing installations provision a fresh isolated PostgreSQL instance instead
+of repurposing a populated database. As its administrator run that SQL once, then
+use the interactive psql command `\password artha_test`. The test role has CREATEDB
+only because transfer tests create temporary databases. Restrict it to the disposable
+instance. Set ARTHASENSE_TEST_DATABASE_URL in the test shell with explicit loopback
+host, port, role artha_test and database arthasense_test. Reset checks the owner,
+role privileges and disposable database comment before transactional schema reset.
+Set ARTHASENSE_DATABASE_URL separately in the development shell before migrations.
+Remote migrations and transfers require independent ARTHASENSE_MIGRATION_HOST or
+ARTHASENSE_TRANSFER_HOST respectively. The V4 import requires --confirm-host and
+--confirm-db. Historical rollback SQL is rehearsal-only.
+
+Default backtests use the latest stored vintage retrospectively. For single series,
+`python -m pipeline.forecasting.cli backtest --indicator wpi --models naive --point-in-time`
+uses midnight UTC at the start of the first target period. Training uses only
+preceding periods available by then, conservatively taking the later of retrieval
+and known publication. Missing windows are skipped, never filled. The recorded
+origin date denotes the last training period. Scoring uses latest stored actuals,
+not first releases. Revised actuals cannot calibrate historical intervals in this
+mode. Linked histories require retrospective mode. Historical availability may be
+too sparse for any eligible origin.
+
+MAE and RMSE measure level errors, bias is forecast minus actual, sMAPE uses
+absolute magnitudes (two zeros contribute zero), and MASE uses the training
+window's mean absolute one-step change, omitting zero scales. Coverage counts
+in-band actuals and width measures spread. Five eligible origins permit reporting,
+twelve permit ranking on matching snapshots and origins. V4 suites persist exact
+backtest experiment references per horizon in existing JSON configuration.
+Backtest cutoffs precede the final fit. Missing references, including legacy and
+standalone forecasts, do not establish validation. Run the complete V4 suite to
+store matching evidence. No schema migration is needed.
 
 ## 🚀 How to Run Locally
 

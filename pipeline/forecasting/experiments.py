@@ -5,7 +5,8 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import UTC, date, datetime
+from time import perf_counter
 from typing import Any
 
 import numpy as np
@@ -26,10 +27,12 @@ from pipeline.research.loader import (
     GapError,
     LoaderError,
     TimeSeries,
+    Vintage,
     load_cpi_2024_linked,
     load_iip_2022_23_linked,
     load_series,
     load_wpi_2022_23_linked,
+    vintage_at,
 )
 
 # What is forecast. Price and production INDEX LEVELS (never official inflation / growth rates) and quarterly
@@ -46,7 +49,7 @@ DEFAULT_HORIZONS = HORIZONS_BY_FREQ["M"]
 # At least one full seasonal cycle must be observed before anything is evaluated (12 months / 4 quarters).
 MIN_INITIAL_TRAIN_BY_FREQ: dict[str, int] = dict(SEASON_LENGTH)
 MIN_INITIAL_TRAIN = MIN_INITIAL_TRAIN_BY_FREQ["M"]
-CODE_VERSION = "1"
+CODE_VERSION = "2"
 
 # Training histories. "current" (default) = the indicator's current-base series only. "linked" = a documented
 # official extension onto the CURRENT base, stored against the current series (the forecast target) with its
@@ -60,6 +63,8 @@ LINKED_LOADERS = {"cpi": load_cpi_2024_linked, "wpi": load_wpi_2022_23_linked, "
 
 
 def dataset_fingerprint(ts: TimeSeries) -> str:
+    if any(p.release_key.lower().startswith("synthetic") for p in ts.points):
+        raise ValueError("Synthetic release excluded from forecasting")
     body = [
         ts.series_code,
         ts.snapshot_policy,
@@ -218,6 +223,7 @@ def backtest_records(
     suite: str | None = None,
     config_set: str = "v3",
     overrides: dict[str, Any] | None = None,
+    vintages: list[Vintage] | None = None,
 ) -> list[RunRecord]:
     """One RunRecord per horizon for one model. Skipped / failed runs are recorded, never hidden.
 
@@ -231,6 +237,8 @@ def backtest_records(
     mcfg = {**_model_config(model_id, freq, config_set), **(overrides or {})}
     fp = dataset_fingerprint(ts)
     max_h = max(horizons)
+    if min(horizons) < 1 or step < 1 or initial_train < 1 or (window is not None and window < 1):
+        raise ValueError("positive horizons, step, window and training size required")
     base_cfg = {"initial_train": initial_train, "step": step, "window": window, "levels": list(LEVELS)}
     need = spec.cls.min_train(**mcfg)
     ok_here, why_not = registry.availability(model_id)
@@ -238,13 +246,55 @@ def backtest_records(
 
     td = training_data(ts)
     meta = _run_meta(config_set)
+    if config_set == "v4":
+        meta["input_releases"] = sorted({p.release_key for p in ts.points})
+    snapshots = None
+    policy = "retrospective_" + ts.snapshot_policy
+    if vintages is not None:
+        if ts.components or ts.snapshot_policy != "latest":
+            raise ValueError("point-in-time requires a single series with latest scoring actuals")
+        policy = "point_in_time"
+        snapshots = {}
+        for i in origin_indices(len(y), initial_train, step):
+            cutoff = datetime.combine(periods[i], datetime.min.time(), UTC)
+            known = vintage_at(vintages, cutoff)
+            snapshots[i] = {d: float(pt.value) for d, pt in known.items() if d < periods[i]}
+        # Include the actual training snapshots so a history change cannot reuse prior scores.
+        fp = experiment_id(
+            {
+                "latest": fp,
+                "snapshots": [
+                    (i, sorted((str(k), v) for k, v in values.items())) for i, values in snapshots.items()
+                ],
+            }
+        )
+    meta.update(evaluation_policy=policy, actual_policy=ts.snapshot_policy, pipeline_version=CODE_VERSION)
+    res: BacktestResult | None = None
 
     def make(h: int, status: str, error: str | None, **kw: Any) -> RunRecord:
-        cfg = {**base_cfg, "model": dict(mcfg), "diagnostics": kw.pop("diagnostics", {}),
+        candidates = set(range(initial_train, len(y) - h + 1, step))
+        successes = [o for o in res.origins if o.origin_idx in candidates] if res else []
+        failed = (
+            sum(f["origin_idx"] in candidates and f["kind"] == "error" for f in res.failures) if res else 0
+        )
+        attempted = len(successes) + failed
+        counts = {
+            "candidate": len(candidates),
+            "attempted": attempted,
+            "successful": len(successes),
+            "failed": failed,
+            "skipped": len(candidates) - attempted,
+            "eligible": sum(int(np.isfinite(y[o.origin_idx + h - 1])) for o in successes),
+        }
+        cfg = {"origin_counts": counts, **base_cfg, "model": dict(mcfg), "diagnostics": kw.pop("diagnostics", {}),
                **({"training_data": td} if td else {}), **({"frequency": freq} if freq != "M" else {}), **meta}  # fmt: skip
         ident = experiment_id({"v": CODE_VERSION, "kind": "backtest", "series": ts.series_code, "model": model_id,
                                "mcfg": mcfg, "seed": seed, "h": h, "icfg": base_cfg, "fp": fp,
                                "ofp": kw.get("origins_fingerprint")})  # fmt: skip
+        if config_set == "v4":
+            ident = experiment_id(
+                {"backtest": ident, "contract": 2, "policy": policy, "version": spec.cls.version}
+            )
         return RunRecord(ident, "backtest", indicator, ts.series_code, model_id, spec.name, spec.cls.version, cfg,
                          seed, h, status, error, suite, ts.snapshot_policy, fp, kw.get("origins_fingerprint"),
                          kw.get("training_start"), kw.get("training_cutoff", periods[min(initial_train, len(periods)) - 1]),
@@ -274,8 +324,9 @@ def backtest_records(
             for h in horizons
         ]
 
-    res: BacktestResult = run_backtest(lambda: registry.build(model_id, seed, freq, config_set, **(overrides or {})),
-                                       y, periods, max_h=max_h, initial_train=initial_train, step=step, window=window)  # fmt: skip
+    res = run_backtest(lambda: registry.build(model_id, seed, freq, config_set, **(overrides or {})),
+                                       y, periods, max_h=max_h, initial_train=initial_train, step=step, window=window,
+                                       snapshots=snapshots)  # fmt: skip
     if res.unavailable:
         return [make(h, "skipped", f"unavailable: {res.unavailable}") for h in horizons]
     diag = {
@@ -300,6 +351,9 @@ def backtest_records(
     records = []
     for h in horizons:
         ev = evaluate_horizon(res, y, periods, h)
+        if any(m.value is not None and not np.isfinite(m.value) for m in ev.metrics.values()):
+            records.append(make(h, "failed", "non-finite evaluation metric", diagnostics=diag))
+            continue
         if ev.status != "ok":
             records.append(
                 make(
@@ -378,7 +432,9 @@ def forecast_record(
             f"{model_id} is {limit}); a generated forecast is not a validated forecast"
         )
     model: ForecastModel = registry.build(model_id, seed, freq, config_set)
+    started = perf_counter()
     res = model.fit(y, ts.periods).predict(horizon)
+    fit_predict_seconds = perf_counter() - started
     res.validate(horizon)
     targets = future_periods(ts.periods[-1], horizon, freq)
     fp = dataset_fingerprint(ts)
@@ -409,9 +465,14 @@ def forecast_record(
            **({"frequency": freq} if freq != "M" else {}), **_run_meta(config_set)}  # fmt: skip
     if config_set != "v3":
         cfg["validation_initial_train"] = start
+    cfg["evaluation_policy"] = "retrospective_" + ts.snapshot_policy
+    cfg["actual_policy"] = ts.snapshot_policy
+    cfg["pipeline_version"] = CODE_VERSION
+    cfg["input_releases"] = sorted({p.release_key for p in ts.points})
+    cfg["training_count"] = len(ts.points)
     return RunRecord(ident, "forecast", indicator, ts.series_code, model_id, spec.name, spec.cls.version,
                      cfg, seed, horizon, "completed", None, None,
-                     ts.snapshot_policy, fp, None, ts.periods[0], ts.periods[-1], 1, 0.0, rows, {}, False,
+                     ts.snapshot_policy, fp, None, ts.periods[0], ts.periods[-1], 1, fit_predict_seconds, rows, {}, False,
                      target_series_code=target_code(ts))  # fmt: skip
 
 
@@ -503,13 +564,14 @@ def suite_records(ts: TimeSeries, indicator: str, name: str, seed: int = 0) -> l
 
 
 def v4_future_records(
-    ts: TimeSeries, indicator: str, history: str, seed: int = 0
+    ts: TimeSeries, indicator: str, history: str, seed: int = 0, *, evaluations: list[RunRecord] | None = None
 ) -> tuple[list[RunRecord], list[str]]:
     """V4 future forecasts for the eight models. Each is issued at the longest horizon <= the frequency's target
     horizon that its backtest can validate; a model that cannot validate even one step is refused (and reported)."""
     suites = V4_PRIMARY_SUITE.get((indicator, history))
     if not suites:
         return [], [f"no V4 suite is defined for {indicator} on the {history} history"]
+    fingerprint = dataset_fingerprint(ts)
     target = FUTURE_HORIZON_BY_FREQ[ts.freq]
     recs, notes = [], []
     for mid in registry.CORE_MODELS:
@@ -526,17 +588,67 @@ def v4_future_records(
             for h in suite_config(runnable[0])["horizons"]
             if h <= min(target, max_evaluable_horizon(len(ts), start))
         ]
-        h = max(ok_h) if ok_h else 0
+        # Length limits cost only. Publication requires actual successful evaluations.
+        checked = evaluations
+        if checked is None and ok_h:
+            checked = backtest_records(
+                ts,
+                indicator,
+                mid,
+                tuple(suite_config(runnable[0])["horizons"]),
+                initial_train=start,
+                seed=seed,
+                suite=runnable[0],
+                config_set="v4",
+            )
+        eligible = {
+            r.horizon: r.experiment_id
+            for r in (checked or [])
+            if r.horizon in ok_h
+            and r.model_id == mid
+            and r.indicator == indicator
+            and r.suite == runnable[0]
+            and r.seed == seed
+            and r.kind == "backtest"
+            and r.dataset_fingerprint == fingerprint
+            and r.status == "completed"
+            and r.config.get("model") == _model_config(mid, ts.freq, "v4")
+            and r.config.get("initial_train") == start
+            and r.config.get("config_set") == "v4"
+            and r.model_version == registry.get_spec(mid).cls.version
+            and r.config.get("pipeline_version") == CODE_VERSION
+            and r.config.get("evaluation_policy") == "retrospective_" + ts.snapshot_policy
+            and r.config.get("frequency", "M") == ts.freq
+            and r.config.get("step") == 1
+            and r.config.get("window") is None
+            and r.config.get("origin_counts", {}).get("eligible") == r.n_origins
+            and r.config.get("origin_counts", {}).get("failed") == 0
+            and r.training_cutoff < ts.periods[-1]
+            and r.origins_fingerprint
+            and r.n_origins >= MIN_ORIGINS_EVALUATE
+            and len(r.rows) == r.n_origins
+            and r.metrics.get("mae", {}).get("n") == r.n_origins
+            and r.metrics["mae"].get("value") is not None
+            and np.isfinite(r.metrics["mae"]["value"])
+            and all(
+                row["origin_date"] < row["target_date"] <= ts.periods[-1]
+                and row["step"] == r.horizon
+                and all(row.get(k) is not None and np.isfinite(row[k]) for k in ("point", "actual"))
+                for row in r.rows
+            )
+        }
+        h = max(eligible, default=0)
         if h < 1:
             notes.append(f"{mid}: refused, insufficient history (needs {need} observations to train plus "
                          f"{MIN_ORIGINS_EVALUATE} validated origins; series has {len(ts)})")  # fmt: skip
             continue
         try:
-            recs.append(
-                forecast_record(ts, indicator, mid, h, initial_train=start, seed=seed, config_set="v4")
-            )
+            forecast = forecast_record(ts, indicator, mid, h, initial_train=start, seed=seed, config_set="v4")
+            forecast.config["evaluation_ids"] = {str(k): v for k, v in eligible.items()}
+            forecast.experiment_id = experiment_id({"forecast": forecast.experiment_id, "evidence": eligible})
+            recs.append(forecast)
         except Exception as exc:  # a fit failure is reported, never replaced by another model's numbers
-            notes.append(f"{mid}: refused ({type(exc).__name__}: {str(exc)[:160]})")
+            notes.append(f"{mid}: refused ({type(exc).__name__})")
     return recs, notes
 
 

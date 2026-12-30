@@ -20,9 +20,7 @@ import {
   FORECAST_IDS,
   FORECAST_NAMES,
   type ForecastId,
-  FREQUENCY,
-  HORIZONS_BY_FREQ,
-  isForecastId,
+  comparisonSelection,
   loadErrorText,
   METRIC_LABELS,
   type ModelStatus,
@@ -37,14 +35,14 @@ const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-
 const selectClass = `rounded border border-rule bg-surface px-2 py-1.5 text-sm ${focusRing}`;
 const TABLE_METRICS = ["mae", "rmse", "mase", "smape", "coverage_80", "coverage_95"] as const;
 const BAR_METRICS = ["mae", "rmse", "mase", "smape"] as const;
-const DEFAULT_HORIZON = { monthly: 6, quarterly: 4 } as const;
 
 export type ComparisonMap = Record<string, Comparison | null>; // key `${indicator}-${horizon}`
 /** The model (and horizon) the Forecasts pages use by default, from the same rule (chooseView). */
-export type DefaultMap = Partial<Record<ForecastId, { model: string; horizon: number } | null>>;
+export type DefaultMap = Partial<Record<ForecastId, { model: string; horizon: number; runId: number } | null>>;
 export type StatusMap = Partial<Record<ForecastId, ModelStatus[]>>;
 
 /** Error metrics in the series' own unit: GDP errors are ₹ crore with Indian digit grouping; index errors as before. */
+import {Face} from "./studio/face";
 export function metricText(metric: string, v: number | undefined, quarterly: boolean): string {
   if (quarterly && v !== undefined && (metric === "mae" || metric === "rmse" || metric === "bias")) return `₹${Math.round(v).toLocaleString("en-IN")}`;
   return fmtMetric(metric, v);
@@ -103,13 +101,8 @@ export function ComparisonView({
   const params = useSearchParams();
   const view = parseView(params?.get("view"));
   const research = view === "research";
-  const indParam = params?.get("indicator") ?? "";
-  const indicator: ForecastId = isForecastId(indParam) ? indParam : "wpi";
-  const freq = FREQUENCY[indicator];
-  const horizons = HORIZONS_BY_FREQ[freq];
+  const { indicator, freq, horizons, horizon } = comparisonSelection(params?.get("indicator"), params?.get("horizon"));
   const pl = (iso: string) => periodLabel(iso, freq);
-  const hParam = Number(params?.get("horizon"));
-  const horizon: number = horizons.includes(hParam) ? hParam : DEFAULT_HORIZON[freq];
   const cmp = data[`${indicator}-${horizon}`] ?? null;
   const ref = primaryGroup(cmp);
   const setParam = params?.get("set");
@@ -201,6 +194,7 @@ export function ComparisonView({
         </Panel>
       ) : (
         <>
+          <Face key={indicator+horizon+group.group_id} group={group}/>
           <section className="rounded-md border border-rule bg-surface" aria-labelledby="fc-title">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule px-5 py-3">
               <h2 id="fc-title" className="text-sm font-semibold">
@@ -239,7 +233,7 @@ export function ComparisonView({
                             {m.model_name}
                             {m.model === BASELINE && <span className="ml-2 rounded border border-rule px-1.5 text-[10px] uppercase tracking-wide text-ink-muted">baseline</span>}
                             {best === m.model && <span className="ml-2 rounded border border-ok px-1.5 text-[10px] uppercase tracking-wide text-ok">lowest error</span>}
-                            {defaultModel === m.model && (
+                            {defaultModel === m.model && def?.runId === m.run_id && (
                               <span data-tour="fc-default" data-testid="default-badge" className="ml-2 rounded border border-accent bg-accent px-1.5 text-[10px] uppercase tracking-wide text-accent-ink">
                                 selected default
                               </span>
@@ -368,6 +362,7 @@ export function ComparisonView({
         </>
       )}
       <p className="text-sm">
+        <Link href={`/report-card?indicator=${indicator}&horizon=${horizon}`} className="text-accent underline">Common-origin results and historical errors →</Link>
         <Link href={`/forecasting/${indicator}${research ? "?view=research" : ""}`} className="text-accent underline">
           {indicator.toUpperCase()} forecast →
         </Link>

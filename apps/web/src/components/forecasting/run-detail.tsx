@@ -14,6 +14,9 @@ export function RunDetailView({ run, rows, totalRows }: { run: RunDetail; rows: 
     ["Horizon", periodsText(run.horizon, freq)],
     ["Suite", run.suite ?? "—"],
     ["Forecast origins", String(run.n_origins ?? "—")],
+    ["Training policy", run.configuration?.evaluation_policy === "point_in_time" ? "Point-in-time training · latest actuals" :
+      run.configuration?.evaluation_policy === "retrospective_latest" ? "Retrospective · latest vintage" : "Historical availability unverified"],
+    ["Level and error unit", run.indicator === "gdp" ? "₹ crore" : "Index points"],
     [
       "Training range",
       run.training_start ? `${monthLabel(run.training_start, true)} to ${monthLabel(run.training_cutoff, true)}` : "—",

@@ -135,7 +135,6 @@ def validate_records(raws: list[dict[str, Any]], ind: Indicator) -> list[NasReco
 
 def fetch_all(client: MospiClient, delay_s: float = 0.5) -> tuple[list[NasRecord], datetime]:
     records: list[NasRecord] = []
-    retrieved = datetime.now(UTC)
     for ind in INDICATORS:
         res = fetch_paginated(
             client, "nas", {**FILTERS, "indicator_code": ind.code},
@@ -144,7 +143,7 @@ def fetch_all(client: MospiClient, delay_s: float = 0.5) -> tuple[list[NasRecord
         if not res.records:
             raise FetchError(f"MoSPI returned no records for NAS indicator {ind.code}")
         records += validate_records(res.records, ind)
-    return records, retrieved
+    return records, datetime.now(UTC)
 
 
 def specs() -> dict[str, SeriesSpec]:
@@ -192,12 +191,11 @@ def store_nas(conn, records: list[NasRecord], retrieved_at: datetime) -> IngestS
 
 
 def main(argv: list[str] | None = None, client: MospiClient | None = None) -> int:
-    import httpx
     import psycopg
 
     from pipeline.ingest.config import database_url
+    from pipeline.ingest.evidence import attach_evidence, make_recording_client
     from pipeline.ingest.safety import RemoteTargetRefused, require_allowed_host
-    from pipeline.sources.mospi import USER_AGENT
 
     p = argparse.ArgumentParser(
         prog="python -m pipeline.ingest.nas",
@@ -220,9 +218,7 @@ def main(argv: list[str] | None = None, client: MospiClient | None = None) -> in
             print(str(exc), file=sys.stderr)
             return 2
     own = client is None
-    mospi = client or MospiClient(
-        httpx.Client(timeout=40.0, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
-    )
+    mospi = client or make_recording_client()
     try:
         records, at = fetch_all(mospi, a.delay)
     except (FetchError, ValidationError) as exc:
@@ -242,6 +238,8 @@ def main(argv: list[str] | None = None, client: MospiClient | None = None) -> in
         return 0
     with psycopg.connect(url, connect_timeout=5) as conn:
         st = store_nas(conn, records, at)
+        if hasattr(mospi, "take"):
+            attach_evidence(conn, st.release_key, mospi.take())
     print(
         f"Release {st.release_key}: inserted {st.inserted}, unchanged {st.unchanged}, skipped missing {st.skipped_missing}"
     )

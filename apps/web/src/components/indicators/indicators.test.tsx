@@ -211,8 +211,8 @@ describe("API fetchers (mocked fetch, no network)", () => {
     expect(await getIndicator("cpi")).toEqual({ ok: false, error: "API answered HTTP 503: database unavailable" });
     respond({ nonsense: true });
     expect((await getIndicator("cpi")).ok).toBe(false);
-    vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new Error("ECONNREFUSED"))));
-    expect(await getIndicator("iip")).toEqual({ ok: false, error: "ECONNREFUSED" });
+    vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new Error("ECONNREFUSED synthetic-secret"))));
+    expect(await getIndicator("iip")).toEqual({ ok: false, error: "Service unavailable. Retry shortly." });
     expect((await getIipSectors()).ok).toBe(false);
   });
   it("fetches IIP sectors from the sectors endpoint", async () => {

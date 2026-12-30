@@ -72,6 +72,43 @@ def test_evaluable_horizon_rule():
     assert forecasting._evaluable(30) == [1, 3, 6]  # 30-18-12+1 = 1 < 5 -> 12 dropped
 
 
+@pytest.mark.integration
+def test_verified_forecast_relationship(migrated_db_url):
+    import psycopg
+
+    from pipeline.forecasting.experiments import backtest_records, load_indicator, v4_future_records
+    from pipeline.forecasting.persistence import store_run
+
+    seed_all(migrated_db_url)
+    with psycopg.connect(migrated_db_url) as conn:
+        ts = load_indicator(conn, "wpi")
+        checks = backtest_records(
+            ts, "wpi", "naive", (1, 3), initial_train=18, suite="v4_current", config_set="v4"
+        )
+        future, _ = v4_future_records(ts, "wpi", "current", evaluations=checks)
+        _, fid = store_run(conn, future[0])
+        assert forecasting.compatible_runs(conn, fid) == {}
+        ids = {r.horizon: store_run(conn, r)[1] for r in checks}
+        assert forecasting.compatible_runs(conn, fid) == ids
+        for field in (
+            "model",
+            "frequency",
+            "training_data",
+            "pipeline_version",
+            "evaluation_policy",
+            "actual_policy",
+        ):
+            with conn.transaction(force_rollback=True):
+                conn.execute(
+                    "UPDATE forecast_runs SET configuration="
+                    "jsonb_set(configuration,ARRAY[%s]::text[],'123') WHERE id=%s",
+                    (field, ids[1]),
+                )
+                assert forecasting.compatible_runs(conn, fid) == {3: ids[3]}
+        conn.execute("UPDATE forecast_runs SET status='failed' WHERE id=%s", (ids[1],))
+        assert forecasting.compatible_runs(conn, fid) == {3: ids[3]}
+
+
 # ---- integration: real stored experiments -------------------------------------------------------
 
 
@@ -203,7 +240,8 @@ def test_unmigrated_database_gives_a_clear_503_not_a_generic_error(migrated_db_u
     for path in ("/series", "/runs", "/models", "/comparison?indicator=wpi&horizon=1"):
         r = c.get("/api/v1/forecasting" + path)
         assert r.status_code == 503, path
-        assert "not migrated" in r.json()["detail"] and "db.migrate" in r.json()["detail"]
+        assert r.json()["detail"] == "Forecasting service not migrated. Retry later."
+        assert "db.migrate" not in r.text
     get_settings.cache_clear()
 
 
@@ -249,3 +287,17 @@ def test_v4_model_status_and_labels_over_real_stored_runs(migrated_db_url, monke
     assert latest["run"]["model_parameters"]["selection"] == "aicc"
     series = {s["indicator"]: s for s in c.get(base + "/series").json()}
     assert series["gdp"]["frequency"] == "quarterly" and series["gdp"]["horizons"] == [1, 2, 4]
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "model=naive&horizon=0",
+        "model=naive&horizon=25",
+        "model=naive&model=ets&horizon=1",
+        "model=unknown&horizon=1",
+        "model=ets&model=ets&horizon=1&horizon=1",
+    ],
+)
+def test_batch_rejects_invalid_pairs(client, query):
+    assert client.get("/api/v1/forecasting/forecasts/batch?indicator=iip&" + query).status_code == 422

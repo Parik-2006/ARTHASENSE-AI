@@ -1,13 +1,23 @@
-import type { Metadata } from "next";
-import { SectionStub } from "@/components/layout/section-stub";
-
-export const metadata: Metadata = { title: "Methodology" };
-
-export default function MethodologyPage() {
+import "../forecasting/studio.css";
+import "@/components/intelligence/life/life.css";
+import "@/components/research/guidebook/book.css";
+import { LoadingPanel } from "@/components/ui/loading";
+import { Methods } from "@/components/research/methods";
+import { Suspense } from "react";
+import { Research, type Params } from "@/components/research/server";
+import { PageHeader } from "@/components/ui/primitives";
+export const metadata = { title: "Methodology" };
+export default function Page({ searchParams }: { searchParams: Params }) {
   return (
-    <SectionStub
-      href="/methodology"
-      notice="Methodology will document data sources, the 2026 base-year revisions and the official linking factors, the models, the rolling-origin evaluation protocol and known limitations. The data-source verification report (M1) is the first input."
-    />
+    <>
+      <PageHeader
+        eyebrow="Research"
+        title="Inside ArthaSense"
+        lede="Where does a number come from? Follow it from the official source to a forecast, or try the maths yourself."
+      />
+      <Suspense fallback={<LoadingPanel />}>
+        <Research panel={Methods} path="/methodology" params={searchParams} />
+      </Suspense>
+    </>
   );
 }

@@ -12,6 +12,31 @@ from app.main import app
 T = datetime(2026, 11, 20, tzinfo=UTC)
 
 
+def test_old_ingestion_exceptions_are_not_public(monkeypatch):
+    row = (
+        1,
+        "cpi",
+        "check",
+        "manual",
+        "failed",
+        None,
+        None,
+        None,
+        T,
+        T,
+        0,
+        0,
+        0,
+        0,
+        0,
+        "private-provider-token",
+    )
+    monkeypatch.setattr(data_status, "_run", lambda *_: (True, [row]))
+    result = data_status.ingestion(1)
+    assert result.runs[0].error == "Update failed. Retry later."
+    assert "private-provider-token" not in result.model_dump_json()
+
+
 @pytest.fixture
 def client(monkeypatch):
     monkeypatch.setenv("ARTHASENSE_DATABASE_URL", "postgresql://u:secret@127.0.0.1:1/x")
@@ -33,9 +58,9 @@ def fake_run(monkeypatch, by_marker):
 
 def test_sources_names_publishers_and_marks_planned_datasets(client):
     body = client.get("/api/v1/data/sources").json()
-    assert {s["indicator"] for s in body["sources"]} == {"CPI", "WPI", "IIP"}
+    assert {s["indicator"] for s in body["sources"]} == {"CPI", "WPI", "IIP", "GDP"}
     assert all(s["release_dates_provided"] is False for s in body["sources"])
-    assert {p["indicator"] for p in body["planned"]} == {"GDP / GVA", "RBI repo rate"}
+    assert {p["indicator"] for p in body["planned"]} == {"RBI repo rate"}
     assert "never merged" in body["base_year_note"]
     wpi = next(s for s in body["sources"] if s["indicator"] == "WPI")
     assert "2011-12" in wpi["bases_ingested"] and "not re-verified" in wpi["notes"]

@@ -324,13 +324,13 @@ export interface TourStep {
 }
 
 export const OVERVIEW_TOUR: TourStep[] = [
-  { target: "hero", title: "Welcome", body: "A quick snapshot of India's economy in three short sections, all from official data with the source shown." },
-  { target: "cards", title: "Four indicators", body: "CPI is consumer prices, WPI wholesale prices, IIP industrial output and GDP total production." },
-  { target: "cards", title: "Open an indicator", body: "Select a card to open that indicator's detailed page with two charts, filters and the data. An index is a level against a base of 100, not a percentage." },
-  { target: "range", title: "Time filters", body: "Pick 2M to All, or Custom months. Your choice stays in the page link, and the Back button works." },
-  { target: "changes", title: "How things are changing", body: "Bars above zero are rises, below are falls. Official figures are labelled as such; calculated ones say so." },
-  { target: "compare", title: "Comparing trends", body: "CPI, WPI, IIP and GDP in 2026, as change from a year earlier by quarter. GDP is quarterly, so the monthly indices are averaged over complete quarters." },
-  { target: "cards", title: "Check the source", body: "Every card and chart has a source line and a Source details panel with links to the publisher." },
+  { target: "hero", title: "India’s Economic Pulse", body: "Choose an indicator, then use the slider to inspect its history. Monthly rates can be compared over common dates." },
+  { target: "pulse-chart", title: "Inspect history", body: "Use the arrow keys on the history slider, or touch a point. Latest restores the most recent observation." },
+  { target: "cards", title: "Four indicators", body: "Open an indicator for detailed history. Select How was this calculated for the source and formula." },
+  { target: "insight", title: "What changed?", body: "Expand the evidence for the dates and percentage-point comparison. The two historical tools below open more controls." },
+  { target: "outlook", title: "Looking ahead", body: "Compare observed levels with stored estimates. Historical errors describe earlier tests." },
+  { target: "buy", title: "Purchasing power", body: "Adjust the assumptions to see a hypothetical change in purchasing power." },
+  { target: "calendar", title: "Check the dates", body: "Check publication dates and release status before using a figure." },
 ];
 
 /** Indicators page tour. Targets are `data-tour` attributes on the Indicators hub. */

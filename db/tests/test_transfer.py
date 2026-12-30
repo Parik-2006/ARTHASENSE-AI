@@ -1,6 +1,7 @@
 """Tests for db.verify_target and db.transfer. Database-backed tests use a throwaway second database."""
 
 import os
+import time
 import uuid
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -145,7 +146,15 @@ def pair(migrated_db_url):
     target = make_conninfo(**info)
     migrate(target)
     yield migrated_db_url, target, name
-    _admin(migrated_db_url, f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
+    # Let a concurrent autovacuum finish. The test role cannot signal server workers.
+    for attempt in range(5):
+        try:
+            _admin(migrated_db_url, f'DROP DATABASE IF EXISTS "{name}"')
+            break
+        except psycopg.errors.ObjectInUse:
+            if attempt == 4:
+                raise
+            time.sleep(1)
 
 
 def counts(url: str) -> dict[str, int]:

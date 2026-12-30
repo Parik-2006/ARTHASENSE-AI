@@ -52,6 +52,17 @@ class SourceInfo(BaseModel):
 
 SOURCES: tuple[SourceInfo, ...] = (
     SourceInfo(
+        indicator="GDP",
+        publisher="National Statistics Office, MoSPI",
+        dataset="Quarterly real GDP and GVA, India, constant prices",
+        portal_url="https://esankhyiki.mospi.gov.in/",
+        access_method="MoSPI eSankhyiki REST API (/api/nas/getNASData), read-only JSON",
+        bases_ingested=["2022-23"],
+        bases_listed_by_source_not_ingested=[],
+        revision_policy="Changes are archived by retrieval. Publication evidence is recorded separately.",
+        notes="Fiscal Q1 starts in April. Real levels are in INR crore and annual changes are in percent.",
+    ),
+    SourceInfo(
         indicator="CPI",
         publisher="National Statistics Office, Ministry of Statistics and Programme Implementation (MoSPI)",
         dataset="Consumer Price Index (CPI), All India, Combined, General; series Current and Back",
@@ -103,7 +114,6 @@ SOURCES: tuple[SourceInfo, ...] = (
 )
 
 PLANNED = [
-    {"indicator": "GDP / GVA", "status": "planned", "note": "Not ingested. The MoSPI API exposes National Accounts (/api/nas)."},
     {"indicator": "RBI repo rate", "status": "planned", "note": "Not ingested. The MoSPI API proxies RBI records (/api/rbi); the RBI is the primary source."},
 ]  # fmt: skip
 
@@ -126,7 +136,7 @@ WITH cur AS (
 SELECT s.code, s.indicator, s.base_year, s.unit, s.geography, a.first, a.last, a.months,
        snaps.snapshots, snaps.last_retrieved,
        (SELECT array_agg(m::date ORDER BY m)
-          FROM generate_series(a.first, a.last, interval '1 month') m
+          FROM generate_series(a.first, a.last, CASE WHEN s.frequency='quarterly' THEN interval '3 months' ELSE interval '1 month' END) m
          WHERE NOT EXISTS (SELECT 1 FROM cur c WHERE c.series_id = s.id AND c.period_date = m::date)) AS missing
   FROM series s JOIN agg a ON a.series_id = s.id JOIN snaps ON snaps.series_id = s.id
  ORDER BY s.indicator, s.base_year DESC, s.code
@@ -180,6 +190,7 @@ class SeriesCoverage(BaseModel):
     kind: str  # index | official_rate
     first_period: date
     last_period: date
+    frequency: str = "monthly"
     months_stored: int
     months_in_span: int
     missing_months: list[date]
@@ -194,7 +205,7 @@ class CoverageResponse(BaseModel):
 
 
 def _kind(code: str) -> str:
-    return "index" if code.endswith(".index") else "official_rate"
+    return "level" if code.endswith(".level") else "index" if code.endswith(".index") else "official_rate"
 
 
 def _months_between(a: date, b: date) -> int:
@@ -209,7 +220,8 @@ def coverage() -> CoverageResponse:
         SeriesCoverage(
             code=code, indicator=ind, base_year=base, unit=unit, geography=geo, kind=_kind(code),
             first_period=first, last_period=last, months_stored=months,
-            months_in_span=_months_between(first, last), missing_months=missing or [],
+            frequency="quarterly" if ind=="GDP" else "monthly",
+            months_in_span=months+len(missing or []), missing_months=missing or [],
             snapshots=snaps, last_retrieved_at=retrieved,
         )
         for code, ind, base, unit, geo, first, last, months, snaps, retrieved, missing in rows
@@ -300,10 +312,33 @@ class IngestionResponse(BaseModel):
 def ingestion(limit: int = Query(20, ge=1, le=100)) -> IngestionResponse:
     """Most recent ingestion runs (newest first). Empty with `available: false` before migration 0003."""
     ok, rows = _run(RUNS_SQL, {"n": limit})
+    rows = [(*r[:-1], "Update failed. Retry later." if r[-1] else None) for r in rows]
     keys = list(IngestionRun.model_fields)
     return IngestionResponse(
         available=ok, runs=[IngestionRun(**dict(zip(keys, r, strict=True))) for r in rows]
     )
+
+
+class Headline(BaseModel):
+    indicator: str
+    base_year: str
+    frequency: str
+    period: date
+    value: float
+    retrieved_at: datetime
+    published_at: datetime | None
+    classification: str | None
+    next_release: date | None
+    checked_at: datetime | None
+    revised_periods: int
+    check_status: str | None
+
+
+@router.get("/headlines", response_model=list[Headline])
+def headlines():
+    """Latest archived headlines. A bulk download date is never a publication date."""
+    _, rows = _run("SELECT * FROM headline_provenance ORDER BY indicator")
+    return [Headline(**dict(zip(Headline.model_fields, row, strict=True))) for row in rows]
 
 
 class Revision(BaseModel):

@@ -1,0 +1,258 @@
+.ask {
+  max-width: 900px;
+  min-width: 0;
+  margin: auto;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.ask header {
+  padding-block: 1rem;
+}
+.ask h1,
+.ask h2 {
+  font-family: var(--font-newsreader), Georgia, serif;
+  font-weight: 500;
+  line-height: 1.14;
+  margin: 0.6rem 0 1rem;
+}
+.ask h1 {
+  font-size: clamp(2.2rem, 5vw, 4.3rem);
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.ask em,
+.ask a,
+.ask summary {
+  color: var(--accent);
+}
+.ask h2 {
+  font-size: clamp(1.4rem, 3vw, 2rem);
+}
+.ask p {
+  margin: 0.6rem 0;
+}
+.ask form,
+.ask article,
+.ask details {
+  padding: clamp(14px, 3vw, 26px);
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  margin: 1rem 0;
+}
+.ask article {
+  border-top: 4px solid var(--accent);
+}
+.ask small {
+  display: block;
+  color: var(--ink-muted);
+  margin-top: 0.7rem;
+}
+.ask label,
+.ask summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.ask textarea,
+.ask input,
+.ask select {
+  background: var(--bg);
+  border: 1px solid var(--field);
+  border-radius: 9px;
+  padding: 0.75rem;
+  width: 100%;
+  font-size: 1rem;
+  color: var(--ink);
+  margin-block: 0.45rem;
+}
+.ask .actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin: 0.8rem 0;
+}
+.ask button,
+.ask .actions a {
+  padding: 0.55rem 0.95rem;
+  border-radius: 24px;
+  min-height: 44px;
+  border: 1px solid var(--field);
+  color: var(--accent);
+  background: var(--surface);
+  font-weight: 600;
+  cursor: pointer;
+}
+.ask button:hover {
+  background: var(--soft);
+}
+.ask button.primary,
+.ask button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.ask button:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+.ask a {
+  text-decoration: underline;
+}
+.ask summary {
+  padding-block: 0.5rem;
+}
+.ask details {
+  background: var(--bg);
+}
+.ask :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.ask table {
+  width: 100%;
+  text-align: left;
+}
+.ask th,
+.ask td {
+  border-bottom: 1px solid var(--rule);
+  padding: 0.5rem;
+}
+.ask svg {
+  max-width: 100%;
+}
+.future-grid {
+  display: grid;
+  gap: 0.8rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+}
+.ask section table {
+  table-layout: fixed;
+  font-size: clamp(0.8rem, 2vw, 1rem);
+}
+.ask input[type="range"] {
+  padding: 0;
+  min-height: 44px;
+  accent-color: var(--accent);
+}
+.ask .language {
+  width: auto;
+  margin-left: auto;
+}
+.ask [lang="kn"],
+.ask [lang="hi"] {
+  line-height: 1.9;
+}
+
+.ask-loading {
+  min-height: 550px;
+}
+.ask header {
+  text-align: center;
+  padding-block: 1.2rem;
+}
+.ask header .kicker,
+.ask article .kicker,
+.way-label {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+.ask form {
+  box-shadow: 0 12px 36px #002b2210;
+  border-radius: 22px;
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--rule));
+  padding-block: 12px;
+}
+.ask form textarea {
+  font-size: clamp(1.05rem, 2vw, 1.28rem);
+  background: transparent;
+  border: 0;
+  padding: 0.4rem;
+  resize: vertical;
+}
+.ask textarea::placeholder {
+  color: var(--ink-muted);
+  opacity: 1;
+}
+.ask .ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  gap: 16px;
+  margin-block: 1rem;
+}
+.ask .ways section {
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid var(--rule);
+  background: var(--surface);
+}
+.ask .way-label {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin-bottom: 8px;
+}
+.way-label span {
+  font-size: 0.85rem;
+  background: var(--soft);
+  padding: 5px 9px;
+  border-radius: 9px;
+}
+.ask .ways button {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.7rem;
+  width: 100%;
+  border: none;
+  border-radius: 6px;
+  font-weight: 500;
+  text-align: left;
+  padding: 9px;
+  color: var(--ink);
+}
+.ask .ways button span {
+  color: var(--accent);
+}
+.ask .request {
+  background: var(--soft);
+  color: var(--ink);
+  padding: 0.5rem 1rem;
+  border-radius: 14px;
+  margin: 0 0 1rem auto;
+  width: fit-content;
+}
+.ask article > details {
+  padding: 0.6rem 1rem;
+  margin: 0.65rem 0;
+}
+.ask #answer {
+  scroll-margin-top: 100px;
+}
+.ask .actions:empty {
+  display: none;
+}
+.ask article h2 {
+  font-family: Georgia, serif;
+  line-height: 1.26;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ask article,
+  .ask .ways {
+    animation: enter-ask 210ms ease-out;
+  }
+  .ask button {
+    transition: background 150ms;
+  }
+}
+@keyframes enter-ask {
+  from {
+    opacity: 0.7;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

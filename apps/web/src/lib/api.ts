@@ -48,7 +48,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** GET with a timeout and bounded retries for a server that is still waking up (network error, 502/503/504).
  *  Permanent conditions (404, 4xx, "not migrated", "not configured") are never retried. */
-async function apiGet(path: string, opts: { timeoutMs?: number; attempts?: number } = {}): Promise<ApiResponse> {
+export async function apiGet(path: string, opts: { timeoutMs?: number; attempts?: number } = {}): Promise<ApiResponse> {
   const policy = readFetchPolicy(process.env);
   const attempts = opts.attempts ?? policy.attempts;
   const timeoutMs = opts.timeoutMs ?? policy.timeoutMs;
@@ -83,11 +83,49 @@ async function apiGet(path: string, opts: { timeoutMs?: number; attempts?: numbe
 
 function httpError(res: ApiResponse): string {
   const detail = (res.body as { detail?: unknown } | null)?.detail;
-  return `API answered HTTP ${res.status}${typeof detail === "string" ? `: ${detail}` : ""}`;
+  const category = detail === "database unavailable" ? detail : typeof detail === "string" ? detail.match(/not migrated|not configured/i)?.[0] : null;
+  return `API answered HTTP ${res.status}${category ? `: ${category}` : ""}`;
 }
 
 /** A failed request on a misconfigured deployment is reported as the configuration problem, which is the real cause. */
-const errText = (err: unknown) => apiConfigProblem() ?? (err instanceof Error ? err.message : String(err));
+const errText = (err: unknown) => {
+  if (apiConfigProblem()) return "Service configuration unavailable.";
+  return err instanceof Error && /timeout|timed out/i.test(err.message) ? "timed out" : "Service unavailable. Retry shortly.";
+};
+
+export interface Headline {
+  indicator: "GDP" | "CPI" | "WPI" | "IIP";
+  base_year: string;
+  period: string;
+  published_at: string | null;
+  next_release: string | null;
+  checked_at: string | null;
+  retrieved_at: string;
+  classification: string | null;
+  value?: number;
+  revised_periods: number;
+  check_status: string | null;
+}
+
+export function parseHeadlines(body: unknown): Headline[] {
+  if (!Array.isArray(body)) return [];
+  const validDate = (d: unknown) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}/.test(d) && Number.isFinite(Date.parse(d));
+  return body.filter((r) => r && ["GDP", "CPI", "WPI", "IIP"].includes(r.indicator) &&
+    typeof r.base_year === "string" && /^\d{4}(-\d{2})?$/.test(r.base_year) &&
+    validDate(r.period) && validDate(r.retrieved_at) &&
+    [r.checked_at, r.published_at, r.next_release].every((v) => v === null || validDate(v)) &&
+    Number.isSafeInteger(r.revised_periods) && r.revised_periods >= 0 &&
+    [null, "provisional", "quick", "quarterly", "revised", "final"].includes(r.classification));
+}
+
+export async function getHeadlines(): Promise<Headline[]> {
+  try {
+    const res = await apiGet("/api/v1/data/headlines", { attempts: 1 });
+    return res.status === 200 ? parseHeadlines(res.body) : [];
+  } catch {
+    return [];
+  }
+}
 
 export async function getApiHealth(timeoutMs = 8000): Promise<HealthResult> {
   try {
@@ -187,6 +225,29 @@ export const getRunForecasts = (id: number): Promise<Result<{ total: number; ite
   getJson(`/forecasts?run_id=${id}&limit=200`, parseForecastPage);
 export const getLatestForecast = (indicator: ForecastId, model: string, horizon: number): Promise<Result<LatestForecast>> =>
   getJson(`/forecasts/latest?indicator=${indicator}&model=${model}&horizon=${horizon}`, parseLatest);
+export async function forecastBatch(indicator: ForecastId, pairs: { model: string; horizon: number }[]) {
+  const individual = () => Promise.all(pairs.map(p => getLatestForecast(indicator, p.model, p.horizon)));
+  if (pairs.length < 2 || pairs.length > 16) return individual();
+  const query = new URLSearchParams({ indicator });
+  for (const pair of pairs) {
+    query.append("model", pair.model);
+    query.append("horizon", String(pair.horizon));
+  }
+  const result = await getJson("/forecasts/batch?" + query, (body) => {
+    if (!Array.isArray(body) || body.length !== pairs.length) return null;
+    const rows: LatestForecast[] = [];
+    for (const [i, raw] of body.entries()) {
+      const item = parseLatest(raw);
+      if (!item || (item.run && (item.run.model !== pairs[i].model || item.run.indicator !== indicator ||
+        item.run.horizon < pairs[i].horizon))) return null;
+      rows.push(item);
+    }
+    return rows;
+  });
+  if (!result.ok) return result.error === "Not found" ? individual() : pairs.map(() => result);
+  return result.data.map(data => ({ ok: true as const, data }));
+}
+
 export const getComparison = (indicator: ForecastId, horizon: number): Promise<Result<Comparison>> =>
   getJson(`/comparison?indicator=${indicator}&horizon=${horizon}`, parseComparison);
 /** V4: status of each of the eight algorithms for one indicator (an older API answers 404/422 -> not ok). */

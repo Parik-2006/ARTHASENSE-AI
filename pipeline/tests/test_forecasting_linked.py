@@ -87,9 +87,21 @@ def test_training_data_and_target_only_change_for_a_composite():
     )
     assert target_code(ts) == CUR == INDICATORS["cpi"]
     assert training_data(cur) is None and target_code(cur) == CUR
-    # A single series keeps exactly the configuration keys it had before (WPI/IIP experiment ids stay the same).
+    # The additive evaluation metadata is independent of linked-series provenance.
     rec = backtest_records(cur, "cpi", "naive", (1,), initial_train=12)[0]
-    assert set(rec.config) == {"initial_train", "step", "window", "levels", "model", "diagnostics"}
+    assert set(rec.config) == {
+        "initial_train",
+        "step",
+        "window",
+        "levels",
+        "model",
+        "diagnostics",
+        "origin_counts",
+        "evaluation_policy",
+        "actual_policy",
+        "pipeline_version",
+    }
+    assert rec.config["evaluation_policy"] == "retrospective_latest"
     assert rec.target_series_code == CUR
 
 

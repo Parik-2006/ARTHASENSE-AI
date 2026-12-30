@@ -10,6 +10,17 @@ import {
   readFetchPolicy,
 } from "@/lib/api-config";
 
+describe("Verified economic release metadata", () => {
+  it("accepts published and pending metadata and rejects unsafe or malformed fields", async () => {
+    const { parseHeadlines } = await import("./api");
+    const row = { indicator: "GDP", period: "2026-07-01", base_year: "2022-23", retrieved_at: "2026-12-01", published_at: null,
+      next_release: null, checked_at: null, revised_periods: 0, classification: null };
+    expect(parseHeadlines([row, { ...row, classification: "provisional" }])).toHaveLength(2);
+    expect(parseHeadlines([{ ...row, classification: "private-error" }, { ...row, period: "unknown" }, null])).toEqual([]);
+    expect(parseHeadlines({ error: "unavailable" })).toEqual([]);
+  });
+});
+
 describe("URL handling", () => {
   it("defaults to the local API and strips whitespace and trailing slashes", () => {
     expect(normalizeBaseUrl(undefined)).toBe(LOCAL_API_URL);
@@ -124,7 +135,7 @@ describe("API client against a mocked backend (cold start, retries, errors)", ()
     const f = vi.fn(async () => Promise.reject(new Error("ECONNRESET")));
     vi.stubGlobal("fetch", f);
     const { getIndicator } = await import("@/lib/api");
-    expect(await getIndicator("iip")).toEqual({ ok: false, error: "ECONNRESET" });
+    expect(await getIndicator("iip")).toEqual({ ok: false, error: "Service unavailable. Retry shortly." });
     expect(f).toHaveBeenCalledTimes(3);
   });
 
@@ -135,7 +146,8 @@ describe("API client against a mocked backend (cold start, retries, errors)", ()
     const { getIndicator, apiConfigProblem } = await import("@/lib/api");
     const r = await getIndicator("cpi");
     delete process.env.VERCEL;
-    expect(r.ok === false && r.error).toContain("ARTHASENSE_API_URL is not set on Vercel");
+    expect(r).toEqual({ ok: false, error: "Service configuration unavailable." });
+    expect(JSON.stringify(r)).not.toContain("ARTHASENSE_API_URL");
     expect(apiConfigProblem).toBeTypeOf("function");
   });
 

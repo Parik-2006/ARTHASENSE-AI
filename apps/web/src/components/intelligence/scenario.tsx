@@ -60,7 +60,7 @@ export function ScenarioCalculator({ starts }: { starts: ScenarioStart[] }) {
       {!valid ? (
         <p role="alert" className="text-sm text-warn">Enter a monthly change between -10 and 10 and a whole number of months from 1 to 12.</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Hypothetical index path, scroll horizontally">
           <table className="w-full min-w-[24rem] text-sm">
             <caption className="sr-only">Hypothetical index path</caption>
             <thead>

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import "./studio.css";
 import { Suspense } from "react";
 import { ForecastingSubNav } from "@/components/forecasting/subnav";
 

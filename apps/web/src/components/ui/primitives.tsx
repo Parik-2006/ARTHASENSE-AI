@@ -37,7 +37,7 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <section className={`rounded-md border border-rule bg-surface ${className}`}>
+    <section className={`paper rounded-md border border-rule bg-surface ${className}`}>
       {title && (
         <h2 className="border-b border-rule px-5 py-3 text-sm font-semibold tracking-tight">{title}</h2>
       )}
@@ -46,29 +46,6 @@ export function Panel({
         <div className="border-t border-rule px-5 py-2 text-xs text-ink-muted">{footnote}</div>
       )}
     </section>
-  );
-}
-
-/** Honest empty state: says exactly what is missing and when it arrives. */
-export function EmptyState({
-  title,
-  children,
-  milestone,
-}: {
-  title: string;
-  children?: ReactNode;
-  milestone?: string;
-}) {
-  return (
-    <div className="rounded-md border border-dashed border-rule bg-surface px-6 py-10 text-center">
-      <p className="font-serif text-xl font-semibold">{title}</p>
-      {children && <div className="mx-auto mt-2 max-w-xl text-sm text-ink-muted">{children}</div>}
-      {milestone && (
-        <p className="mt-4 text-xs uppercase tracking-[0.12em] text-ink-muted">
-          Planned in milestone <span className="figure text-ink">{milestone}</span>
-        </p>
-      )}
-    </div>
   );
 }
 
@@ -98,7 +75,7 @@ const TONE_GLYPH: Record<StatusTone, string> = { ok: "●", warn: "▲", down: "
 export function StatusPill({ tone, children }: { tone: StatusTone; children: ReactNode }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-xs font-medium ${TONE_CLASS[tone]}`}
+      className={`status-tag inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-xs font-medium ${TONE_CLASS[tone]}`}
     >
       <span aria-hidden>{TONE_GLYPH[tone]}</span>
       {children}

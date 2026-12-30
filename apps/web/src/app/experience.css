@@ -1,0 +1,308 @@
+:root {
+  --rhythm: clamp(16px, 2vw, 28px);
+  --tap: 44px;
+  --line: color-mix(in srgb, var(--accent) 23%, var(--rule));
+}
+#main {
+  font-variant-numeric: tabular-nums;
+}
+#main :is(h1, h2, h3) {
+  text-wrap: balance;
+}
+#main :is(button, select, input, summary),
+.mast :is(button, summary, a) {
+  transition:
+    background-color 0.16s,
+    color 0.16s,
+    box-shadow 0.16s,
+    border-color 0.16s;
+}
+#main :is(button, select, summary):not(:disabled) {
+  cursor: pointer;
+}
+#main :is(button, select, input):disabled {
+  cursor: not-allowed;
+}
+#main :is(button, select):enabled:hover {
+  box-shadow: 0 0 0 2px var(--line);
+}
+#main :is(button, .action):active {
+  translate: 0 1px;
+}
+#main :focus-visible,
+.mast :focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+#main input[type="range"] {
+  accent-color: var(--accent);
+}
+#main :where(table) {
+  font-size: 0.92rem;
+}
+#main :where(tbody tr:hover) {
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+.mast .nav-list {
+  width: 258px;
+  max-height: 75dvh;
+  overflow: auto;
+}
+#mobile-nav summary,
+.mast .nav-list a {
+  min-height: var(--tap);
+  padding: 12px 14px;
+}
+#mobile-nav summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+#mobile-nav details {
+  border-top: 1px solid var(--rule);
+}
+#mobile-nav details a {
+  padding-left: 26px;
+}
+.mast :is(.nav-list, #mobile-nav, .release-link) a[aria-current] {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.home .instrument a.origin-link {
+  color: inherit;
+  display: inline-block;
+  font-size: 0.86rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  margin-top: 8px;
+}
+.home .questions {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-top: var(--rhythm);
+}
+.home .questions a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--surface);
+  padding: 12px 16px;
+  min-height: 54px;
+  border-radius: var(--radius);
+  border: 1px solid var(--rule);
+}
+.home .questions a:after {
+  content: "↗";
+  font-size: 1.15rem;
+}
+.home .questions a:hover {
+  border-color: var(--accent);
+}
+.morning,
+.release-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-block: var(--space, 24px);
+}
+.morning article,
+.release-grid li {
+  background: var(--surface);
+  padding: var(--rhythm);
+  border-radius: var(--radius);
+  border: 1px solid var(--rule);
+}
+.morning .discovery {
+  background: var(--soft);
+}
+.morning h2 {
+  margin-block: 12px;
+}
+.morning p,
+.morning details,
+.morning button,
+.release-grid p {
+  margin-block: 8px;
+}
+.morning button {
+  font-weight: 550;
+  color: var(--accent);
+  min-height: 44px;
+  background: var(--surface);
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.morning a,
+.release-grid a,
+.source-nav a {
+  color: var(--accent);
+  display: inline-block;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  padding-block: 10px;
+}
+.choices,
+.follow-row,
+.source-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.follow-row {
+  justify-content: space-between;
+  border-top: 1px solid var(--rule);
+}
+.source-nav {
+  gap: 6px 24px;
+}
+.release-grid li {
+  background: var(--bg);
+  font-size: 0.95rem;
+}
+.release-grid strong {
+  font: 600 1.6rem var(--font-serif);
+}
+.release-grid small {
+  color: var(--ink-muted);
+  font-size: 0.85rem;
+}
+#main .research .book .big,
+#main .life .big {
+  letter-spacing: -0.035em;
+}
+#main .journey .story small {
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+#main .book .tagline {
+  line-height: 1.55;
+}
+#main .book .folio,
+#main .studio.paper,
+#main .life .pad {
+  border-radius: var(--radius);
+}
+#main :is(.life, .book, .studio, .journey, .home) :is(button, select, summary) {
+  min-height: 40px;
+}
+#main .book .row.tabs {
+  border: 0;
+}
+#main .book .row.tabs button {
+  flex: 1 1 auto;
+}
+#main .book .tracklist button {
+  line-height: 1.28;
+}
+.controls-fold {
+  margin-block: 12px;
+}
+.controls-fold summary {
+  color: var(--accent);
+  font-weight: 550;
+  padding: 10px 0;
+}
+@media (max-width: 900px) {
+  .home .questions {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .home .questions a {
+    padding: 10px;
+    font-size: 0.9rem;
+  }
+  #main
+    :is(.life, .book, .studio, .journey, .home, .research)
+    :is(button, select, summary, input:not([type="checkbox"], [type="radio"])) {
+    min-height: var(--tap);
+  }
+  #main input:not([type="range"]),
+  #main select {
+    font-size: 1rem;
+  }
+  #main .book .row.tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  #main .book .row.tabs button {
+    white-space: normal;
+    padding: 6px;
+    line-height: 1.3;
+  }
+}
+@media (max-width: 700px) {
+  .morning,
+  .release-grid {
+    grid-template-columns: 1fr;
+  }
+  .home .questions {
+    margin-top: 0;
+  }
+  #main {
+    padding-top: 20px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #main details[open] > :not(summary),
+  #main .instrument svg,
+  #main .studio svg[role="img"],
+  #main .book .rail {
+    animation: enter-data 0.28s ease-out;
+  }
+  @keyframes enter-data {
+    from {
+      opacity: 0.7;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::after,
+  *::before {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+    translate: none !important;
+  }
+}
+
+.worked {
+  padding: 14px 16px;
+  border-left: 3px solid var(--accent);
+  background: var(--soft);
+}
+#activity .stages button[aria-pressed="true"] {
+  box-shadow: inset 0 -3px currentColor;
+}
+#activity .industry[aria-pressed="true"] {
+  font-weight: 650;
+}
+#activity .heat button[aria-pressed="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+#main .studio .reveal {
+  border-inline-start: 4px solid var(--accent);
+}
+
+.release-grid li {
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.release-grid li > div:last-child {
+  margin-top: auto;
+  padding-top: 0.75rem;
+}
+.release-grid small {
+  line-height: 1.6;
+}

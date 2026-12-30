@@ -28,7 +28,7 @@ const models: ModelInfo[] = [
   { id: "ets", name: "ETS (damped trend)", family: "statistical", explanation: "Exponential smoothing explained.", min_train: 12, status: "evaluated", unavailable_reason: null, completed_runs: 4, is_baseline: false },
   { id: "naive", name: "Naive", family: "baseline", explanation: "Latest value repeats.", min_train: 1, status: "evaluated", unavailable_reason: null, completed_runs: 4, is_baseline: true },
 ];
-const stored = [{ model: "ets", run: run({ kind: "forecast", horizon: 3 }), items: [fc("2026-11-01", 120, 1, 118), fc("2026-12-01", 121, 2, 118), fc("2027-01-01", 122, 3, 117)] }];
+const stored = [{ model: "ets", run: run({ kind: "forecast", horizon: 3, evaluation_runs: { 3: 32 } }), items: [fc("2026-11-01", 120, 1, 118), fc("2026-12-01", 121, 2, 118), fc("2027-01-01", 122, 3, 117)] }];
 
 const obs = history.map((h) => ({ period: h.period, index: h.index, rate: null, indexSource: null, rateSource: null }));
 const source = sourceFor(WPI_CONFIG, null);
@@ -39,7 +39,7 @@ const props = (over: Record<string, unknown> = {}) => ({
 
 // Evidence comes from ONE comparison group that holds the model and the naive baseline (identical origins).
 const cmpGroup = (over: Partial<ComparisonGroup> = {}, ets: Record<string, number> = { mae: 2.0, rmse: 2.5, mase: 1.1, smape: 1.5, coverage_80: 0.8, coverage_95: 0.95 }): ComparisonGroup => ({
-  group_id: "core-3", indicator: "wpi", horizon: 3, evaluation_start: "2024-10-01", evaluation_end: "2026-10-01", n_origins: 23, comparable: true, rankable: true,
+  group_id: "core-3", dataset_fingerprint: "d", indicator: "wpi", horizon: 3, evaluation_start: "2024-10-01", evaluation_end: "2026-10-01", n_origins: 23, comparable: true, rankable: true,
   best: {}, warnings: [], models: [
     { run_id: 31, model: "naive", model_name: "Naive", is_baseline: true, n_origins: 23, runtime_seconds: 0.1, metrics: { mae: 2.4, coverage_80: 0.7, coverage_95: 0.9 }, vs_baseline_mae_pct: null },
     { run_id: 32, model: "ets", model_name: "ETS (damped trend)", is_baseline: false, n_origins: 23, runtime_seconds: 1, metrics: ets, vs_baseline_mae_pct: -16.7 },

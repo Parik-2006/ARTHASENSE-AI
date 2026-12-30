@@ -1,17 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, useMemo } from "react";
+import { useMemo } from "react";
 import { HelpTip } from "@/components/guide/help-tip";
-import { Sparkline } from "@/components/indicators/indicator-summary";
-import { gdpSource } from "@/components/indicators/detail/indicator-detail";
+import { Pulse } from "./pulse";
+import { Pillars } from "./pillars";
+import { currentSeries } from "./pulse-data";
+import { gdpSource, inLakhCrore } from "@/lib/forecast-meta";
 import { useRange } from "@/components/indicators/detail/use-range";
 import { CalcExplainer } from "@/components/overview/calc-explainer";
 import { TimeChart } from "@/components/overview/time-chart";
 import { Empty, SectionShell, Seg } from "@/components/overview/v3/ui";
 import { ClassBadge, periodSpan, SourceAttribution } from "@/components/source/source-attribution";
 import { deriveGdp, type GdpResult, type GdpRow, quarterLabel, quarterShort } from "@/lib/gdp";
-import { formatIndex, formatPeriod, formatTimestamp } from "@/lib/indicator";
+import { formatPeriod, formatTimestamp } from "@/lib/indicator";
 import { explainGdp, explainLevel, explainRate, monthlyWindow, pathFor, quarterWindow, VIEW_COLOR, VIEW_KEYS, VIEW_NAME, type ViewKey } from "@/lib/indicator-view";
 import { derive, type Derived, seedCustomRange } from "@/lib/overview";
 import type { IndicatorBundle } from "@/lib/overview-data";
@@ -23,13 +25,6 @@ const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-
 
 /** "Compare economic trends" always shows this calendar year (product decision, 2026-11-23). */
 export const COMPARE_YEAR = 2026;
-
-const ONE_LINE: Record<ViewKey, string> = {
-  cpi: "Prices households pay for everyday goods and services.",
-  wpi: "Prices of goods traded in bulk, before they reach shoppers.",
-  iip: "Output of factories, mines and power plants.",
-  gdp: "Value of everything the economy produces, after removing price changes.",
-};
 
 /** One stored official series (base year) of an indicator, prepared for Section 2. */
 interface SegView {
@@ -86,55 +81,22 @@ export function OverviewFinal({ bundles, gdp }: { bundles: IndicatorBundle[]; gd
   const { sel, bar, go, params } = useRange(() => seedCustomRange(prepared.map((p) => p.rows.filter((r) => r.index !== null))));
   const byKey = (k: ViewKey) => prepared.find((p) => p.b.key === k);
 
+  const series = useMemo(()=>currentSeries(bundles,gdp),[bundles,gdp]);
   return (
     <>
-      {Indicators()}
-      {Changes()}
-      {Compare()}
+      <Pulse series={series} />
+      <Pillars series={series} explain={k=><CalcExplainer explanation={explainFor(k)} terms={termsFor(k)} testId={`explain-${k}`} />} />
+      <details className="analysis-fold" open={Boolean(params.get("chg")||params.get("range")||params.get("chgs"))}>
+        <summary>Explore historical levels, growth and earlier base years</summary>
+        {Changes()}
+      </details>
+      <details className="analysis-fold">
+        <summary>Compare all four indicators by quarter</summary>
+        {Compare()}
+      </details>
     </>
   );
 
-  // ============================== Section 1: key indicators ==============================
-  function Indicators() {
-    return (
-      <SectionShell id="indicators" tour="cards" title="Key economic indicators" intro="The latest official figure for each indicator. Select a card to explore its history.">
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {VIEW_KEYS.map((k) => (
-            <li key={k} className="flex min-w-0 flex-col">
-              {k === "gdp" ? GdpCard() : MonthlyCard({ p: byKey(k), k })}
-              <div className="rounded-b-md border border-t-0 border-rule bg-surface px-4 pb-2 pt-0.5">
-                <CalcExplainer explanation={explainFor(k)} terms={termsFor(k)} testId={`explain-${k}`} />
-              </div>
-            </li>
-          ))}
-        </ul>
-      </SectionShell>
-    );
-  }
-
-  function CardLink(k: ViewKey, footer: ReactNode, children: ReactNode) {
-    return (
-      <Link
-        href={pathFor(k)}
-        data-testid={`card-${k}`}
-        className={`group flex flex-1 flex-col rounded-t-md border border-b-0 border-rule border-t-4 bg-surface p-4 transition-colors hover:border-accent ${focusRing}`}
-        style={{ borderTopColor: VIEW_COLOR[k] }}
-      >
-        <span className="flex items-baseline justify-between gap-2">
-          <span className="text-lg font-semibold">
-            <abbr title={VIEW_NAME[k].full} className="no-underline">{VIEW_NAME[k].short}</abbr>
-          </span>
-          <span aria-hidden className="text-sm text-ink-muted transition-transform group-hover:translate-x-0.5">View details →</span>
-        </span>
-        <span className="text-xs text-ink-muted">{VIEW_NAME[k].full}</span>
-        <span className="mt-1 text-sm">{ONE_LINE[k]}</span>
-        {children}
-        <span className="mt-auto pt-3 text-xs text-ink-muted">{footer}</span>
-      </Link>
-    );
-  }
-
-  /** Calculation explanation of the figure a card shows (same latest row, same series, same precision). */
   function explainFor(k: ViewKey): Explanation | null {
     if (k === "gdp") return gdp.ok ? gdpExplanation(gdpRows, gdp.data.baseYear, { name: "MoSPI (NSO) National Accounts", url: gdp.data.sourceUrl ?? "https://www.mospi.gov.in/", retrieved: day(gdpSource(gdp.data).retrievedAt) }) : null;
     const p = byKey(k);
@@ -148,84 +110,6 @@ export function OverviewFinal({ bundles, gdp }: { bundles: IndicatorBundle[]; gd
     return ["index-value", "base-year", "yoy", ...(k === "iip" ? [] : ["inflation"]), k === "wpi" ? "calculated" : "official", "percentage-points", "current-legacy", "source"];
   }
 
-  function MonthlyCard({ p, k }: { p: Prep | undefined; k: Exclude<ViewKey, "gdp"> }) {
-    const seg = p?.b.segments[0];
-    const valid = p ? p.rows.filter((r) => r.index !== null) : [];
-    const last = valid[valid.length - 1];
-    const rateRow = p ? [...p.rows].reverse().find((r) => rateOf(p, r) !== null) : undefined;
-    // Shown with the source's own precision (WPI/IIP indices and IIP growth have one decimal), never extra digits.
-    const idxDp = seriesPrecision(valid.map((r) => r.index));
-    const rateDp = p?.official ? seriesPrecision(p.rows.map((r) => r.rate)) : 2;
-    const footer =
-      p && seg ? (
-        <>
-          Source: {p.b.source.short} · base {seg.baseYear} · published monthly
-          {day(p.b.source.retrievedAt) && <> · retrieved {day(p.b.source.retrievedAt)}</>}
-        </>
-      ) : (
-        <>Source: MoSPI</>
-      );
-    return (
-      CardLink(
-        k,
-        footer,
-        !p || p.b.error ? (
-          <span role="alert" className="mt-3 text-sm text-up">Data could not be loaded right now.</span>
-        ) : !last ? (
-          <span className="mt-3 text-sm text-ink-muted">No observations are stored yet.</span>
-        ) : (
-          <span className="mt-3 flex items-end justify-between gap-2">
-            <span className="min-w-0">
-              <span className="figure block text-3xl font-medium tracking-tight">{last.index === null ? formatIndex(null) : fixed(last.index, idxDp)}</span>
-              <span className="block text-xs text-ink-muted">Index, base {seg!.baseYear} = 100 · {formatPeriod(last.period, true)}</span>
-              {rateRow && (
-                <span className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
-                  <span className="figure font-medium">{fixed(rateOf(p, rateRow) as number, rateDp)}%</span>
-                  <span className="text-xs text-ink-muted">{k === "iip" ? "growth" : "inflation"}, year-on-year · {formatPeriod(rateRow.period)}</span>
-                  <ClassBadge cls={p.official ? "official" : "calculated"} />
-                </span>
-              )}
-            </span>
-            <Sparkline values={valid.slice(-24).map((r) => ({ n: r.n, v: r.index as number }))} />
-          </span>
-        ),
-      )
-    );
-  }
-
-  function GdpCard() {
-    const growth = gdpRows.filter((r) => r.growthOfficial !== null);
-    const last = growth[growth.length - 1];
-    return (
-      CardLink(
-        "gdp",
-        gdp.ok ? (
-          <>
-            Source: MoSPI (NSO) National Accounts · base {gdp.data.baseYear} · published quarterly
-            {day(gdpSource(gdp.data).retrievedAt) && <> · retrieved {day(gdpSource(gdp.data).retrievedAt)}</>}
-          </>
-        ) : (
-          <>Source: MoSPI (NSO) National Accounts</>
-        ),
-        gdp.ok && last ? (
-          <span className="mt-3 flex items-end justify-between gap-2">
-            <span className="min-w-0">
-              <span className="figure block text-3xl font-medium tracking-tight">{(last.growthOfficial as number).toFixed(1)}%</span>
-              <span className="block text-xs text-ink-muted">Real GDP growth, year-on-year · {quarterLabel(last.n)}</span>
-              <span className="mt-1 inline-flex"><ClassBadge cls="official" /></span>
-            </span>
-            <Sparkline stepMonths={3} values={growth.slice(-12).map((r) => ({ n: r.n, v: r.growthOfficial as number }))} />
-          </span>
-        ) : (
-          <span role="status" data-testid="gdp-unavailable" className="mt-3 rounded border border-dashed border-rule p-2 text-sm text-ink-muted">
-            GDP data is not available yet. No figure is shown until official quarterly GDP is stored.
-          </span>
-        ),
-      )
-    );
-  }
-
-  // ============================== Section 2: how are things changing ==============================
   function Changes() {
     // Default: the first indicator that actually has a year-on-year figure stored (never open on an empty panel).
     const hasRate = (x: ViewKey) => (x === "gdp" ? gdpRows.some((r) => r.growthOfficial !== null) : !!byKey(x)?.rows.some((r) => rateOf(byKey(x)!, r) !== null));
@@ -385,7 +269,7 @@ export function OverviewFinal({ bundles, gdp }: { bundles: IndicatorBundle[]; gd
           {w.tooShort ? (
             <Empty>GDP is quarterly, so a 2-month range cannot contain a full quarter. Choose 3M or longer.</Empty>
           ) : w.rows.some((r) => r.level !== null) ? (
-            <TimeChart kind="bars" barColor="series" digits={2} stepMonths={3} formatN={quarterShort} tipExtra={(n) => [quarterLabel(n).replace(/^Q\d FY\S+ /, ""), "Constant 2022-23 prices", "Official (MoSPI NSO)"]} series={[{ key: "gdp", label: "Real GDP (₹ lakh crore)", stroke: VIEW_COLOR.gdp, points: w.rows.map((r) => ({ n: r.n, v: r.level === null ? null : r.level / 1e5 })) }]} yLabel="₹ lakh crore, constant prices" description={`Real GDP level by quarter, ${period}.`} />
+            <TimeChart kind="bars" barColor="series" digits={2} stepMonths={3} formatN={quarterShort} tipExtra={(n) => [quarterLabel(n).replace(/^Q\d FY\S+ /, ""), "Constant 2022-23 prices", "Official (MoSPI NSO)"]} series={[{ key: "gdp", label: "Real GDP (₹ lakh crore)", stroke: VIEW_COLOR.gdp, points: w.rows.map((r) => ({ n: r.n, v: r.level === null ? null : inLakhCrore(r.level) })) }]} yLabel="₹ lakh crore, constant prices" description={`Real GDP level by quarter, ${period}.`} />
           ) : (
             <Empty>No GDP level is stored in this range.</Empty>
           )}

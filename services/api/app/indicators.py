@@ -80,11 +80,14 @@ def iip_codes(base_year: str, sector: str) -> tuple[str, str]:
 _SQL = """
 SELECT code, period_date, value, release_key, retrieved_at, published_at, status FROM (
   SELECT DISTINCT ON (s.code, o.period_date)
-         s.code, o.period_date, o.value, r.release_key, r.retrieved_at, r.published_at, o.status
+         s.code, o.period_date, o.value, r.release_key, r.retrieved_at, coalesce(e.published_at,r.published_at) AS published_at,
+         coalesce(e.classification,o.status) AS status
     FROM observations o
     JOIN series s ON s.id = o.series_id
     JOIN releases r ON r.id = o.release_id
-   WHERE s.code = ANY(%(codes)s)
+    LEFT JOIN LATERAL (SELECT published_at,classification FROM publication_evidence
+         WHERE observation_id=o.id ORDER BY published_at DESC LIMIT 1) e ON true
+   WHERE s.code = ANY(%(codes)s) AND r.release_key !~* '^synthetic'
      AND (%(start)s::date IS NULL OR o.period_date >= %(start)s::date)
      AND (%(end)s::date IS NULL OR o.period_date <= %(end)s::date)
      AND (%(release_key)s::text IS NULL OR r.release_key = %(release_key)s::text)
@@ -427,7 +430,7 @@ def get_iip(
     """Monthly IIP for one base year and one category. Categories are never merged."""
     _check_dates(start, end)
     if sector not in IIP_BASES[base_year]:
-        raise HTTPException(status_code=422, detail=f"sector {sector!r} does not exist for base {base_year}")
+        raise HTTPException(status_code=422, detail="Sector unavailable for this base year.")
     codes = list(iip_codes(base_year, sector))
     rows = _fetch(query_series_rows, codes, start, end, release_key, limit * 2)
     observations = _iip_observations(_by_period(rows), base_year, sector, limit)
@@ -537,7 +540,7 @@ class GdpResponse(BaseModel):
     geography: str = "India"
     seasonally_adjusted: bool = False
     source: Source = Source()
-    source_url: str = NAS_SOURCE_URL
+    source_url: str = NAS_SOURCE_URL + "&indicator_code=5&limit=100&page=1"
     publisher_note: str = "National Accounts Division, National Statistics Office (NSO), MoSPI"
     count: int
     observations: list[GdpObservation]
@@ -566,7 +569,7 @@ class GvaResponse(BaseModel):
     measure: str = "Gross value added by industry, constant 2022-23 prices (real)"
     unit: str = "percent, year-on-year (official)"
     source: Source = Source()
-    source_url: str = NAS_SOURCE_URL
+    source_url: str = NAS_SOURCE_URL + "&indicator_code=21&limit=100&page=1"
     industries: list[GvaIndustry]
     limitations: list[str] = [
         *NAS_LIMITATIONS[:4],

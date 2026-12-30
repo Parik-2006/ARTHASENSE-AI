@@ -1,4 +1,6 @@
 "use client";
+import { gdpSource, inLakhCrore } from "@/lib/forecast-meta";
+import { Links } from "@/components/research/ui";
 
 import { useSearchParams } from "next/navigation";
 import { type ReactNode, useMemo } from "react";
@@ -7,7 +9,7 @@ import { useRange } from "@/components/indicators/detail/use-range";
 import { TimeChart } from "@/components/overview/time-chart";
 import { downloadCsv, Empty } from "@/components/overview/v3/ui";
 import { ClassBadge, periodSpan, SourceAttribution } from "@/components/source/source-attribution";
-import { deriveGdp, fiscalQuarterOf, type GdpData, type GdpResult, type GdpRow, type GvaResult, quarterLabel, quarterShort } from "@/lib/gdp";
+import { deriveGdp, fiscalQuarterOf, type GdpResult, type GdpRow, type GvaResult, quarterLabel, quarterShort } from "@/lib/gdp";
 import { formatIndex, formatPeriod, latestObservation } from "@/lib/indicator";
 import type { IndicatorConfig } from "@/lib/indicators";
 import {
@@ -187,7 +189,7 @@ export function MonthlyDetail({ config, bundles }: { config: IndicatorConfig; bu
           <p className="font-serif text-xl font-semibold">Unable to load {config.shortName} data right now.</p>
           <p className="mt-2 text-sm text-ink-muted">The data service did not answer. No figures are shown rather than old or estimated ones. Please try again later.</p>
         </div>
-        <Tutorial k={k} />
+        <Links code={k} /><Tutorial k={k} />
       </div>
     );
   }
@@ -235,8 +237,9 @@ export function MonthlyDetail({ config, bundles }: { config: IndicatorConfig; bu
     r.period, r.index, ...(rateOfficial ? [r.rate] : []), f4(r.yoyCalc), f4(r.mom),
     ...(k === "iip" ? [sectorKey] : []), data.baseYear, ids[0], config.publisher, r.releaseKey, r.retrievedAt, r.sourceStatus ?? null,
   ]); // prettier-ignore
-  const flagged = w.rows.filter((r) => r.sourceStatus && r.sourceStatus !== "source_final");
+  const flagged = w.rows.filter((r) => r.sourceStatus?.startsWith("source_status_"));
 
+  const documented = w.rows.filter((r) => ["provisional", "quick", "revised", "final"].includes(r.sourceStatus ?? ""));
   const rangeLatest = [...w.rows].reverse().find((r) => r.index !== null) ?? null;
   const rangeRate = [...w.rows].reverse().find((r) => pick(r) !== null) ?? null;
 
@@ -288,6 +291,9 @@ export function MonthlyDetail({ config, bundles }: { config: IndicatorConfig; bu
         </p>
       )}
       {short && <p className="-mt-2 text-xs text-warn">{short}</p>}
+      {documented.length > 0 && (
+        <p className="text-sm text-ink-muted">Release status · {documented.map((r) => `${formatPeriod(r.period)} (${r.sourceStatus})`).join(", ")}</p>
+      )}
       {flagged.length > 0 && (
         <p className="-mt-2 text-xs text-warn">
           The source flags {flagged.map((r) => `${formatPeriod(r.period)} (${(r.sourceStatus ?? "").replace("source_status_", "")})`).join(", ")} in this range. The flag is kept exactly as published; the source API does not define it (see Known limitations under Source details).
@@ -348,7 +354,7 @@ export function MonthlyDetail({ config, bundles }: { config: IndicatorConfig; bu
         rows={[...w.rows].reverse().map((r) => [formatPeriod(r.period, true), r.index === null ? null : r.index.toFixed(2), pick(r) === null ? null : (pick(r) as number).toFixed(2)])}
       />
       <SourceAttribution cls="official" sources={[src]} period={period} units={`Index, base ${data.baseYear} = 100; rates in %`} method={rateOfficial ? undefined : "Inflation rate calculated by ArthaSense from the official index."} />
-      <Tutorial k={k} />
+      <Links code={k} /><Tutorial k={k} />
     </div>
   );
 }
@@ -366,26 +372,6 @@ const GVA_SHORT: Record<string, string> = {
   financial: "Financial & real estate",
   public: "Public administration & other",
 };
-
-export function gdpSource(d: GdpData): SourceInfo {
-  const at = d.observations.map((o) => o.retrievedAt).filter((x): x is string => !!x).sort();
-  return {
-    short: "MoSPI (NSO) National Accounts",
-    publisher: "National Statistics Office (NSO), Ministry of Statistics and Programme Implementation (MoSPI), Government of India",
-    dataset: `Quarterly estimates of GDP and GVA, ${d.measure}`,
-    url: d.sourceUrl,
-    publisherUrl: "https://www.mospi.gov.in/",
-    seriesIds: ["mospi.nas.2022-23.india.gdp.real.level", "mospi.nas.2022-23.india.gdp.real.growth_yoy"],
-    channel: "MoSPI eSankhyiki API (National Accounts), stored in ArthaSense PostgreSQL and served by the ArthaSense API",
-    coverage: d.geography,
-    baseYear: d.baseYear,
-    retrievedAt: at.length ? at[at.length - 1] : null,
-    publishedAt: null,
-    snapshots: new Set(d.observations.map((o) => o.releaseKey).filter(Boolean)).size,
-    revision: "Quarterly GDP estimates are revised in later releases; the source API gives no revision flag.",
-    limitations: d.limitations,
-  };
-}
 
 export function GdpDetail({ gdp, gva }: { gdp: GdpResult; gva: GvaResult }) {
   const search = useSearchParams();
@@ -464,7 +450,7 @@ export function GdpDetail({ gdp, gva }: { gdp: GdpResult; gva: GvaResult }) {
             <Empty>Not available: GDP is not stored.</Empty>
           </ChartCard>
         </div>
-        <Tutorial k="gdp" />
+        <Links code="gdp" /><Tutorial k="gdp" />
       </div>
     );
   }
@@ -474,7 +460,8 @@ export function GdpDetail({ gdp, gva }: { gdp: GdpResult; gva: GvaResult }) {
   const levels = w.rows.filter((r) => r.level !== null);
   const growth = w.rows.filter((r) => r.growthOfficial !== null);
   const period = w.rows.length ? (w.rows.length === 1 ? quarterLabel(w.rows[0].n) : `${quarterShort(w.rows[0].n)} – ${quarterShort(w.rows[w.rows.length - 1].n)}`) : "no quarters";
-  const src = { ...gdpSource(data), dataset: ind ? `Quarterly GVA by industry (${ind.label}), constant 2022-23 prices` : gdpSource(data).dataset, seriesIds: ind ? [`mospi.nas.2022-23.india.gva.${ind.key}.real.level`, `mospi.nas.2022-23.india.gva.${ind.key}.real.growth_yoy`] : gdpSource(data).seriesIds };
+  const baseSource = gdpSource(data);
+  const src = { ...baseSource, dataset: ind ? `Quarterly GVA by industry (${ind.label}), constant 2022-23 prices` : baseSource.dataset, seriesIds: ind ? [`mospi.nas.2022-23.india.gva.${ind.key}.real.level`, `mospi.nas.2022-23.india.gva.${ind.key}.real.growth_yoy`] : baseSource.seriesIds };
   const short = shortfallNote(w.requestedQuarters, growth.length, "quarter");
   const lastLevel = levels[levels.length - 1] ?? null;
   const lastGrowth = growth[growth.length - 1] ?? null;
@@ -504,7 +491,7 @@ export function GdpDetail({ gdp, gva }: { gdp: GdpResult; gva: GvaResult }) {
           {w.tooShort ? (
             <Empty>A 2-month range is shorter than one quarter. GDP is quarterly, so choose 3M or longer.</Empty>
           ) : levels.length ? (
-            <TimeChart kind="bars" barColor="series" digits={2} stepMonths={3} formatN={quarterShort} series={[{ key: "lvl", label: `${measureTitle} (₹ lakh crore)`, stroke: VIEW_COLOR.gdp, points: w.rows.map((r) => ({ n: r.n, v: r.level === null ? null : r.level / 1e5 })) }]} yLabel="₹ lakh crore, constant prices" description={`${measureTitle} quarterly level, ${period}.`} />
+            <TimeChart kind="bars" barColor="series" digits={2} stepMonths={3} formatN={quarterShort} series={[{ key: "lvl", label: `${measureTitle} (₹ lakh crore)`, stroke: VIEW_COLOR.gdp, points: w.rows.map((r) => ({ n: r.n, v: r.level === null ? null : inLakhCrore(r.level) })) }]} yLabel="₹ lakh crore, constant prices" description={`${measureTitle} quarterly level, ${period}.`} />
           ) : (
             <Empty>No quarterly level is stored for this range.</Empty>
           )}
@@ -545,7 +532,7 @@ export function GdpDetail({ gdp, gva }: { gdp: GdpResult; gva: GvaResult }) {
         rows={[...w.rows].reverse().map((r) => [quarterLabel(r.n), r.level === null ? null : r.level.toLocaleString("en-IN"), r.growthOfficial === null ? null : r.growthOfficial.toFixed(1)])}
       />
       <SourceAttribution cls="official" sources={[src]} period={period} units="₹ crore at constant 2022-23 prices; growth in % year-on-year" />
-      <Tutorial k="gdp" />
+      <Links code="gdp" /><Tutorial k="gdp" />
     </div>
   );
 }

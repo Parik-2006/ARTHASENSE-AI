@@ -1,3 +1,6 @@
+import {Questions} from "./studio/questions";
+import { LoadingPanel } from "@/components/ui/loading";
+import { inLakhCrore } from "@/lib/forecast-meta";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ForecastExplorer, ReliabilityBanner } from "@/components/forecasting/forecast-explorer";
@@ -13,11 +16,11 @@ import { FORECAST_OVERVIEW_STEPS } from "@/lib/forecast-tours";
 import { changeFrom, FLAT_THRESHOLD_PCT } from "@/lib/forecast-v2";
 import { forecastMeta, impliedYoy } from "@/lib/forecast-meta";
 import { fmt, FORECAST_IDS, FORECAST_NAMES, type ForecastId, loadErrorText, modelDetail, type ModelInfo, periodsText, trainingLine } from "@/lib/forecasting";
-import { DEFINITION } from "@/lib/indicator-view";
+
 
 export const DISCLAIMER =
   "Forecasts are statistical estimates of index levels and real GDP, not official statistics and not guaranteed outcomes. " +
-  "Accuracy figures come from rolling-origin backtests on a short history, so they are indicative.";
+  "Accuracy figures come from retrospective rolling-origin backtests on a short history, so they are indicative.";
 
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
@@ -110,7 +113,7 @@ export function ForecastCard({ s, anchor }: { s: Summary; anchor: boolean }) {
   const big = (v: number) =>
     quarterly ? (
       <span className="whitespace-nowrap">
-        ₹{(v / 100_000).toFixed(2)}
+        ₹{inLakhCrore(v).toFixed(2)}
         <span className="ml-1 whitespace-nowrap text-xs font-normal text-ink-muted">lakh cr</span>
       </span>
     ) : (
@@ -135,6 +138,7 @@ export function ForecastCard({ s, anchor }: { s: Summary; anchor: boolean }) {
           </span>
         )}
       </header>
+      <Questions/><Link href="/forecasting/challenge" className="text-accent underline">Can you beat the AI? Try a historical prediction →</Link>
 
       {sel && last && s.latest ? (
         <>
@@ -282,7 +286,7 @@ function ModelsTable({ models }: { models: ModelInfo[] }) {
 }
 
 async function OverviewData() {
-  const [datas, models, runs] = await Promise.all([Promise.all(FORECAST_IDS.map(loadIndicatorForecast)), getForecastModels(), getRuns("?limit=8&status=completed")]);
+  const [datas, models, runs] = await Promise.all([Promise.all(FORECAST_IDS.map((id) => loadIndicatorForecast(id))), getForecastModels(), getRuns("?limit=8&status=completed")]);
   const sums = datas.map(summarize);
   const firstAvail = sums.find((s) => s.selected)?.id;
   return (
@@ -375,7 +379,7 @@ export function ForecastOverviewPage() {
           </Link>
         </div>
       </header>
-      <Suspense fallback={<div role="status" aria-label="Loading" className="h-80 animate-pulse rounded-md border border-rule bg-surface" />}>
+      <Suspense fallback={<LoadingPanel label="Loading forecast evidence…" />}>
         <OverviewData />
       </Suspense>
       <p className="mt-8 text-xs text-ink-muted">{DISCLAIMER}</p>
@@ -458,12 +462,10 @@ export function ForecastIndicatorPage({ id }: { id: ForecastId }) {
   const config = { shortName: forecastMeta(id).shortName };
   return (
     <>
-      <header className="mb-6 max-w-3xl">
-        <p className="mb-1 text-xs font-medium uppercase tracking-[0.14em] text-accent">Forecast</p>
-        <h1 className="font-serif text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{FORECAST_NAMES[id]}</h1>
-        <p className="mt-2 text-base text-ink-muted">{DEFINITION[id]}</p>
-      </header>
-      <Suspense fallback={<div role="status" aria-label="Loading" className="h-96 animate-pulse rounded-md border border-rule bg-surface" />}>
+      <header className="studio fx-head"><div className="eyeline">{FORECAST_NAMES[id]} · Stored forecasts</div>
+      <h1>What happens next?</h1><Link className="play" href="/forecasting/challenge">Can you beat the AI? ↗</Link></header>
+      <details className="fx-topics"><summary>Explore another indicator</summary><Questions id={id}/></details>
+      <Suspense fallback={<LoadingPanel label="Loading forecast evidence…" />}>
         <IndicatorData id={id} />
       </Suspense>
       <nav aria-label="Related pages" className="mt-8 flex flex-wrap gap-x-4 gap-y-1 text-xs">

@@ -30,7 +30,7 @@ export const SERIES_OPTIONS: Record<IndicatorKey, SeriesOption[]> = {
     { id: "2012", indicator: "cpi", label: "Base 2012 · Legacy", baseYear: "2012", query: `${LIMIT}&series=legacy2012`, role: "legacy", cpiSeries: "legacy2012",
       note: "The previous official series (2012 = 100): one continuous, comparable history from January 2013 to December 2025. MoSPI has stopped publishing it. It is a different base from 2024, so its index levels are not comparable with the Current series." },
     { id: "back", indicator: "cpi", label: "Base 2024 · Official back series", baseYear: "2024", query: `${LIMIT}&series=back`, role: "back", cpiSeries: "back",
-      note: "MoSPI's own back-cast of the all-India general index onto the 2024 base (January 2013 to December 2024). It is shown separately from the Current series and never joined to it." },
+      note: "MoSPI's own back-cast of the all-India general index onto the 2024 base (January 2013 to December 2024). Research tables keep it separate. The purchasing-power calculator can compare same-base levels across these periods." },
   ],
   wpi: [
     { id: "current", indicator: "wpi", label: "Base 2022-23", baseYear: "2022-23", query: LIMIT, role: "current",

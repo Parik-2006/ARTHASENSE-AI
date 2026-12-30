@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import cache
 from typing import Any
 
 from pipeline.forecasting.baselines import Drift, Naive, SeasonalNaive
@@ -170,6 +171,12 @@ def effective_config(
 
 def library_versions() -> dict[str, str]:
     """Versions of the numerical libraries in this process (recorded with every run, outside the experiment id)."""
+    return dict(_installed_versions())
+
+
+@cache
+def _installed_versions() -> tuple[tuple[str, str], ...]:
+    """Cache only installation metadata for the process. Never share mutable run config."""
     import importlib.metadata as md
     import platform
 
@@ -179,7 +186,7 @@ def library_versions() -> dict[str, str]:
             out[pkg] = md.version(pkg)
         except md.PackageNotFoundError:
             out[pkg] = "not installed"
-    return out
+    return tuple(out.items())
 
 
 def get_spec(model_id: str) -> ModelSpec:

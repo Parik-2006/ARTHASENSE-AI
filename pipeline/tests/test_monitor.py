@@ -241,6 +241,131 @@ def test_store_crash_is_logged_and_does_not_stop_other_targets(db, monkeypatch, 
         ).fetchall()
     assert [r[0] for r in runs] == ["wpi:2022-23", "wpi:2011-12"]  # both attempted, both logged
     assert runs[0][1] == "failed" and "integrity check failed" in runs[0][2]
+    assert "simulated" not in runs[0][2]
     assert runs[1][1] == "success"
     assert stored == [("2011-12", 2)]  # the failed target left nothing behind
     assert json.loads(capsys.readouterr().out)["targets"][0]["failures"]
+
+
+@integration
+def test_truncated_replacement_never_advances_latest(db):
+    assert run(["--apply"], VALUES) == 0
+    before = counts(db)
+    assert run(["--apply"], {1: "110"}) == 1
+    assert counts(db)["observations"] == before["observations"]
+
+
+def test_quarterly_coverage_has_no_phantom_missing_months():
+    from pipeline.ingest.coverage_report import analyse_series
+
+    result = analyse_series(
+        "gdp.level",
+        "GDP",
+        "2022-23",
+        "INR crore",
+        [date(2023, 10, 1), date(2024, 1, 1), date(2024, 7, 1)],
+        {},
+    )
+    assert result["missing_periods"] == ["2024-04"]
+    assert result["periods_expected"] == 4
+
+
+@pytest.mark.parametrize("bad", ["NaN", "Infinity", "-1", "0"])
+def test_snapshot_quarantine(bad):
+    with pytest.raises(ValidationError):
+        monitor.validate_snapshot(
+            None, [("wpi.index", date(2024, 2, 1), Decimal(bad))], date(2024, 1, 1), date(2024, 3, 1)
+        )
+
+
+def test_snapshot_period_and_duplicate_checks():
+    row = ("gdp.level", date(2024, 1, 1), Decimal(10))
+    for rows in ([row, row], [("gdp.level", date(2024, 2, 1), Decimal(1))], []):
+        with pytest.raises(ValidationError):
+            monitor.validate_snapshot(None, rows, date(2024, 1, 1), date(2024, 4, 1), True)
+
+
+@integration
+def test_publication_requires_matching_archived_value(db, tmp_path):
+    assert run(["--apply"], VALUES) == 0
+    path = tmp_path / "release.csv"
+    path.write_text(
+        "indicator,period,value,published_at,classification,next_release,document_url\n"
+        "WPI,2026-01-01,9999,2026-02-12T12:00:00+05:30,provisional,,https://eaindustry.nic.in/test.pdf\n"
+    )
+    with psycopg.connect(db) as c:
+        with pytest.raises(ValidationError):
+            monitor.publication_import(c, path, True)
+        assert c.execute("select count(*) from publication_evidence").fetchone() == (0,)
+
+
+def test_annual_change_uses_calendar_and_preserves_negative_values():
+    from pipeline.ingest.coverage_report import annual_change
+
+    current = date(2024, 2, 1)
+    values = {date(2023, 1, 1): 99, current: 90}
+    assert annual_change(values, current) is None
+    values[date(2023, 2, 1)] = 0
+    assert annual_change(values, current) is None
+    values[date(2023, 2, 1)] = 100
+    assert annual_change(values, current) == pytest.approx(-10)
+
+
+def test_approved_archive_requires_complete_verified_bytes(tmp_path):
+    import hashlib
+
+    from pipeline.ingest.history import read_archive
+    from pipeline.sources.mospi import BASE_URL, ENDPOINTS
+
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    sidecar = cache / "test.json"
+    payload = json.dumps({"data": [wpi_row(2024, 2, "100")], "meta_data": {"totalRecords": 1}}).encode()
+    sha = hashlib.sha256(payload).hexdigest()
+    (raw / sha).write_bytes(payload)
+    meta = {
+        "http_status": 200,
+        "raw_sha256": sha,
+        "actual_type": "application/json",
+        "records_returned": 1,
+        "request": {"url": BASE_URL + ENDPOINTS["wpi"], "params": {"year": 2024}},
+        "retrieved_at": "2025-01-14T13:45:00Z",
+    }
+    sidecar.write_text(json.dumps(meta))
+    rows, item, content = read_archive(sidecar, sha, "wpi", 2024)
+    assert len(rows) == 1 and content == payload and item.sha256 == sha
+    for patch in ({"records_returned": 2}, {"actual_type": "text/html"}, {"retrieved_at": "2025-01-01"}):
+        sidecar.write_text(json.dumps({**meta, **patch}))
+        with pytest.raises(ValidationError):
+            read_archive(sidecar, sha, "wpi", 2024)
+    sidecar.write_text(json.dumps(meta))
+    (raw / sha).write_bytes(b"truncated")
+    with pytest.raises(ValidationError):
+        read_archive(sidecar, sha, "wpi", 2024)
+
+
+def test_provider_backoff_and_content_type():
+    from pipeline.ingest.common import FetchError, _get_json
+
+    delays = []
+
+    def request(response):
+        return _get_json(
+            client(lambda req: response),
+            "wpi",
+            {},
+            max_retries=1,
+            backoff_s=1,
+            sleep=delays.append,
+            counter=[0],
+        )
+
+    with pytest.raises(FetchError):
+        request(httpx.Response(429, headers={"Retry-After": "5"}))
+    assert delays == [5, 1]
+    with pytest.raises(FetchError):
+        request(httpx.Response(200, text="{}"))
+    with pytest.raises(FetchError):
+        request(httpx.Response(429, headers={"Retry-After": "3600"}))

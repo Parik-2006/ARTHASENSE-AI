@@ -2,7 +2,7 @@
  *  same stored runs, forecasts and comparisons. Stored results only: nothing is trained or generated. */
 
 import type { StoredForecast } from "@/components/forecasting/forecast-explorer";
-import { getComparison, getForecastModels, getForecastSeries, getGdp, getIndicator, getLatestForecast, getModelStatus, getRuns } from "@/lib/api";
+import { getComparison, getForecastModels, getForecastSeries, getGdp, getIndicator, forecastBatch, getModelStatus, getRuns } from "@/lib/api";
 import { gdpObservations, gdpSource } from "@/lib/forecast-meta";
 import { type Comparison, type ForecastId, FREQUENCY, HORIZONS_BY_FREQ, type ModelInfo, type ModelStatus, type Run, type SeriesInfo } from "@/lib/forecasting";
 import type { Observation } from "@/lib/indicator";
@@ -57,7 +57,7 @@ async function loadHistory(id: ForecastId): Promise<{ hist: ForecastHistory | nu
   return { hist: { baseYear: h.data.baseYear, observations: h.data.observations, source: sourceFor(config, h.data) }, error: null };
 }
 
-export async function loadIndicatorForecast(id: ForecastId): Promise<IndicatorForecastData> {
+export async function loadIndicatorForecast(id: ForecastId, comparison = getComparison): Promise<IndicatorForecastData> {
   const [hist, series, models, runs, status] = await Promise.all([loadHistory(id), getForecastSeries(), getForecastModels(), getRuns(`?indicator=${id}&limit=200`), getModelStatus(id)]);
   const base: IndicatorForecastData = {
     id,
@@ -75,7 +75,7 @@ export async function loadIndicatorForecast(id: ForecastId): Promise<IndicatorFo
   if (failed && !failed.ok) return { ...base, error: failed.error };
   if (!runs.ok) return base;
   const pairs = storedPairs(runs.data.items);
-  const latest = await Promise.all(pairs.map((p) => getLatestForecast(id, p.model, p.horizon)));
+  const latest = await forecastBatch(id, pairs);
   pairs.forEach((p, i) => {
     const r = latest[i];
     if (r.ok && r.data.run && r.data.items.length) base.stored.push({ model: p.model, run: r.data.run, items: r.data.items });
@@ -84,7 +84,7 @@ export async function loadIndicatorForecast(id: ForecastId): Promise<IndicatorFo
   const std = HORIZONS_BY_FREQ[FREQUENCY[id]];
   const maxH = Math.max(0, ...base.stored.map((s) => s.run.horizon));
   const horizons = [...new Set([...std.filter((h) => h <= maxH), ...base.stored.map((s) => s.run.horizon)])];
-  const cmps = await Promise.all(horizons.map((h) => getComparison(id, h)));
+  const cmps = await Promise.all(horizons.map((h) => comparison(id, h)));
   horizons.forEach((h, i) => {
     const c = cmps[i];
     base.comparisons[h] = c.ok ? c.data : null;

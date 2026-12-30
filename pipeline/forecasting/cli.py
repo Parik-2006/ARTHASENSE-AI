@@ -23,6 +23,7 @@ import psycopg
 
 from pipeline.forecasting import registry
 from pipeline.forecasting.experiments import (
+    CODE_VERSION,
     DEFAULT_HORIZONS,
     FUTURE_HORIZON,
     FUTURE_MODELS,
@@ -32,6 +33,7 @@ from pipeline.forecasting.experiments import (
     SUITES,
     RunRecord,
     backtest_records,
+    dataset_fingerprint,
     forecast_record,
     load_training,
     suite_applies,
@@ -73,6 +75,75 @@ def _suite_names(name: str, linked: bool) -> list[str]:
     return [name]
 
 
+def cached_suite(conn, ts, seed, names):
+    """Only reuse a complete successful V4 batch with identical inputs and implementation."""
+    from pipeline.forecasting.experiments import suite_config
+
+    futures = "future_v4" in names
+    names = [name for name in names if name != "future_v4"]
+    if not names or any(not name.startswith("v4_") for name in names):
+        return False
+    required = {
+        (name, m, h)
+        for name in names
+        if suite_applies(ts, name)
+        for m in suite_config(name)["models"]
+        for h in suite_config(name)["horizons"]
+    }
+    if not required:
+        return False
+    rows = conn.execute(
+        """SELECT suite,model_name,horizon,status,configuration,model_version
+        FROM forecast_runs WHERE kind='backtest' AND dataset_fingerprint=%s AND random_seed=%s
+        AND configuration->>'pipeline_version'=%s""",
+        (dataset_fingerprint(ts), seed, CODE_VERSION),
+    )
+    libraries = registry.library_versions()
+    for name, mid, h, status, cfg, version in rows:
+        if (name, mid, h) not in required:
+            continue
+        expected = json.loads(json.dumps(registry.effective_config(mid, ts.freq, "v4")))
+        if (
+            status == "completed"
+            and cfg.get("config_set") == "v4"
+            and cfg.get("model") == expected
+            and cfg.get("libraries") == libraries
+            and version == registry.get_spec(mid).cls.version
+            and cfg.get("initial_train") == suite_initial_train(ts, name)
+            and cfg.get("window") is None
+            and cfg.get("step") == 1
+            and cfg.get("evaluation_policy") == "retrospective_latest"
+        ):
+            required.remove((name, mid, h))
+    if required:
+        return False
+    if not futures:
+        return True
+    # Each model must also have a complete six-month issuance backed by this same cohort.
+    from pipeline.forecasting.experiments import FUTURE_HORIZON_BY_FREQ
+
+    target = FUTURE_HORIZON_BY_FREQ[ts.freq]
+    rows = conn.execute(
+        """SELECT f.model_name,f.model_version,f.configuration FROM forecast_runs f
+       WHERE f.kind='forecast' AND f.status='completed' AND f.dataset_fingerprint=%s
+       AND f.random_seed=%s AND f.horizon=%s AND f.configuration->>'pipeline_version'=%s
+       AND (SELECT count(*) FROM forecasts WHERE run_id=f.id)=%s
+       AND EXISTS(SELECT 1 FROM forecast_runs b WHERE b.experiment_id=f.configuration->'evaluation_ids'->>%s
+         AND b.dataset_fingerprint=f.dataset_fingerprint AND b.model_name=f.model_name
+         AND b.horizon=f.horizon AND b.kind='backtest' AND b.status='completed')""",
+        (dataset_fingerprint(ts), seed, target, CODE_VERSION, target, str(target)),
+    )
+    found = {
+        mid
+        for mid, version, cfg in rows
+        if mid in registry.CORE_MODELS
+        and version == registry.get_spec(mid).cls.version
+        and cfg.get("libraries") == libraries
+        and cfg.get("model") == json.loads(json.dumps(registry.effective_config(mid, ts.freq, "v4")))
+    }
+    return found == set(registry.CORE_MODELS)
+
+
 def run_suites(connect: Callable[[], psycopg.Connection], args: argparse.Namespace) -> int:
     """`connect` opens a SHORT-LIVED autocommit connection. Training can take tens of minutes, so no connection is
     held open across it: data are read on one connection, and each batch of runs is stored on a fresh one in which
@@ -101,6 +172,12 @@ def run_suites(connect: Callable[[], psycopg.Connection], args: argparse.Namespa
             f"\n== {ind.upper()}: {len(ts)} {unit} {span}, base {ts.base_year}"
             + (f", linked at {ts.join_period:%Y-%m} ({' + '.join(ts.components)})" if ts.join_period else "")
         )
+        if args.save and linked and args.name in ("v4_linked", "v4"):
+            with connect() as conn:
+                if cached_suite(conn, ts, args.seed, names):
+                    print("Reusing complete matching V4 evaluation suite.")
+                    continue
+        evaluations = []
         for name in names:
             if name == "future":
                 if ts.freq != "M":
@@ -113,7 +190,9 @@ def run_suites(connect: Callable[[], psycopg.Connection], args: argparse.Namespa
                         print(f"  future {mid}: refused ({exc})")
                 print(f"-- future forecasts (h={FUTURE_HORIZON}): {len(recs)} run(s)")
             elif name == "future_v4":
-                recs, notes = v4_future_records(ts, ind, args.history, args.seed)
+                recs, notes = v4_future_records(
+                    ts, ind, args.history, args.seed, evaluations=evaluations or None
+                )
                 print(
                     f"-- V4 future forecasts: {', '.join(f'{r.model_id} h={r.horizon}' for r in recs) or 'none'}"
                 )
@@ -123,6 +202,7 @@ def run_suites(connect: Callable[[], psycopg.Connection], args: argparse.Namespa
                 if not suite_applies(ts, name):
                     continue
                 recs = suite_records(ts, ind, name, args.seed)
+                evaluations.extend(recs)
                 print(f"-- suite {name} (initial train {suite_initial_train(ts, name)})")
                 print_table([r for r in recs if r.status == "completed"])
                 for r in recs:
@@ -150,6 +230,8 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="python -m pipeline.forecasting.cli", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)  # fmt: skip
     sub = p.add_subparsers(dest="cmd", required=True)
+    joint = sub.add_parser("release-backtest", help="Historical CPI/WPI or GDP/IIP one-period regression")
+    joint.add_argument("--indicator", choices=("gdp", "cpi"), required=True)
     sub.add_parser("models", help="list models, minimum history and availability")
     b = sub.add_parser("backtest", help="rolling-origin backtest")
     b.add_argument("--indicator", required=True, choices=sorted(INDICATORS))
@@ -160,6 +242,9 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--window", type=int, default=None, help="rolling window length (default: expanding)")
     b.add_argument("--seed", type=int, default=0)
     b.add_argument("--suite", default=None)
+    b.add_argument(
+        "--point-in-time", action="store_true", help="Require stored vintages at each UTC boundary"
+    )
     b.add_argument("--json", action="store_true")
     b.add_argument("--history", default="current", choices=HISTORIES)
     b.add_argument("--save", action="store_true", help="store runs in PostgreSQL (idempotent)")
@@ -214,17 +299,35 @@ def main(argv: list[str] | None = None) -> int:
         if args.cmd == "suite":  # no connection is held open across training (see run_suites)
             return run_suites(lambda: psycopg.connect(url, connect_timeout=10, autocommit=True), args)
         with psycopg.connect(url, connect_timeout=5) as conn:
+            if args.cmd == "release-backtest":
+                from pipeline.forecasting.release_features import PAIRS, evaluate
+                from pipeline.research.loader import load_vintages
+
+                ts = load_training(conn, args.indicator, "current")
+                result = evaluate(
+                    load_vintages(conn, ts.series_code),
+                    load_vintages(conn, INDICATORS[PAIRS[args.indicator]]),
+                    dict(zip(ts.periods, ts.values, strict=True)),
+                    ts.freq == "Q",
+                )
+                print(json.dumps(result, default=str))
+                return 0
             ts = load_training(conn, args.indicator, args.history)
             n = len(ts)
             print(
                 f"{args.indicator.upper()} index, base {ts.base_year}, {n} months {ts.periods[0]:%Y-%m} to {ts.periods[-1]:%Y-%m}"
             )
             if args.cmd == "backtest":
+                from pipeline.research.loader import load_vintages
+
+                vintages = load_vintages(conn, ts.series_code) if args.point_in_time else None
+                print("Training:", "point-in-time" if args.point_in_time else "retrospective latest vintage")
                 horizons = _ints(args.horizons)
                 records: list[RunRecord] = []
                 for mid in [m.strip() for m in args.models.split(",") if m.strip()]:
                     records += backtest_records(ts, args.indicator, mid, horizons, initial_train=args.initial_train,
-                                                step=args.step, window=args.window, seed=args.seed, suite=args.suite)  # fmt: skip
+                                                step=args.step, window=args.window, seed=args.seed, suite=args.suite,
+                                                vintages=vintages)  # fmt: skip
             else:
                 records = [forecast_record(ts, args.indicator, args.model, args.horizon,
                                            initial_train=args.initial_train, seed=args.seed)]  # fmt: skip
@@ -249,8 +352,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
     except psycopg.Error as exc:
-        text = str(exc).strip().splitlines()
-        print(f"Database error: {text[0] if text else 'unknown'}", file=sys.stderr)
+        print(f"Database error: {type(exc).__name__}", file=sys.stderr)
         return 1
     return 0
 

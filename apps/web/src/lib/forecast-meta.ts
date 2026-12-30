@@ -31,7 +31,8 @@ export interface ForecastMeta {
 const index = (v: number | null | undefined) => (v === null || v === undefined ? "—" : v.toFixed(2));
 // Real GDP is stored in ₹ crore; shown in ₹ lakh crore (1 lakh crore = 100,000 crore), the unit MoSPI uses in releases.
 export const LAKH = 100_000;
-const lakh = (v: number | null | undefined) => (v === null || v === undefined ? "—" : `₹${(v / LAKH).toFixed(2)} lakh cr`);
+export const inLakhCrore = (crore: number) => crore / LAKH;
+const lakh = (v: number | null | undefined) => (v === null || v === undefined ? "—" : `₹${inLakhCrore(v).toFixed(2)} lakh cr`);
 
 export function forecastMeta(id: ForecastId): ForecastMeta {
   const frequency = FREQUENCY[id];
@@ -43,7 +44,7 @@ export function forecastMeta(id: ForecastId): ForecastMeta {
       seriesName: "Real GDP",
       preferH: 4,
       value: lakh,
-      axis: (v) => (v / LAKH).toFixed(0),
+      axis: (v) => inLakhCrore(v).toFixed(0),
       unit: (b) => `₹ lakh crore at constant ${b} prices`,
     };
   const c = CONFIGS[id];
@@ -58,7 +59,7 @@ export function gdpObservations(d: GdpData): Observation[] {
     const n = quarterStartN(o.fiscalYear, o.quarter);
     if (n === null) continue;
     const period = `${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, "0")}-01`;
-    const prov: Provenance | null = o.releaseKey && o.retrievedAt ? { releaseKey: o.releaseKey, retrievedAt: o.retrievedAt, publishedAt: null } : null;
+    const prov: Provenance | null = o.releaseKey && o.retrievedAt ? { releaseKey: o.releaseKey, retrievedAt: o.retrievedAt, publishedAt: o.publishedAt ?? null } : null;
     out.push({ period, index: o.level, rate: o.growthYoy, indexSource: prov, rateSource: prov });
   }
   return out.sort((a, b) => a.period.localeCompare(b.period));
@@ -76,7 +77,7 @@ export function gdpSource(d: GdpData | null): SourceInfo {
     coverage: "India · GDP at constant 2022-23 prices (real), quarterly, not seasonally adjusted",
     baseYear: d?.baseYear ?? "2022-23",
     retrievedAt: d?.observations.map((o) => o.retrievedAt).filter((x): x is string => !!x).sort().pop() ?? null,
-    publishedAt: null,
+    publishedAt: d?.observations.map((o) => o.publishedAt).filter((x): x is string => !!x).sort().pop() ?? null,
     snapshots: new Set(d?.observations.map((o) => o.releaseKey).filter(Boolean)).size,
     revision: "Quarterly GDP estimates are revised in later releases; the latest stored release is used.",
     limitations: ["Not seasonally adjusted: compare a quarter with the same quarter a year earlier.", ...(d?.limitations ?? [])],
@@ -113,23 +114,24 @@ export function forecastsToCsvV4(
     run: { id: number; horizon: number; training_start: string | null; training_cutoff: string; dataset_fingerprint: string | null; created_at: string; model_label?: string | null };
     latest: { period: string; value: number } | null;
     reliability: string;
-    unit: string;
+    /** Legacy display label, ignored for raw exports. */
+    unit?: string;
     history: { period: string; index: number | null }[];
   },
 ): string {
   const head = [
     "indicator", "classification", "frequency", "target_quarter", "target_period_start", "forecast_level_rs_crore", "implied_yoy_growth_pct_calculated",
-    "lower_80", "upper_80", "lower_95", "upper_95", "interval_method", "forecast_origin", "latest_official_quarter", "latest_official_level_rs_crore",
+    "lower_80_rs_crore", "upper_80_rs_crore", "lower_95_rs_crore", "upper_95_rs_crore", "interval_method", "forecast_origin", "latest_official_quarter", "latest_official_level_rs_crore",
     "horizon_quarters", "model_id", "model_name", "model_configuration", "run_id", "training_start", "training_cutoff", "dataset_fingerprint", "stored_at",
     "base_year", "training_series_id", "training_data_publisher", "unit", "reliability_assessment",
   ]; // prettier-ignore
   const lines = rows.map((r) => {
     const y = impliedYoy(r.target_date, r.forecast, m.history);
     return [
-      m.indicator, "model_forecast_not_official", "quarterly", periodLabel(r.target_date, "quarterly"), r.target_date, r.forecast, y === null ? null : y.toFixed(4),
+      m.indicator, process.env.NEXT_PUBLIC_ARTHASENSE_LOCAL_FIXTURES === "1" ? "synthetic_test_forecast" : "model_forecast_not_official", "quarterly", periodLabel(r.target_date, "quarterly"), r.target_date, r.forecast, y === null ? null : y.toFixed(4),
       r.lower_80, r.upper_80, r.lower_95, r.upper_95, r.interval_method, r.origin_date, m.latest ? periodLabel(m.latest.period, "quarterly") : null, m.latest?.value ?? null,
       m.run.horizon, m.modelId, m.modelName, m.run.model_label ?? null, m.run.id, m.run.training_start, m.run.training_cutoff, m.run.dataset_fingerprint, m.run.created_at,
-      m.baseYear, m.seriesId, m.publisher, m.unit, m.reliability,
+      m.baseYear, m.seriesId, m.publisher, "₹ crore", m.reliability,
     ]
       .map(cell)
       .join(",");

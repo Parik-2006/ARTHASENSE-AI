@@ -1,4 +1,7 @@
+import { LoadingPanel } from "@/components/ui/loading";
+import { Gdp } from "@/components/research/archive";
 import Link from "next/link";
+import { Research } from "@/components/research/server";
 import { Suspense } from "react";
 import { ScenarioCalculator, type ScenarioStart } from "@/components/intelligence/scenario";
 import { PageHeader, Panel } from "@/components/ui/primitives";
@@ -7,6 +10,7 @@ import { beatsBaseline, INDICATOR_IDS, type IndicatorId, type Statement } from "
 import { forecastStatements, observedStatements } from "@/lib/intelligence";
 import { latestObservation, withMomChange } from "@/lib/indicator";
 import { CONFIGS } from "@/lib/indicators";
+import { matchingComparison } from "@/lib/forecast-evidence";
 
 const TAG: Record<Statement["kind"], string> = {
   observed: "Official / observed",
@@ -61,14 +65,15 @@ async function Section({ id }: { id: IndicatorId }) {
       const horizon = Math.min(run.horizon, 3);
       const [fc, cmp] = await Promise.all([getLatestForecast(id, pick, run.horizon), getComparison(id, horizon)]);
       if (fc.ok && fc.data.run) {
-        const beats = beatsBaseline(cmp.ok ? cmp.data : null, pick);
-        const grp = cmp.ok ? cmp.data.groups.find((g) => g.models.some((m) => m.model === pick)) : undefined;
+        const match = matchingComparison(cmp.ok ? cmp.data : null, fc.data.run, horizon);
+        const grp = match?.groups[0];
+        const beats = grp?.rankable ? beatsBaseline(match, pick) : null;
         forecastBlock = forecastStatements({
           name: config.shortName, modelName: models.data.find((m) => m.id === pick)?.name ?? pick,
           latestIndex: latest?.index ?? null, items: fc.data.items, horizon, run: fc.data.run,
           beatsNaive: beats, backtestOrigins: grp?.n_origins ?? null,
         }); // prettier-ignore
-        note = `Forecast statements use the ${horizon}-month horizon.`;
+        note = `Forecast statements use the ${horizon}-month horizon. ${match ? "Retrospective evaluation." : "Matching evaluation unavailable."}`;
       }
     }
   }
@@ -98,20 +103,29 @@ async function Scenario() {
   return <ScenarioCalculator starts={starts} />;
 }
 
+import { Story } from "./life/story";
+import { readings } from "./life/data";
+import "./life/life.css";
+import { encode } from "./life/pack";
+async function Briefing() {
+  return <Story packed={(await readings(true)).map(encode)} />;
+}
 export function IntelligencePage() {
   const fallback = <div role="status" aria-label="Loading" className="h-40 animate-pulse rounded-md border border-rule bg-surface" />;
   return (
     <>
       <PageHeader
-        eyebrow="Decision support"
-        title="Economic Intelligence"
-        lede="Plain-language readings of the stored data and forecasts. Every statement is filled from numbers in the database and labelled as official, derived or forecast."
+        eyebrow="Economic Intelligence"
+        title="India’s economic story"
+        lede="Choose a topic to explore the latest available readings and the history behind them."
       />
+      <Suspense fallback={<LoadingPanel />}><Briefing /></Suspense>
       <p className="mb-6 rounded-md border border-rule bg-surface px-4 py-3 text-sm text-ink-muted">
         These statements are template-based, not written by an AI language model, and they are not investment or policy
         advice. Forecasts are estimates and can be wrong; each one names its model and forecast origin.
       </p>
       <div className="space-y-6">
+        <Suspense fallback={<LoadingPanel />}><Research panel={Gdp} path="/intelligence" /></Suspense>
         {INDICATOR_IDS.map((id) => (
           <Suspense key={id} fallback={fallback}>
             <Section id={id} />

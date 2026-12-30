@@ -736,23 +736,44 @@ def latest_forecast(
 ) -> LatestForecast:
     """Newest stored genuine-future forecast for an indicator/model with at least `horizon` steps."""
     with _db() as conn:
-        row = conn.execute(
-            f"SELECT {_RUN_COLS} FROM forecast_runs fr JOIN series s ON s.id=fr.series_id"
-            " WHERE s.code=%s AND fr.model_name=%s AND fr.kind='forecast' AND fr.status='completed' AND fr.horizon >= %s"
-            " ORDER BY fr.created_at DESC, fr.id DESC LIMIT 1",
-            (INDICATOR_SERIES[indicator], model, horizon),
-        ).fetchone()
-        if row is None:
-            return LatestForecast(
-                run=None, items=[], note="No forecast has been stored for this model and horizon."
-            )
-        rows = conn.execute(
-            "SELECT origin_date, target_date, step, point_forecast, actual_value, lower_80, upper_80, lower_95, upper_95,"
-            " interval_method FROM forecasts WHERE run_id=%s AND step <= %s ORDER BY target_date",
-            (row[0], horizon),
-        ).fetchall()
-        run = _run(row)
-        run.evaluation_runs = compatible_runs(conn, run.id)
+        return _latest(conn, indicator, model, horizon)
+
+
+@router.get("/forecasts/batch", response_model=list[LatestForecast])
+def latest_batch(
+    indicator: Indicator,
+    model: Annotated[list[ModelId], Query(min_length=1, max_length=16)],
+    horizon: Annotated[list[int], Query(min_length=1, max_length=16)],
+):
+    """Resolve an explorer's selected model and horizon pairs in a single database snapshot."""
+    if len(model) != len(horizon) or any(not 1 <= h <= 24 for h in horizon):
+        raise HTTPException(status_code=422, detail="Expected matching model and horizon pairs")
+    pairs = list(zip(model, horizon, strict=True))
+    if len(set(pairs)) != len(pairs):
+        raise HTTPException(status_code=422, detail="Duplicate forecast selection")
+    with _db() as conn:
+        conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+        return [_latest(conn, indicator, m, h) for m, h in pairs]
+
+
+def _latest(conn, indicator, model, horizon):
+    row = conn.execute(
+        f"SELECT {_RUN_COLS} FROM forecast_runs fr JOIN series s ON s.id=fr.series_id"
+        " WHERE s.code=%s AND fr.model_name=%s AND fr.kind='forecast' AND fr.status='completed' AND fr.horizon >= %s"
+        " ORDER BY fr.created_at DESC, fr.id DESC LIMIT 1",
+        (INDICATOR_SERIES[indicator], model, horizon),
+    ).fetchone()
+    if row is None:
+        return LatestForecast(
+            run=None, items=[], note="No forecast has been stored for this model and horizon."
+        )
+    rows = conn.execute(
+        "SELECT origin_date, target_date, step, point_forecast, actual_value, lower_80, upper_80, lower_95, upper_95,"
+        " interval_method FROM forecasts WHERE run_id=%s AND step <= %s ORDER BY target_date",
+        (row[0], horizon),
+    ).fetchall()
+    run = _run(row)
+    run.evaluation_runs = compatible_runs(conn, run.id)
     items = [ForecastRow(origin_date=o, target_date=t, step=s, forecast=float(p), actual=None, lower_80=_num(l8),
                          upper_80=_num(u8), lower_95=_num(l95), upper_95=_num(u95), interval_method=m)
              for o, t, s, p, _a, l8, u8, l95, u95, m in rows]  # fmt: skip

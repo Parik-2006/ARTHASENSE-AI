@@ -225,6 +225,29 @@ export const getRunForecasts = (id: number): Promise<Result<{ total: number; ite
   getJson(`/forecasts?run_id=${id}&limit=200`, parseForecastPage);
 export const getLatestForecast = (indicator: ForecastId, model: string, horizon: number): Promise<Result<LatestForecast>> =>
   getJson(`/forecasts/latest?indicator=${indicator}&model=${model}&horizon=${horizon}`, parseLatest);
+export async function forecastBatch(indicator: ForecastId, pairs: { model: string; horizon: number }[]) {
+  const individual = () => Promise.all(pairs.map(p => getLatestForecast(indicator, p.model, p.horizon)));
+  if (pairs.length < 2 || pairs.length > 16) return individual();
+  const query = new URLSearchParams({ indicator });
+  for (const pair of pairs) {
+    query.append("model", pair.model);
+    query.append("horizon", String(pair.horizon));
+  }
+  const result = await getJson("/forecasts/batch?" + query, (body) => {
+    if (!Array.isArray(body) || body.length !== pairs.length) return null;
+    const rows: LatestForecast[] = [];
+    for (const [i, raw] of body.entries()) {
+      const item = parseLatest(raw);
+      if (!item || (item.run && (item.run.model !== pairs[i].model || item.run.indicator !== indicator ||
+        item.run.horizon < pairs[i].horizon))) return null;
+      rows.push(item);
+    }
+    return rows;
+  });
+  if (!result.ok) return result.error === "Not found" ? individual() : pairs.map(() => result);
+  return result.data.map(data => ({ ok: true as const, data }));
+}
+
 export const getComparison = (indicator: ForecastId, horizon: number): Promise<Result<Comparison>> =>
   getJson(`/comparison?indicator=${indicator}&horizon=${horizon}`, parseComparison);
 /** V4: status of each of the eight algorithms for one indicator (an older API answers 404/422 -> not ok). */

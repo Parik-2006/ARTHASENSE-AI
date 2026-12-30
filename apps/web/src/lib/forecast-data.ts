@@ -2,7 +2,7 @@
  *  same stored runs, forecasts and comparisons. Stored results only: nothing is trained or generated. */
 
 import type { StoredForecast } from "@/components/forecasting/forecast-explorer";
-import { getComparison, getForecastModels, getForecastSeries, getGdp, getIndicator, getLatestForecast, getModelStatus, getRuns } from "@/lib/api";
+import { getComparison, getForecastModels, getForecastSeries, getGdp, getIndicator, forecastBatch, getModelStatus, getRuns } from "@/lib/api";
 import { gdpObservations, gdpSource } from "@/lib/forecast-meta";
 import { type Comparison, type ForecastId, FREQUENCY, HORIZONS_BY_FREQ, type ModelInfo, type ModelStatus, type Run, type SeriesInfo } from "@/lib/forecasting";
 import type { Observation } from "@/lib/indicator";
@@ -75,7 +75,7 @@ export async function loadIndicatorForecast(id: ForecastId, comparison = getComp
   if (failed && !failed.ok) return { ...base, error: failed.error };
   if (!runs.ok) return base;
   const pairs = storedPairs(runs.data.items);
-  const latest = await Promise.all(pairs.map((p) => getLatestForecast(id, p.model, p.horizon)));
+  const latest = await forecastBatch(id, pairs);
   pairs.forEach((p, i) => {
     const r = latest[i];
     if (r.ok && r.data.run && r.data.items.length) base.stored.push({ model: p.model, run: r.data.run, items: r.data.items });

@@ -287,3 +287,17 @@ def test_v4_model_status_and_labels_over_real_stored_runs(migrated_db_url, monke
     assert latest["run"]["model_parameters"]["selection"] == "aicc"
     series = {s["indicator"]: s for s in c.get(base + "/series").json()}
     assert series["gdp"]["frequency"] == "quarterly" and series["gdp"]["horizons"] == [1, 2, 4]
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "model=naive&horizon=0",
+        "model=naive&horizon=25",
+        "model=naive&model=ets&horizon=1",
+        "model=unknown&horizon=1",
+        "model=ets&model=ets&horizon=1&horizon=1",
+    ],
+)
+def test_batch_rejects_invalid_pairs(client, query):
+    assert client.get("/api/v1/forecasting/forecasts/batch?indicator=iip&" + query).status_code == 422

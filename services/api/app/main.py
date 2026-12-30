@@ -83,10 +83,15 @@ def create_app() -> FastAPI:
             response = await call_next(request)
             if os.getenv("ARTHASENSE_LOCAL_FIXTURES") == "1":
                 response.headers["X-ArthaSense-Data"] = "Local preview - GDP is synthetic"
-            return response
         except Exception as exc:
             logging.getLogger("arthasense.api").error("Request failed (%s)", type(exc).__name__)
-            return JSONResponse({"detail": "Service unavailable. Retry later."}, status_code=500)
+            response = JSONResponse({"detail": "Service unavailable. Retry later."}, status_code=500)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["X-Frame-Options"] = "DENY"
+        if request.url.path.startswith(("/health", "/api/")):
+            response.headers["Cache-Control"] = "no-store"
+        return response
 
     @app.get("/healthz", response_model=Alive, tags=["health"])
     def healthz() -> Alive:

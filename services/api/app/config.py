@@ -1,5 +1,6 @@
 import logging
 from functools import lru_cache
+from urllib.parse import urlsplit
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -32,10 +33,22 @@ def parse_cors_origins(raw: str) -> list[str]:
         if origin == "*" or "*" in origin:
             log.warning("ARTHASENSE_CORS_ORIGINS: wildcard origins are not allowed; ignoring %r", origin)
             continue
-        if not origin.startswith(("http://", "https://")) or "/" in origin.split("://", 1)[1]:
-            log.warning(
-                "ARTHASENSE_CORS_ORIGINS: ignoring malformed origin %r (use scheme://host[:port])", origin
+        try:
+            parts = urlsplit(origin)
+            valid = (
+                parts.scheme in {"https", "http"}
+                and parts.hostname
+                and parts.port != 0
+                and parts.username is None
+                and not any(c in origin for c in ("?", "#", "\\", "%"))
+                and not any(c.isspace() or ord(c) < 32 for c in origin)
+                and not parts.path
+                and not origin.endswith(":")
             )
+        except ValueError:
+            valid = False
+        if not valid:
+            log.warning("ARTHASENSE_CORS_ORIGINS: ignoring malformed entry")
             continue
         if origin not in out:
             out.append(origin)

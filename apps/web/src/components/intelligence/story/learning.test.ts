@@ -150,3 +150,13 @@ describe("Output", () => {
     },
   );
 });
+
+it("keeps all 44 monthly columns including Excel column AB", () => {
+  expect(edition.dates).toHaveLength(44);
+  for (let i = 0; i < 44; i++) {
+    expect(edition.dates[i]).toBe(shift("2023-04-01", i));
+  }
+  for (const row of edition.series) {
+    expect(row.values).toHaveLength(44);
+  }
+});

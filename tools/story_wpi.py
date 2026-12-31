@@ -37,7 +37,7 @@ def extract(path):
             headers = {
                 key: datetime.strptime(v, "%b-%y").strftime("%Y-%m-01")
                 for key, v in cells.items()
-                if key not in "ABCD"
+                if key not in {"A", "B", "C", "D"}
             }
             continue
         code = cells.get("C")
@@ -48,7 +48,8 @@ def extract(path):
         values = [float(cells[k]) if k in cells else 0 for k in headers]
         rows[code] = [v if v > 0 else None for v in values]
     dates = list(headers.values())
-    if len(rows) != 5 or dates != sorted(set(dates)) or dates[0] != "2023-04-01" or dates[-1] != "2026-11-01":
+    expected = [f"{2023 + m // 12}-{m % 12 + 1:02}-01" for m in range(3, 47)]
+    if len(rows) != 5 or dates != expected:
         raise ValueError("Unexpected WPI workbook")
     return dict(
         source=SOURCE,

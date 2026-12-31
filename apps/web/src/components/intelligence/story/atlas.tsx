@@ -1,4 +1,5 @@
 "use client";
+import { wholesale } from "./wholesale";
 import {
   useReducer,
   useRef,
@@ -31,8 +32,6 @@ import {
   examples,
   parts,
   simulate,
-  classification,
-  interval,
   latestPair,
   annualPair,
   annualExample,
@@ -405,17 +404,25 @@ function WpiHistory({ s, x, item }: Props & { item: number }) {
   const [from, start] = useState(latestPair(s, x)),
     [to, end] = useState(x.period),
     [amount, input] = useState("500");
-  const result = interval(s, from, to, amount),
+  const { result, title, source, code, provisional } = wholesale(
+      s,
+      item,
+      from,
+      to,
+      amount,
+    ),
     money = rupees.format;
-  const [photo, name] = products[item];
+  const [photo] = products[item];
   return (
     <>
       <p className="explain">
-        <strong>{classification}</strong>
+        <strong>{title}</strong> ·{" "}
+        {source ? "Published WPI series" : "General index illustration"}
         <br />
-        The published series covers goods across India. This illustration does
-        not measure the price of a{" "}
-        {name.toLowerCase() === "shoes" ? "pair of shoes" : name.toLowerCase()}.
+        {source
+          ? "This calculation tracks a published wholesale index."
+          : "A matching product series is unavailable for this interval. The national index covers all commodities."}{" "}
+        The rupee amounts are examples, not shop prices.
       </p>
       <div className="pick">
         {periods.map((n) => (
@@ -483,7 +490,8 @@ function WpiHistory({ s, x, item }: Props & { item: number }) {
               {result.direction} · {pct(result.change)}
             </strong>
             <p>
-              Using the general index, a {money(result.v)} reference purchase{" "}
+              Using the {source ? "selected" : "general"} index, a{" "}
+              {money(result.v)} reference purchase{" "}
               {result.change === 0
                 ? "would cost the same."
                 : "would cost " +
@@ -499,13 +507,22 @@ function WpiHistory({ s, x, item }: Props & { item: number }) {
               {result.a.value}. The change is calculated from levels,
               independently of annual rates.
             </p>
-            {[result.a, result.b].map((r) => (
-              <p key={r.period}>
-                <a href={r.source}>{date("wpi", r.period)}</a> · {r.kind} ·{" "}
-                {r.classification ?? "Status unknown"} ·{" "}
-                {r.published?.slice(0, 10) ?? "Publication date unavailable"}
+            {source ? (
+              <p>
+                <a href={source}>OEA monthly workbook · {code}</a> · April 2023
+                to November 2026.{" "}
+                {provisional && "Includes provisional values."} Article and pack
+                sizes vary.
               </p>
-            ))}
+            ) : (
+              [result.a, result.b].map((r) => (
+                <p key={r.period}>
+                  <a href={r.source}>{date("wpi", r.period)}</a> · {r.kind} ·{" "}
+                  {r.classification ?? "Status unknown"} ·{" "}
+                  {r.published?.slice(0, 10) ?? "Publication date unavailable"}
+                </p>
+              ))
+            )}
           </details>
         </>
       ) : (

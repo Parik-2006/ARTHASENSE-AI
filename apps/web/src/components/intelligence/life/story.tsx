@@ -1,30 +1,24 @@
 "use client";
 import { decode, type Encoded } from "./pack";
 import { useMemo, useEffect, useState } from "react";
-import { shift } from "@/components/research/math";
+
 import {
   at,
   annual,
-  labels,
+
   show,
   period,
   update,
   type Reading,
   type Series,
 } from "./math";
-import { Paths } from "./controls";
-import { Travel } from "./travel";
+
+
 const why = {
   cpi: "When a basket costs more, a fixed sum buys less. Your spending mix may differ from the national basket.",
   wpi: "Wholesale prices cover goods before retail. Services, margins and taxes can make consumer prices move differently.",
   iip: "This tracks industrial output. The wider economy also includes farming and services.",
   gdp: "Real GDP measures output after adjusting for prices. Different sectors can grow at different rates.",
-};
-const topics = {
-  cpi: "Your money",
-  wpi: "Before retail",
-  iip: "Industries",
-  gdp: "The economy",
 };
 export function Source({ x }: { x: Reading }) {
   return (
@@ -35,100 +29,6 @@ export function Source({ x }: { x: Reading }) {
         : "Publication date unavailable"}{" "}
       · <a href={x.source}>Official source</a> · {x.release}
     </small>
-  );
-}
-function Lead({ s }: { s: Series }) {
-  const { history, code } = s,
-    list = history.slice(code === "gdp" ? -8 : -24);
-  const [i, move] = useState(list.length - 1);
-  const r = list[i];
-  if (!r)
-    return (
-      <p role="alert">
-        No verified {code.toUpperCase()} reading.{" "}
-        <a href="/status">Check data availability</a>
-      </p>
-    );
-  const y = annual(s, r),
-    prev = at(s, shift(r.period, -12));
-  const prior = at(s, shift(r.period, code === "gdp" ? -3 : -1));
-  const previousRate = prior ? annual(s, prior) : null;
-  return (
-    <div className="story">
-      <div>
-        <div className="kicker">
-          {code.toUpperCase()} · {period(code, r.period)} ·{" "}
-          {i === list.length - 1 ? "Latest stored" : "Historical"}
-        </div>
-        <h2>
-          {labels[code]}{" "}
-          {y === null
-            ? "in focus"
-            : y === 0
-              ? "held steady"
-              : (y > 0 ? "rose " : "fell ") + show(Math.abs(y)) + "%"}
-        </h2>
-        <p>
-          {y !== null
-            ? "Compared with " + period(code, prev!.period) + ". "
-            : "A matching year-ago value is unavailable. "}
-          {why[code]}
-        </p>
-        <div className="chips">
-          <a
-            className="solid"
-            href={code === "gdp" ? "#gdp-analysis" : "/indicators/" + code}
-          >
-            Explore {code.toUpperCase()} →
-          </a>
-          <a href="#travel">Travel through time ↓</a>
-        </div>
-        <details>
-          <summary>See the numbers</summary>
-          <p>
-            {show(r.value)} {r.unit}.{" "}
-            {y !== null &&
-              "Annual change = (" +
-                show(r.value, 5) +
-                " / " +
-                show(prev!.value, 5) +
-                " − 1) × 100."}
-          </p>
-          {prior && previousRate !== null && y !== null && (
-            <p>
-              Year-on-year change in {period(code, prior.period)} was{" "}
-              {show(previousRate)}%. The annual rate moved by{" "}
-              {show(y - previousRate)} percentage points.{" "}
-              {y > 0 &&
-                y < previousRate &&
-                "The level still rose year on year, at a slower pace."}
-            </p>
-          )}
-          <Source x={r} />
-        </details>
-      </div>
-      <div>
-        <Paths
-          lines={[
-            {
-              label: labels[code] + " · " + r.unit,
-              vs: list.map((x) => x.value),
-            },
-          ]}
-          index={i}
-          select={move}
-          fmt={(v) => show(v)}
-          caption="Period"
-          axis={list.map((x) => period(code, x.period))}
-        />
-        <small>
-          {r.published
-            ? "Published " + r.published.slice(0, 10)
-            : "Release date unavailable"}{" "}
-          · {r.kind} · Drag to inspect
-        </small>
-      </div>
-    </div>
   );
 }
 const key = "artha.study.brief.v1";
@@ -224,9 +124,6 @@ function Visits({ data }: { data: Series[] }) {
 }
 export function Story({ packed }: { packed: Encoded[] }) {
   const data = useMemo(() => packed.map(decode), [packed]);
-  const [code, pick] = useState(
-    data.find((x) => x.history.length)?.code ?? "cpi",
-  );
   const [c, w] = data;
   const overlap = c.history.flatMap((x) => {
     const other = at(w, x.period),
@@ -237,44 +134,6 @@ export function Story({ packed }: { packed: Encoded[] }) {
   const last = overlap.at(-1);
   return (
     <section className="life">
-      <div className="chips navs">
-        {data.map((s) => (
-          <button
-            key={s.code}
-            aria-pressed={code === s.code}
-            onClick={() => pick(s.code)}
-          >
-            {topics[s.code]}
-          </button>
-        ))}
-        <a href="#revisions">Revisions ↓</a>
-        <a href="#gdp-analysis">GDP & sectors ↓</a>
-      </div>
-      <Lead key={code} s={data.find((s) => s.code === code)!} />
-      <h2>The 30-second briefing</h2>
-      <div className="news">
-        {data.map((s) => {
-          const x = s.history.at(-1),
-            a = x ? annual(s, x) : null;
-          return (
-            <button
-              key={s.code}
-              onClick={() => {
-                pick(s.code);
-                document.querySelector(".life")?.scrollIntoView();
-              }}
-            >
-              <b>{labels[s.code]} ↗</b>
-              <strong>{a === null ? "—" : show(a) + "%"}</strong>
-              <span>
-                {x
-                  ? period(s.code, x.period) + " · year on year"
-                  : "Unavailable"}
-              </span>
-            </button>
-          );
-        })}
-      </div>
       <div className="tiles">
         <Visits data={data} />
         <div className="pad" id="revisions">
@@ -321,7 +180,7 @@ export function Story({ packed }: { packed: Encoded[] }) {
         <a href="/indicators/wpi">Wholesale history</a> ·{" "}
         <a href="/indicators/cpi">Consumer history</a>
       </details>
-      <Travel data={data} />
+
       <div className="chips">
         <a href="/scenarios#salary">Is my salary keeping up?</a>
         <a href="/scenarios#lifestyle">What will my lifestyle cost?</a>

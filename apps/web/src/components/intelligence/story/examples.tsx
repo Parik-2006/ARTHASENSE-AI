@@ -87,8 +87,9 @@ export function Example({ k, r }: { k: Code; r: number | null }) {
           {chain[stage]} · {actions[stage]}
         </p>
         <p>
-          One possible route to market. Transport, taxes, services and margins
-          can make retail prices move differently.
+          Goods may pass from producer to wholesaler to retailer to consumer.
+          Transport, taxes, services and margins can make retail prices move
+          differently.
         </p>
       </>
     );

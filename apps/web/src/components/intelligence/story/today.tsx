@@ -33,7 +33,9 @@ function Lead({ s }: { s: Book }) {
   const [years, range] = useState(0),
     [level, toggle] = useState(false),
     [index, select] = useState(-1);
-  const current = s.history.filter((o) => o.kind === "official current"),
+  const levels = s.history.filter((o) => o.kind === "official current");
+  const first = levels.findIndex((o) => rate(s, o) !== null);
+  const current = level || first < 0 ? levels : levels.slice(first),
     end = current.at(-1)?.period;
   const list =
     years && end
@@ -98,7 +100,11 @@ function Lead({ s }: { s: Book }) {
             <select
               aria-label="Measurement"
               value={level ? "level" : "rate"}
-              onChange={(e) => toggle(e.target.value === "level")}
+              onChange={(e) => {
+                toggle(e.target.value === "level");
+                select(-1);
+                range(0);
+              }}
             >
               <option value="rate">Annual change (%)</option>
               <option value="level">
@@ -130,7 +136,7 @@ function Lead({ s }: { s: Book }) {
           <Chart
             s={s}
             list={list}
-            index={index}
+            index={index < list.length ? index : -1}
             select={select}
             level={level}
           />
@@ -158,6 +164,9 @@ export function Today({ books, initial }: { books: Book[]; initial: Code }) {
           </button>
         ))}
       </div>
+      <span className="sr-only" role="status">
+        {topics[code][0]} selected
+      </span>
       <Lead key={code} s={books.find((s) => s.code === code)!} />
     </section>
   );

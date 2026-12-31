@@ -13,11 +13,13 @@ export function Briefing({ books }: { books: Book[] }) {
           <b>
             {measures[s.code].slice(7)}
             <small>
-              {s.code === "wpi" ||
-              (x && s.rates[x.period] == null) ||
-              (p && s.rates[p.period] == null)
-                ? "Includes calculated rates"
-                : "Published rates"}
+              {!x
+                ? "No rates"
+                : s.code === "wpi" ||
+                    (x && s.rates[x.period] == null) ||
+                    (p && s.rates[p.period] == null)
+                  ? "Includes calculated rates"
+                  : "Published rates"}
             </small>
           </b>
           <div>
@@ -52,22 +54,8 @@ export function Briefing({ books }: { books: Book[] }) {
         <h3>The bigger picture</h3>
         <p>
           {rows
-            .filter((o) => o.r !== null)
-            .slice(0, 3)
-            .map(
-              ({ s, r }) =>
-                ({
-                  gdp: "Real output",
-                  cpi: "Household prices",
-                  wpi: "Wholesale prices",
-                  iip: "Industrial output",
-                })[s.code] +
-                (r === 0
-                  ? " were unchanged."
-                  : r! > 0
-                    ? " rose year on year."
-                    : " fell year on year."),
-            )
+            .filter((o) => o.r !== null && o.s.code !== "wpi")
+            .map((o) => o.line)
             .join(" ") || "No comparable annual readings are available."}
         </p>
       </div>

@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { shift, type Code } from "@/components/research/math";
 import { labels, show } from "../life/math";
 import { Chart, Evidence } from "./chart";
+import { download } from "@/components/research/math";
+import { annual } from "../life/math";
 import { Money } from "./money";
 import { compare, date, pct, type Book } from "./model";
 function History({ row }: { row: ReturnType<typeof compare> }) {
@@ -49,6 +51,30 @@ function History({ row }: { row: ReturnType<typeof compare> }) {
           .map((o) => (
             <Evidence key={o.period} s={s} x={o} />
           ))}
+        <button
+          onClick={() =>
+            download(
+              k + "-history",
+              list.map((o) => ({
+                indicator: k,
+                period: o.period,
+                level: o.value,
+                unit: o.unit,
+                original: s.originals[o.period]?.[0] ?? o.value,
+                original_base: s.originals[o.period]?.[1] ?? o.base,
+                divisor: s.originals[o.period]?.[2],
+                kind: o.kind,
+                published_rate: s.rates[o.period],
+                derived_rate: annual(s, o),
+                release: o.release,
+                published: o.published,
+                source: o.source,
+              })),
+            )
+          }
+        >
+          Download chart CSV
+        </button>{" "}
         <a href="/intelligence/research#revisions">
           Updated figures and earlier releases →
         </a>

@@ -55,7 +55,7 @@ export function Chart({ s, list, level, index, select, history }: Props) {
   const vals = list.map(value),
     valid = vals.filter((x) => x !== null);
   const last = list.length - 1,
-    i = index < 0 ? last : index,
+    i = index < 0 || index > last ? last : index,
     x = list[i],
     v = vals[i];
   if (!x || !valid.length)
@@ -177,7 +177,7 @@ export function Chart({ s, list, level, index, select, history }: Props) {
             {show(diff)} {level ? unit : "percentage points"}
           </>
         )}
-        <button disabled={i === last} onClick={reset}>
+        <button aria-disabled={i === last} onClick={reset}>
           {history ? "Return to end" : "Latest reading"}
         </button>
       </div>

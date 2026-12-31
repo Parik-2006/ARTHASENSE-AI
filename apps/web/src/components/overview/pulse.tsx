@@ -321,7 +321,7 @@ function Explorer({ s, series }: { s: Series; series: Series[] }) {
         />
       ) : (
         <p className="no-plot" role="status">
-          No compatible observations. Try another measure or series.
+          {s.failed ? <>Series unavailable. <button onClick={() => window.location.reload()}>Retry</button></> : "No compatible observations. Try another measure or series."}
         </p>
       )}
       <div className="pulse-credit">

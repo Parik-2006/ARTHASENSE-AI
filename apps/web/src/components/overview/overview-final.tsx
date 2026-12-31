@@ -254,7 +254,7 @@ export function OverviewFinal({ bundles, gdp }: { bundles: IndicatorBundle[]; gd
     if (!gdp.ok) {
       return (
         <div data-testid="change-panel">
-          <Empty>GDP change cannot be shown: official quarterly GDP is not stored yet. No figure is estimated.</Empty>
+          <Empty>{gdp.state === "error" ? "GDP could not be loaded." : "Official quarterly GDP is not stored yet."} No figure is estimated.</Empty>
         </div>
       );
     }
@@ -381,7 +381,7 @@ export function OverviewFinal({ bundles, gdp }: { bundles: IndicatorBundle[]; gd
   function Compare() {
     const result = buildYearComparison({ monthly: prepared.map((p) => ({ key: p.b.key, rows: p.rows })), gdp: gdp.ok ? { rows: gdpRows } : null, year: COMPARE_YEAR });
     const sources = [...prepared.map((p) => p.b.source), ...(gdp.ok ? [gdpSource(gdp.data)] : [])];
-    const notes = [...result.notes, ...(gdp.ok ? [] : ["GDP is not stored yet, so it is not drawn. No GDP figure is estimated."])];
+    const notes = [...result.notes, ...(gdp.ok ? [] : [gdp.state === "error" ? "GDP could not be loaded." : "GDP is not stored yet, so it is not drawn. No GDP figure is estimated."])];
     const span = result.quarters.length ? `${calendarQuarter(result.quarters[0])} – ${calendarQuarter(result.quarters[result.quarters.length - 1])}` : "no quarters";
     return (
       <SectionShell id="compare" tour="compare" title="Compare economic trends" help="comparison" intro="How prices, industrial output and GDP changed from a year earlier, quarter by quarter. Only percentage changes are compared: index points and rupees are different units.">

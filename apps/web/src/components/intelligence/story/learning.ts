@@ -68,3 +68,5 @@ export function outputPair(a:Reading,b:Reading,annual:boolean){
 }
 export function lakh(v:number){return Math.abs(v)<1000?"₹"+show(v)+" crore":rupees.format(v/100000)+" lakh crore"}
 export function yearLabel(r:Reading,annual:boolean){return annual?"FY"+r.period.slice(0,4)+"–"+shift(r.period,12).slice(2,4):date("gdp",r.period)}
+
+export function priceWords(label:string,r:number|null){return label+(r===null?" inflation was unavailable":r===0?" prices were unchanged year on year":" prices were "+Math.abs(r).toFixed(2)+"% "+(r>0?"higher":"lower")+" than a year earlier")}

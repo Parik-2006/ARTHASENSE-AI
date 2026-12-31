@@ -56,9 +56,14 @@ const gdpOk = (): GdpResult => ({
 }); // prettier-ignore
 const none: GdpResult = { ok: false, state: "not_stored", reason: "x" };
 
-function Summary({bundles,gdp}: {bundles: IndicatorBundle[];gdp: GdpResult}) {
-  const series = currentSeries(bundles,gdp);
-  return <><OverviewFinal><Pulse series={series} /></OverviewFinal><Pillars series={series} /></>;
+function Summary({ bundles, gdp }: { bundles: IndicatorBundle[]; gdp: GdpResult }) {
+  const series = currentSeries(bundles, gdp);
+  return (
+    <>
+      <OverviewFinal><Pulse series={series} /></OverviewFinal>
+      <Pillars series={series} />
+    </>
+  );
 }
 
 describe("Overview: exactly three sections", () => {

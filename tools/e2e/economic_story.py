@@ -50,7 +50,7 @@ if __name__ == "__main__":
         browser = pw.chromium.launch()
         for width in [1440, 390]:
             page = browser.new_page(viewport={"width": width, "height": 844}, has_touch=True)
-            page.on("pageerror", errors.append)
+            page.on("pageerror", lambda error: errors.append(error))
             check(page, f"http://127.0.0.1:{port}")
             page.context.close()
             print(f"Passed at {width} px")

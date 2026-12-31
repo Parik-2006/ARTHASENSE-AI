@@ -42,25 +42,42 @@ def run(w):
         assert "fruit" in first.locator(".explain").first.inner_text()
         assert len(set(first.locator(".twins img").evaluate_all("els=>els.map(i=>i.currentSrc)"))) == 1
         assert (
-            "1,257.74" in first.inner_text()
-            and "795.07" in third.inner_text()
-            and "25.77%" in second.inner_text()
+            "5,304.03" in first.inner_text()
+            and "4,713.39" in third.inner_text()
+            and "6.08%" in second.inner_text()
         )
 
         first.locator("input").fill("876543.22")
-        assert third.locator("input").input_value() == "876543.22"
+        assert third.locator("input").input_value() == "₹8,76,543.22"
         first.locator("input").fill("-1")
         assert first.locator("[role=alert]").count()
         first.locator("input").fill("1000")
-        click(second.get_by_text("1Y", exact=True))
-        assert "1,061.72" in first.inner_text()
-        click(second.get_by_text("5Y", exact=True))
-        assert "1,257.74" in first.inner_text()
+        assert second.get_by_text("1Y", exact=True).count() == 0
+        click(second.get_by_text("1M", exact=True))
+        assert "1,003.36" in first.inner_text()
+        click(second.get_by_text("All", exact=True))
+        assert "1,060.81" in first.inner_text()
 
+        assert second.locator("select").first.input_value() == "2025-12-01"
+        assert second.locator("select").last.input_value() == "2026-11-01"
+        click(third.locator("summary").first)
+        click(third.locator("summary").last)
+        assert "104.1" in third.inner_text() and "110.43" in third.inner_text()
         tab("wpi")
-        for i in range(6):
-            click(first.locator(".stageButtons button").nth(i))
-            assert int(first.locator("progress").get_attribute("value")) == i + 1
+        sources = set()
+        for product in range(4):
+            click(first.locator(".pick").first.locator("button").nth(product))
+            assert first.locator("progress").get_attribute("value") == "1"
+            for i in range(6):
+                click(first.locator(".stageButtons button").nth(i))
+                assert int(first.locator("progress").get_attribute("value")) == i + 1
+                photo = first.locator(".journeyPhoto img")
+                photo.scroll_into_view_if_needed()
+                photo.evaluate("img=>img.decode()")
+                assert f"/trade/{6 * product + i}-" in photo.evaluate("img=>img.currentSrc")
+                assert photo.get_attribute("alt")
+                sources.add(first.locator("details a").first.get_attribute("href"))
+        assert len(sources) == 24
 
         for i in range(4):
             click(second.locator(".photoChoices button").nth(i))
@@ -90,6 +107,7 @@ def run(w):
         for text in ["998.02", "1,014.08", "1.61 percentage points"]:
             assert text in third.inner_text()
 
+        click(third.get_by_text("Why can these prices move differently?", exact=False))
         for i in range(4):
             click(third.locator(".photoChoices button").nth(i))
         tab("gdp")
@@ -149,12 +167,12 @@ def run(w):
         p.on("requestfailed", lambda r: failed.append(r.url))
         p.route("**/images/economic-story/**", lambda route: route.abort())
         goto("cpi")
-        assert "1,257.74" in p.locator(".twins").inner_text()
+        assert "5,304.03" in p.locator(".chapter").first.locator(".twins").inner_text()
 
-        p.locator(".twins").scroll_into_view_if_needed()
+        p.locator(".chapter").first.locator(".twins").scroll_into_view_if_needed()
         p.wait_for_timeout(500)
         assert any("/images/economic-story/" in u for u in failed)
-        assert "1,257.74" in p.locator(".twins").inner_text()
+        assert "5,304.03" in p.locator(".chapter").first.locator(".twins").inner_text()
         b.close()
 
 

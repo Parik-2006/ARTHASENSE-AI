@@ -2,6 +2,9 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HistoricalAnalysis } from "./historical-analysis";
+import { Pillars } from "./pillars";
+import { Pulse } from "./pulse";
+import { currentSeries } from "./pulse-data";
 import { OverviewFinal } from "@/components/overview/overview-final";
 import { type GdpResult, parseGdpResponse } from "@/lib/gdp";
 import type { Observation } from "@/lib/indicator";
@@ -53,15 +56,20 @@ const gdpOk = (): GdpResult => ({
 }); // prettier-ignore
 const none: GdpResult = { ok: false, state: "not_stored", reason: "x" };
 
+function Summary({bundles,gdp}: {bundles: IndicatorBundle[];gdp: GdpResult}) {
+  const series = currentSeries(bundles,gdp);
+  return <><OverviewFinal><Pulse series={series} /></OverviewFinal><Pillars series={series} /></>;
+}
+
 describe("Overview: exactly three sections", () => {
   it("keeps the two detailed analysis sections off the homepage", () => {
-    const { container } = render(<OverviewFinal bundles={all()} gdp={gdpOk()} />);
+    const { container } = render(<Summary bundles={all()} gdp={gdpOk()} />);
     const top = [...container.querySelectorAll("section")].filter((s) => !s.parentElement?.closest("section"));
     expect(top.map((s) => s.id)).toEqual(["pulse", "indicators", "insights"]);
     expect(top.slice(1).map((s) => s.querySelector("h2")?.firstChild?.textContent?.trim())).toEqual(["How is India doing?", "What changed?"]);
   });
   it("links to the explorer without restoring the obsolete expanded panel", () => {
-    const { container } = render(<OverviewFinal bundles={all()} gdp={gdpOk()} />);
+    const { container } = render(<Summary bundles={all()} gdp={gdpOk()} />);
     expect(container.querySelector("#ov-expanded")).toBeNull();
     expect(container.querySelector("#pulse a[href^='/forecasting/']")).toBeTruthy();
   });
@@ -69,13 +77,13 @@ describe("Overview: exactly three sections", () => {
 
 describe("Section 1: four cards that link straight to the Indicators views", () => {
   it.each([["cpi", "/indicators/cpi"], ["wpi", "/indicators/wpi"], ["iip", "/indicators/iip"], ["gdp", "/indicators/gdp"]])("%s card links to %s", (k, href) => {
-    render(<OverviewFinal bundles={all()} gdp={gdpOk()} />);
+    render(<Summary bundles={all()} gdp={gdpOk()} />);
     const card = screen.getByTestId(`card-${k}`);
     expect(card.tagName).toBe("A");
     expect(card.getAttribute("href")).toBe(href);
   });
   it("cards show the annual change and period without duplicate index levels", () => {
-    render(<OverviewFinal bundles={all()} gdp={gdpOk()} />);
+    render(<Summary bundles={all()} gdp={gdpOk()} />);
     const cpi = screen.getByTestId("card-cpi");
     expect(cpi.textContent).toMatch(/4%.*March 2026/);
     expect(cpi.textContent).not.toMatch(/147|base 2024/);
@@ -83,13 +91,13 @@ describe("Section 1: four cards that link straight to the Indicators views", () 
     expect(screen.getByTestId("card-gdp").textContent).toMatch(/8\.1%.*Apr–Jun 2026/);
   });
   it("GDP not stored: an honest message and no figure", () => {
-    render(<OverviewFinal bundles={all()} gdp={none} />);
+    render(<Summary bundles={all()} gdp={none} />);
     const g = screen.getByTestId("card-gdp");
     expect(within(g).getByTestId("gdp-unavailable").textContent).toMatch(/not available yet/);
     expect(g.textContent).not.toMatch(/\d+\.\d%/);
   });
   it("a backend failure on one indicator says so without inventing a value", () => {
-    render(<OverviewFinal bundles={[bundle("cpi", [], "down"), bundle("wpi", series(S, 48, false)), bundle("iip", series(S, 48, true))]} gdp={none} />);
+    render(<Summary bundles={[bundle("cpi", [], "down"), bundle("wpi", series(S, 48, false)), bundle("iip", series(S, 48, true))]} gdp={none} />);
     expect(screen.getByTestId("card-cpi").textContent).toMatch(/could not be loaded/);
   });
 });

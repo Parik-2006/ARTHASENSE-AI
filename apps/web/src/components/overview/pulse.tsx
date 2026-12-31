@@ -419,9 +419,8 @@ export function Pulse({ series }: { series: Series[] }) {
   const last = points(s, false).at(-1);
 
   return (
-    <section className="pulse-hero" id="pulse" data-tour="hero">
-      <div className="lead">
-        <PulseIntro />
+    <>
+      <div className="hero-summary">
         <div className="narrative" aria-live="polite">
           {last ? (
             <>
@@ -440,15 +439,15 @@ export function Pulse({ series }: { series: Series[] }) {
             "No verified annual change available for " + key.toUpperCase() + "."
           )}
         </div>
-      </div>
-      <div className="hero-actions">
-        <a className="action" href="#indicators">
-          Explore the economy ↓
-        </a>
-        <Link prefetch={false} href={"/forecasting/" + key}>
-          Explore forecasts ↗
-        </Link>
-        <TourButton>Take a tour</TourButton>
+        <div className="hero-actions">
+          <a className="action" href="#indicators">
+            Explore the economy ↓
+          </a>
+          <Link prefetch={false} href={"/forecasting/" + key}>
+            Explore forecasts ↗
+          </Link>
+          <TourButton>Take a tour</TourButton>
+        </div>
       </div>
       <div
         className="instrument"
@@ -483,8 +482,6 @@ export function Pulse({ series }: { series: Series[] }) {
         <Link href="/forecasting/challenge">Can I beat the AI?</Link>
         <Link href="#today">What’s new today?</Link>
       </nav>
-    </section>
+    </>
   );
 }
-
-import { PulseIntro } from "./pulse-intro";

@@ -1,5 +1,7 @@
 import "./home.css";
-import { PulseIntro } from "@/components/overview/pulse-intro";
+import { Pulse } from "@/components/overview/pulse";
+import { Pillars } from "@/components/overview/pillars";
+import { currentSeries } from "@/components/overview/pulse-data";
 import { Desk } from "@/components/layout/desk";
 import { Discovery } from "@/components/layout/discovery";
 import { readings } from "@/components/intelligence/life/data";
@@ -8,6 +10,7 @@ import { LegacyLinks } from "@/components/overview/legacy-links";
 import { discovery } from "@/components/forecasting/studio/actions";
 import { indiaStamp } from "@/lib/presentation";
 import Link from "next/link";
+import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Tour } from "@/components/guide/tour";
@@ -18,6 +21,7 @@ import { pathFor, VIEW_KEYS, type ViewKey } from "@/lib/indicator-view";
 import { loadBundles } from "@/lib/overview-data";
 
 async function ReadingList() {
+  await connection();
   const series = await readings(true);
   const data = series.map((s) => {
     const history = s.history
@@ -37,7 +41,7 @@ async function ReadingList() {
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
-async function Body({ searchParams }: { searchParams: Search }) {
+async function loadCurrent(searchParams: Search) {
   // Old Overview V3 links (?open=cpi&base=…) open the matching Indicators view instead of an expanded chart.
   const sp = await searchParams;
   const open = typeof sp.open === "string" ? sp.open : null;
@@ -54,44 +58,26 @@ async function Body({ searchParams }: { searchParams: Search }) {
     if (typeof value === "string") history.set(k, value);
   }
   if (history.size) redirect("/intelligence/history?" + history);
-  const data = Promise.all([loadBundles("current"), getGdp()]);
-  return (
-    <>
-      <Suspense fallback={<HomeLoading />}>
-        <History data={data} />
-      </Suspense>
-      <section id="today" className="morning">
-        <Suspense
-          fallback={<article role="status">Loading today’s question…</article>}
-        >
-          <Challenge />
-        </Suspense>
-        <Suspense fallback={null}>
-          <ReadingList />
-        </Suspense>
-      </section>
-      <Suspense fallback={null}>
-        <Calendar />
-      </Suspense>
-      <Sources />
-    </>
-  );
+  const [bundles, gdp] = await Promise.all([loadBundles("current"), getGdp()]);
+  return currentSeries(bundles, gdp);
 }
 
-type Data = Promise<
-  [Awaited<ReturnType<typeof loadBundles>>, Awaited<ReturnType<typeof getGdp>>]
->;
-async function History({ data }: { data: Data }) {
-  const [bundles, gdp] = await data;
-  return <OverviewFinal bundles={bundles} gdp={gdp} />;
+type Current = { data: ReturnType<typeof loadCurrent> };
+async function Chart({ data }: Current) {
+  return <Pulse series={await data} />;
+}
+async function Cards({ data }: Current) {
+  return <Pillars series={await data} />;
 }
 
 async function Challenge() {
+  await connection();
   const initial = await discovery().catch(() => null);
   return <Discovery initial={initial} />;
 }
 
 async function Calendar() {
+  await connection();
   const today = new Date().toLocaleDateString("sv-SE", {
     timeZone: "Asia/Kolkata",
   });
@@ -127,36 +113,36 @@ function Sources() {
   );
 }
 
-function HomeLoading() {
-  return (
-    <div className="pulse-hero pending-pulse" aria-busy="true">
-      <div className="lead">
-        <PulseIntro />
-        <div className="narrative" role="status">
-          Loading India’s Economic Pulse…
-        </div>
-      </div>
-      <div className="hero-actions">
-        <Link href="/intelligence">Explore the economy →</Link>
-      </div>
-      <div className="instrument" aria-hidden="true">
-        <span>Checking official readings…</span>
-      </div>
-    </div>
-  );
-}
 export default function OverviewPage({
   searchParams,
 }: {
   searchParams: Search;
 }) {
+  const data = loadCurrent(searchParams);
   return (
     <div className="home">
       <LegacyLinks />
       <Tour steps={OVERVIEW_TOUR} />
-      <Suspense fallback={<HomeLoading />}>
-        <Body searchParams={searchParams} />
+      <OverviewFinal>
+        <Chart data={data} />
+      </OverviewFinal>
+      <Suspense fallback={<div className="pending-cards" aria-busy="true" />}>
+        <Cards data={data} />
       </Suspense>
+      <section id="today" className="morning">
+        <Suspense
+          fallback={<article role="status">Loading today’s question…</article>}
+        >
+          <Challenge />
+        </Suspense>
+        <Suspense fallback={null}>
+          <ReadingList />
+        </Suspense>
+      </section>
+      <Suspense fallback={null}>
+        <Calendar />
+      </Suspense>
+      <Sources />
     </div>
   );
 }

@@ -69,8 +69,14 @@
   display: grid;
   grid-template-columns: minmax(0, 39fr) minmax(0, 61fr);
   align-items: center;
-  grid-template-rows: auto auto;
+  grid-template-rows: auto auto auto;
   column-gap: clamp(24px, 4.4vw, 78px);
+}
+.home .hero-summary {
+  align-self: start;
+}
+.home .hero-actions[aria-hidden] {
+  min-height: 68px;
 }
 .home .lead {
   align-self: end;
@@ -89,7 +95,9 @@
   size-adjust: 89%;
 }
 @media (min-width: 881px), (max-width: 439px) {
-  .home h1 span { display: block; }
+  .home h1 span {
+    display: block;
+  }
 }
 .home h1 em {
   color: var(--accent);
@@ -366,11 +374,15 @@
 @media (max-width: 880px) {
   .home .pulse-hero {
     grid-template-columns: 1fr;
+    grid-template-rows: auto;
     gap: 18px;
   }
   .home .instrument {
     grid-column: 1;
     grid-row: auto;
+  }
+  .home .hero-summary {
+    display: contents;
   }
   .home .questions {
     order: 2;
@@ -389,7 +401,7 @@
     font-size: 0.95rem;
   }
   .home .narrative {
-    margin: 12px 0 0;
+    margin: -6px 0 0;
     font-size: 0.91rem;
   }
   .home .verify {
@@ -524,18 +536,13 @@
 }
 
 .home .pending-pulse {
-  /* Keep lower sections below the fold during the initial read. */
-  min-height: max(660px, 100svh);
-  align-content: start;
-}
-.home .pending-pulse .instrument {
   min-height: clamp(600px, calc(455px + 12vw), 645px);
 }
-.home .pending-pulse .narrative {
-  min-height: 3rem;
+.home .pending-cards {
+  min-height: 70vh;
 }
-.home .pending-pulse .hero-actions a {
-  padding-block: 12px;
+.home .narrative {
+  min-height: 3em;
 }
 .home .morning {
   align-items: start;

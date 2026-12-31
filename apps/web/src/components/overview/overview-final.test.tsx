@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { HistoricalAnalysis } from "./historical-analysis";
 import { OverviewFinal } from "@/components/overview/overview-final";
 import { type GdpResult, parseGdpResponse } from "@/lib/gdp";
 import type { Observation } from "@/lib/indicator";
@@ -53,11 +54,11 @@ const gdpOk = (): GdpResult => ({
 const none: GdpResult = { ok: false, state: "not_stored", reason: "x" };
 
 describe("Overview: exactly three sections", () => {
-  it("leads with the pulse and preserves both detailed analysis sections", () => {
+  it("keeps the two detailed analysis sections off the homepage", () => {
     const { container } = render(<OverviewFinal bundles={all()} gdp={gdpOk()} />);
     const top = [...container.querySelectorAll("section")].filter((s) => !s.parentElement?.closest("section"));
-    expect(top.map((s) => s.id)).toEqual(["pulse", "indicators", "insights", "changes", "compare"]);
-    expect(top.slice(1).map((s) => s.querySelector("h2")?.firstChild?.textContent?.trim())).toEqual(["Four economic pillars", "What changed?", "How are things changing?", "Compare economic trends"]);
+    expect(top.map((s) => s.id)).toEqual(["pulse", "indicators", "insights"]);
+    expect(top.slice(1).map((s) => s.querySelector("h2")?.firstChild?.textContent?.trim())).toEqual(["How is India doing?", "What changed?"]);
   });
   it("links to the explorer without restoring the obsolete expanded panel", () => {
     const { container } = render(<OverviewFinal bundles={all()} gdp={gdpOk()} />);
@@ -73,17 +74,13 @@ describe("Section 1: four cards that link straight to the Indicators views", () 
     expect(card.tagName).toBe("A");
     expect(card.getAttribute("href")).toBe(href);
   });
-  it("cards show the latest stored value, its month, base year and official vs calculated", () => {
+  it("cards show the annual change and period without duplicate index levels", () => {
     render(<OverviewFinal bundles={all()} gdp={gdpOk()} />);
     const cpi = screen.getByTestId("card-cpi");
-    // Shown with the stored precision: this fixture's indices are whole numbers, so no decimals are invented
-    // (real CPI base 2024 has 2 decimals and WPI/IIP 1; see calc-explain.test.ts).
-    expect(cpi.textContent).toMatch(/147 Index/);
-    expect(cpi.textContent).not.toMatch(/147\.00/);
-    expect(cpi.textContent).toMatch(/Index, base 2024 = 100 · March 2026/);
-    expect(within(cpi).getByText("Official data")).toBeTruthy();
+    expect(cpi.textContent).toMatch(/4%.*March 2026/);
+    expect(cpi.textContent).not.toMatch(/147|base 2024/);
     expect(within(screen.getByTestId("card-wpi")).getByText("Calculated by ArthaSense")).toBeTruthy();
-    expect(screen.getByTestId("card-gdp").textContent).toMatch(/8\.1%.*Q1 FY2026-27/);
+    expect(screen.getByTestId("card-gdp").textContent).toMatch(/8\.1%.*Apr–Jun 2026/);
   });
   it("GDP not stored: an honest message and no figure", () => {
     render(<OverviewFinal bundles={all()} gdp={none} />);
@@ -99,7 +96,7 @@ describe("Section 1: four cards that link straight to the Indicators views", () 
 
 describe("Section 2: one compact change view with an indicator selector", () => {
   it("one chart at a time; switching writes ?chg= and changes the content", () => {
-    const ui = () => <OverviewFinal bundles={all()} gdp={gdpOk()} />;
+    const ui = () => <HistoricalAnalysis bundles={all()} gdp={gdpOk()} />;
     const r = render(ui());
     expect(screen.getAllByTestId("change-panel")).toHaveLength(1);
     expect(screen.getByTestId("change-panel").textContent).toMatch(/consumer inflation/);
@@ -110,7 +107,7 @@ describe("Section 2: one compact change view with an indicator selector", () => 
   });
   it("GDP with 2M explains that a quarter is longer than two months", () => {
     search = "chg=gdp&range=2M";
-    render(<OverviewFinal bundles={all()} gdp={gdpOk()} />);
+    render(<HistoricalAnalysis bundles={all()} gdp={gdpOk()} />);
     expect(screen.getByTestId("change-panel").textContent).toMatch(/2-month range cannot contain a full quarter/);
   });
 });
@@ -118,7 +115,7 @@ describe("Section 2: one compact change view with an indicator selector", () => 
 describe("Section 2: level or year-on-year change", () => {
   it("'Level' shows the index (not a percentage) and writes ?chgm=level", () => {
     search = "chg=iip";
-    const ui = () => <OverviewFinal bundles={all()} gdp={gdpOk()} />;
+    const ui = () => <HistoricalAnalysis bundles={all()} gdp={gdpOk()} />;
     const r = render(ui());
     fireEvent.click(within(screen.getByRole("group", { name: "Show" })).getByRole("button", { name: "Level" }));
     expect(push).toHaveBeenLastCalledWith("/?chg=iip&chgm=level", { scroll: false });
@@ -127,7 +124,7 @@ describe("Section 2: level or year-on-year change", () => {
   });
   it("GDP level is quarterly rupees at constant prices", () => {
     search = "chg=gdp&chgm=level";
-    render(<OverviewFinal bundles={all()} gdp={gdpOk()} />);
+    render(<HistoricalAnalysis bundles={all()} gdp={gdpOk()} />);
     expect(screen.getByTestId("change-panel").textContent).toMatch(/GDP: real level by fiscal quarter \(₹ crore, constant 2022-23 prices\)/);
   });
 });
@@ -135,7 +132,7 @@ describe("Section 2: level or year-on-year change", () => {
 describe("Section 3: one year (2026), all four indicators, no filter controls", () => {
   const compare = () => document.getElementById("compare")!;
   it("shows only a 2026 year indicator: no checkboxes, mode, range, custom or date controls", () => {
-    render(<OverviewFinal bundles={all()} gdp={gdpOk()} />);
+    render(<HistoricalAnalysis bundles={all()} gdp={gdpOk()} />);
     const sec = compare();
     expect(within(sec).getByTestId("compare-year").textContent).toBe("2026");
     expect(within(sec).queryAllByRole("checkbox")).toHaveLength(0);
@@ -145,7 +142,7 @@ describe("Section 3: one year (2026), all four indicators, no filter controls", 
     }
   });
   it("draws CPI, WPI, IIP and GDP by quarter with fiscal labels; GDP stays quarterly", () => {
-    render(<OverviewFinal bundles={all()} gdp={gdpOk()} />);
+    render(<HistoricalAnalysis bundles={all()} gdp={gdpOk()} />);
     const sec = compare();
     const legend = within(sec).getByRole("list", { name: "Legend" });
     for (const k of ["CPI", "WPI", "IIP", "GDP"]) expect(legend.textContent).toContain(k);
@@ -155,18 +152,18 @@ describe("Section 3: one year (2026), all four indicators, no filter controls", 
   });
   it("ignores stale ?ci= and ?cmp= links and does not share Section 2's range", () => {
     search = "ci=cpi&cmp=mom&range=2M";
-    render(<OverviewFinal bundles={all()} gdp={gdpOk()} />);
+    render(<HistoricalAnalysis bundles={all()} gdp={gdpOk()} />);
     expect(within(compare()).getByTestId("compare-year").textContent).toBe("2026");
     expect(within(compare()).getByRole("list", { name: "Legend" }).textContent).toContain("GDP");
   });
   it("stays on 2026 even when a complete 2027 quarter exists", () => {
     const longer = () => [bundle("cpi", series(S, 63, true)), bundle("wpi", series(S, 63, false)), bundle("iip", series(S, 63, true))]; // to Jun 2027
-    render(<OverviewFinal bundles={longer()} gdp={gdpOk()} />);
+    render(<HistoricalAnalysis bundles={longer()} gdp={gdpOk()} />);
     expect(within(compare()).getByTestId("compare-year").textContent).toBe("2026");
     expect(within(compare()).getByTestId("compare-fiscal").textContent).not.toMatch(/2027|FY27-28/);
   });
   it("without stored GDP it draws the monthly indices and says GDP is not drawn", () => {
-    render(<OverviewFinal bundles={all()} gdp={none} />);
+    render(<HistoricalAnalysis bundles={all()} gdp={none} />);
     const sec = compare();
     expect(within(sec).getByRole("list", { name: "Legend" }).textContent).not.toContain("GDP");
     expect(within(sec).getByTestId("compare-notes").textContent).toMatch(/GDP is not stored yet/);
@@ -176,11 +173,11 @@ describe("Section 3: one year (2026), all four indicators, no filter controls", 
 describe("defaults never open on an empty view (production-shaped data)", () => {
   const short = () => [bundle("cpi", series(2025 * 12, 12, false)), bundle("wpi", series(S, 48, false)), bundle("iip", series(S, 48, true))];
   it("Section 2 opens on the first indicator with a year-on-year figure (WPI when CPI has 12 months and no rate)", () => {
-    render(<OverviewFinal bundles={short()} gdp={none} />);
+    render(<HistoricalAnalysis bundles={short()} gdp={none} />);
     expect(screen.getByTestId("change-panel").textContent).toMatch(/WPI: wholesale inflation/);
   });
   it("the comparison leaves out an indicator without any value in the year, and says why", () => {
-    render(<OverviewFinal bundles={short()} gdp={none} />);
+    render(<HistoricalAnalysis bundles={short()} gdp={none} />);
     const sec = document.getElementById("compare")!;
     const legend = within(sec).getByRole("list", { name: "Legend" }).textContent ?? "";
     expect(legend).not.toContain("CPI");
@@ -216,7 +213,7 @@ const prodLike = () => [
     { id: "2011-12", label: "Base 2011-12 · Legacy", baseYear: "2011-12", o: obs(ym(2013, 1), ym(2026, 3), growth, ym(2013, 4)) },
   ]),
 ];
-const ui = () => <OverviewFinal bundles={prodLike()} gdp={gdpOk()} />;
+const ui = () => <HistoricalAnalysis bundles={prodLike()} gdp={gdpOk()} />;
 const panel = () => screen.getByTestId("change-panel");
 
 describe("Fix 1 — CPI history on the Overview", () => {
@@ -302,16 +299,16 @@ describe("the series hint is not shown for relative ranges when the selected ser
 });
 
 describe("How was this calculated? (cards and comparison)", () => {
-  it("every card has an explainer outside the card link (a button never sits inside the link)", () => {
-    render(<OverviewFinal bundles={all()} gdp={gdpOk()} />);
+  it("every indicator has a standalone explainer (a button never sits inside the link)", () => {
+    render(<HistoricalAnalysis bundles={all()} gdp={gdpOk()} />);
     for (const k of ["cpi", "wpi", "iip", "gdp"]) {
       const ex = screen.getByTestId(`explain-${k}`);
-      expect(screen.getByTestId(`card-${k}`).contains(ex)).toBe(false);
+      expect(ex.closest("a")).toBeNull();
       expect(within(ex).getByRole("button", { name: /How was this calculated/ })).toBeTruthy();
     }
   });
   it("opens a dialog with the stored values substituted, moves focus in, and Escape returns focus", () => {
-    render(<OverviewFinal bundles={all()} gdp={gdpOk()} />);
+    render(<HistoricalAnalysis bundles={all()} gdp={gdpOk()} />);
     const btn = within(screen.getByTestId("explain-wpi")).getByRole("button", { name: /How was this calculated/ });
     fireEvent.click(btn);
     const dlg = screen.getByTestId("explain-wpi-dialog");
@@ -327,14 +324,14 @@ describe("How was this calculated? (cards and comparison)", () => {
     expect(document.activeElement).toBe(btn);
   });
   it("the official CPI rate is shown as published and labelled official", () => {
-    render(<OverviewFinal bundles={all()} gdp={gdpOk()} />);
+    render(<HistoricalAnalysis bundles={all()} gdp={gdpOk()} />);
     fireEvent.click(within(screen.getByTestId("explain-cpi")).getByRole("button"));
     const dlg = screen.getByTestId("explain-cpi-dialog");
     expect(within(dlg).getAllByText("Official data").length).toBeGreaterThan(0);
     expect(within(dlg).getByText(/Cross-check with the same formula/)).toBeTruthy();
   });
   it("the comparison states the implemented method and lets each point be inspected", () => {
-    render(<OverviewFinal bundles={all()} gdp={gdpOk()} />);
+    render(<HistoricalAnalysis bundles={all()} gdp={gdpOk()} />);
     expect(screen.getByTestId("compare-method").textContent).toMatch(/averages the index over the quarter's three months and compares that average with the same three months a year earlier/);
     expect(screen.getByTestId("compare-method").textContent).toMatch(/GDP shows its official real growth/);
     const b = screen.getByTestId("compare-breakdown");

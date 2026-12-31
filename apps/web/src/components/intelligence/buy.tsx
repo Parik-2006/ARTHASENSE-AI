@@ -1,8 +1,7 @@
 "use client";
-import Link from "next/link";
 import { useState } from "react";
 import { project, power, number } from "@/components/research/math";
-import { num } from "./pulse-data";
+import { num } from "../overview/pulse-data";
 
 export function purchasing(amount: number, rate: number, years: number) {
   if (!(
@@ -31,7 +30,7 @@ export function Buy() {
       maximumFractionDigits: 2,
     });
   return (
-    <section className="home-block buy duo" id="buy" data-tour="buy">
+    <section className="buy" id="buy">
       <div>
         <div className="kicker">Hypothetical scenario</div>
         <h2>What if inflation changes?</h2>
@@ -119,17 +118,6 @@ export function Buy() {
           <small>
             Purchasing power · today {years > 0 && "to year " + years}
           </small>
-          <Link
-            href={
-              "/scenarios?indicator=cpi" +
-              (years
-                ? "&amount=" + amount + "&baseline=" + rate + "&years=" + years
-                : "")
-            }
-          >
-            Open Scenario Simulator ↗
-          </Link>
-          {years === 0 && <small>The full simulator starts at one year.</small>}
         </div>
       ) : (
         <p role="alert">

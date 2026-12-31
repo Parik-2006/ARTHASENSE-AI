@@ -2,13 +2,15 @@
 import { useId, useRef, useState } from "react";
 import Link from "next/link";
 import { TourButton } from "@/components/guide/tour";
-import { VIEW_NAME, type ViewKey } from "@/lib/indicator-view";
+import { useRouter } from "next/navigation";
+import { pathFor, VIEW_NAME, type ViewKey } from "@/lib/indicator-view";
 import {
   compareRate,
-  delta,
+  explanation,
+  readingDate,
+  subjects,
   meanings,
   num,
-  observation,
   pct,
   period,
   points,
@@ -209,8 +211,23 @@ function Curve({
       />
       <div className="reading">
         <output>
-          {active === last ? (peer ? "Latest shared" : "Latest") : "History"} ·{" "}
-          {period(s.key, active.n)} · {s.key.toUpperCase()} {value(active)}{" "}
+          {active === last && !peer ? (
+            level ? (
+              "Latest reading"
+            ) : (
+              "Compared with a year ago"
+            )
+          ) : (
+            <>
+              {active === last
+                ? peer
+                  ? "Latest shared"
+                  : "Latest reading"
+                : "Selected"}{" "}
+              · {readingDate(s.key, active.n)} · {s.key.toUpperCase()}{" "}
+              {value(active)}
+            </>
+          )}{" "}
           {active.second != null &&
             " / " + peer!.key.toUpperCase() + " " + pct(active.second)}
           <small>
@@ -218,11 +235,16 @@ function Curve({
               ? s.key === "gdp"
                 ? "Official · axis in ₹ lakh crore"
                 : "Official · base " + s.base + " = 100"
-              : (s.calculated ? "Calculated" : "Official") + " YoY"}
+              : s.calculated
+                ? "Calculated by ArthaSense"
+                : "Official annual change"}
             {level && prior?.level != null
               ? " · Prior " + num(prior.level)
               : !level && c
-                ? " · " + delta(c.change) + " vs " + c.prior + " YoY"
+                ? " · " +
+                  pct(c.previous) +
+                  " in " +
+                  readingDate(s.key, active.n - step(s.key))
                 : ""}
           </small>
         </output>
@@ -233,6 +255,7 @@ function Curve({
 }
 
 function Explorer({ s, series }: { s: Series; series: Series[] }) {
+  const router = useRouter();
   const [level, setLevel] = useState(false),
     [range, setRange] = useState(0),
     [other, setOther] = useState("");
@@ -247,69 +270,75 @@ function Explorer({ s, series }: { s: Series; series: Series[] }) {
     ? s.key === "gdp"
       ? "Real GDP · ₹ crore"
       : "Index points"
-    : meanings[s.key] + " · YoY";
+    : meanings[s.key] + " · annual";
   return (
     <>
-      <div className="pulse-line">
+      <div className="pulse-line" aria-live="polite" aria-atomic="true">
         <div>
-          <div className="pulse-name">
-            {VIEW_NAME[s.key].full}
-            {last && " · " + period(s.key, last.n)}
-          </div>
+          <div className="pulse-name">{VIEW_NAME[s.key].full}</div>
+          <p className="pulse-meaning">{explanation(s.key, level)}</p>
           {last && <strong>{level ? num(last.v) : pct(last.v)}</strong>}{" "}
           <span>
             {metric}
             {peer ? " · common dates" : ""}
           </span>
         </div>
-        <select
-          aria-label="Pulse measure"
-          value={level ? "level" : "rate"}
-          onChange={(e) => {
-            setLevel(e.target.value === "level");
-            setRange(0);
-            setOther("");
-          }}
-        >
-          <option value="rate">YoY %</option>
-          <option value="level">Level</option>
-        </select>
       </div>
-      <div className="pulse-options">
-        <div role="group" aria-label="Pulse history range">
-          {[...ranges, 0].map((m) => (
-            <button
-              key={m}
-              aria-pressed={range === m}
-              onClick={() => setRange(m)}
+      <div className="pulse-tools">
+        <span>{last && readingDate(s.key, last.n)}</span>
+        <details>
+          <summary>Chart options</summary>
+          <div className="pulse-options">
+            <select
+              aria-label="Pulse measure"
+              value={level ? "level" : "rate"}
+              onChange={(e) => {
+                setLevel(e.target.value === "level");
+                setRange(0);
+                setOther("");
+              }}
             >
-              {m ? m / 12 + "Y" : "All"}
-            </button>
-          ))}
-        </div>
-        {!level && s.key !== "gdp" ? (
-          <select
-            aria-label="Compare monthly rates"
-            value={other}
-            onChange={(e) => {
-              setOther(e.target.value);
-              setRange(0);
-            }}
-          >
-            <option value="">Compare +</option>
-            {series
-              .filter((x) => x.key !== s.key && x.key !== "gdp")
-              .map((x) => (
-                <option key={x.key} value={x.key}>
-                  vs {x.key.toUpperCase()}
-                </option>
+              <option value="rate">Annual change (%)</option>
+              <option value="level">
+                {s.key === "gdp" ? "Real GDP" : "Index value"}
+              </option>
+            </select>
+            <div role="group" aria-label="Pulse history range">
+              {[...ranges, 0].map((m) => (
+                <button
+                  key={m}
+                  aria-pressed={range === m}
+                  onClick={() => setRange(m)}
+                >
+                  {m ? m / 12 + "Y" : "All"}
+                </button>
               ))}
-          </select>
-        ) : (
-          <span>
-            {level ? "Current base " + s.base : "Quarterly · real terms"}
-          </span>
-        )}
+            </div>
+            {!level && s.key !== "gdp" ? (
+              <select
+                aria-label="Compare monthly rates"
+                value={other}
+                onChange={(e) => {
+                  setOther(e.target.value);
+                  setRange(0);
+                }}
+              >
+                <option value="">Compare +</option>
+                {series
+                  .filter((x) => x.key !== s.key && x.key !== "gdp")
+                  .map((x) => (
+                    <option key={x.key} value={x.key}>
+                      vs {x.key.toUpperCase()}
+                    </option>
+                  ))}
+              </select>
+            ) : (
+              <span>
+                {level ? "Current base " + s.base : "Quarterly · real terms"}
+              </span>
+            )}
+          </div>
+        </details>
       </div>
       {last ? (
         <Curve
@@ -321,29 +350,41 @@ function Explorer({ s, series }: { s: Series; series: Series[] }) {
         />
       ) : (
         <p className="no-plot" role="status">
-          {s.failed ? <>Series unavailable. <button onClick={() => window.location.reload()}>Retry</button></> : "No compatible observations. Try another measure or series."}
+          {s.failed || !s.rows.length ? (
+            <>
+              {s.failed ? "Series unavailable." : "No compatible observations."}{" "}
+              <button className="underline" onClick={() => router.refresh()}>
+                Retry
+              </button>
+            </>
+          ) : (
+            "No compatible observations. Try another measure or series."
+          )}
         </p>
       )}
-      <div className="pulse-credit">
-        {s.source} · {s.base ? "base " + s.base : "base unavailable"}
-        {peer && (
-          <>
-            {" "}
-            · dashed {peer.key.toUpperCase()} (
-            {peer.calculated ? "calculated" : "official"}, {peer.source}).
-            Common months only. Releases may differ.
-          </>
-        )}
-      </div>
       <details className="point-table">
-        <summary>View periods and values</summary>
+        <summary>Source and data table</summary>
+        <div className="pulse-credit">
+          {s.source} · {s.base ? "base " + s.base : "base unavailable"}
+          {peer && (
+            <>
+              {" "}
+              · dashed {peer.key.toUpperCase()} (
+              {peer.calculated ? "calculated" : "official"}, {peer.source}).
+              Common months only. Releases may differ.
+            </>
+          )}
+        </div>
         <p>
           {level
             ? "Levels use only the current base."
             : "Annual change compares each period with the same period a year earlier."}{" "}
-          GDP is quarterly. Open the quarterly comparison below to align it with
-          monthly series. Only available ranges are shown. Gaps are not
-          interpolated.
+          GDP is quarterly. Open the{" "}
+          <Link prefetch={false} href="/intelligence/history#compare">
+            quarterly comparison
+          </Link>{" "}
+          to align it with monthly series. Only available ranges are shown. Gaps
+          are not interpolated.
         </p>
         <table>
           <thead>
@@ -351,9 +392,9 @@ function Explorer({ s, series }: { s: Series; series: Series[] }) {
               <th>Period</th>
               <th>
                 {s.key.toUpperCase()}{" "}
-                {level ? (s.key === "gdp" ? "₹ crore" : "points") : "YoY %"}
+                {level ? (s.key === "gdp" ? "₹ crore" : "points") : "Annual %"}
               </th>
-              {peer && <th>{peer.key.toUpperCase()} YoY %</th>}
+              {peer && <th>{peer.key.toUpperCase()} Annual %</th>}
             </tr>
           </thead>
           <tbody>
@@ -376,23 +417,37 @@ export function Pulse({ series }: { series: Series[] }) {
   );
   const s = series.find((x) => x.key === key) ?? series[0];
   const last = points(s, false).at(-1);
+
   return (
     <section className="pulse-hero" id="pulse" data-tour="hero">
       <div className="lead">
         <PulseIntro />
         <div className="narrative" aria-live="polite">
-          {last
-            ? observation(s, last.n)
-            : "No verified growth rate available for " +
-              key.toUpperCase() +
-              "."}
+          {last ? (
+            <>
+              In {readingDate(key, last.n)},{" "}
+              {key === "gdp"
+                ? "India’s real output"
+                : subjects[key].toLowerCase()}{" "}
+              {key === "cpi" || key === "wpi" ? "were" : "was"}{" "}
+              {last.v === 0
+                ? "unchanged"
+                : pct(Math.abs(last.v)) +
+                  (last.v > 0 ? " higher" : " lower")}{" "}
+              compared with a year earlier.
+            </>
+          ) : (
+            "No verified annual change available for " + key.toUpperCase() + "."
+          )}
         </div>
       </div>
       <div className="hero-actions">
         <a className="action" href="#indicators">
           Explore the economy ↓
         </a>
-        <Link href={"/forecasting/" + key}>Explore forecasts ↗</Link>
+        <Link prefetch={false} href={"/forecasting/" + key}>
+          Explore forecasts ↗
+        </Link>
         <TourButton>Take a tour</TourButton>
       </div>
       <div
@@ -408,13 +463,19 @@ export function Pulse({ series }: { series: Series[] }) {
           label="Pulse indicator"
         />
         <Explorer key={key} s={s} series={series} />
-        <Link
-          className="origin-link"
-          href={"/status?indicator=" + key + "#archive"}
-        >
-          {key === "wpi" ? "OEA via MoSPI" : "MoSPI · NSO"} · Source & revisions
-          ↗
-        </Link>
+        <div className="chart-links">
+          <Link className="origin-link" prefetch={false} href={pathFor(key)}>
+            Explore {key.toUpperCase()} →
+          </Link>
+          <Link
+            prefetch={false}
+            className="origin-link"
+            href={"/status?indicator=" + key + "#archive"}
+          >
+            {key === "wpi" ? "OEA via MoSPI" : "MoSPI · NSO"} · Source &
+            revisions ↗
+          </Link>
+        </div>
       </div>
       <nav aria-label="Start exploring" className="questions">
         <Link href="/scenarios">Is my salary keeping up?</Link>

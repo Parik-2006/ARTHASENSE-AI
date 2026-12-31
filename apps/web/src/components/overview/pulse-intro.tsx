@@ -8,9 +8,15 @@ export function PulseIntro() {
         India’s Economic <em>Pulse.</em>
       </h1>
       <p>
-        See how India is growing, what prices mean for your money and what
-        models expect next.{" "}
-        <Link href="/ask" prefetch={false} className="font-semibold text-accent underline">Ask ArthaSense →</Link>
+        Understand how India’s economy is growing, how prices are changing and
+        what it means for your money.{" "}
+        <Link
+          href="/ask"
+          prefetch={false}
+          className="font-semibold text-accent underline"
+        >
+          Ask ArthaSense →
+        </Link>
       </p>
     </>
   );

@@ -1,18 +1,11 @@
 import Link from "next/link";
-import { type ReactNode } from "react";
-import { quarterLabel } from "@/lib/gdp";
-import { formatPeriod } from "@/lib/indicator";
-import {
-  pathFor,
-  VIEW_NAME,
-  VIEW_COLOR,
-  type ViewKey,
-} from "@/lib/indicator-view";
+import { pathFor, VIEW_NAME, VIEW_COLOR } from "@/lib/indicator-view";
 import {
   compareRate,
   delta,
-  iso,
-  meanings,
+  describeChange,
+  readingDate,
+  subjects,
   num,
   observation,
   pct,
@@ -43,26 +36,19 @@ function Mini({ s }: { s: Series }) {
     </svg>
   );
 }
-export function Pillars({
-  series,
-  explain,
-}: {
-  series: Series[];
-  explain: (k: ViewKey) => ReactNode;
-}) {
+export function Pillars({ series }: { series: Series[] }) {
   return (
     <>
       <section id="indicators" data-tour="cards" className="home-block">
         <div className="title-row">
-          <h2>Four economic pillars</h2>
-          <span>Year-on-year changes · current bases</span>
+          <h2>How is India doing?</h2>
+          <span>Each percentage shows the change from a year earlier.</span>
         </div>
         <div className="pillars">
           {series.map((s) => {
             const k = s.key,
-              last = points(s, false).at(-1),
-              level = points(s, true).at(-1);
-            const c = last && compareRate(s, last.n);
+              last = points(s, false).at(-1);
+            const c = last ? compareRate(s, last.n) : null;
             return (
               <article key={k}>
                 <Link
@@ -71,57 +57,27 @@ export function Pillars({
                   href={pathFor(k)}
                   style={{ color: VIEW_COLOR[k] }}
                 >
-                  <span className="pillar-name">
-                    {k.toUpperCase()} <span aria-hidden="true">↗</span>
-                  </span>
-                  <span>{meanings[k]}</span>
+                  <span className="pillar-name">{subjects[k]}</span>
                   <span className="sr-only">{VIEW_NAME[k].full}</span>
                   {last ? (
                     <>
                       <strong>{pct(last.v)}</strong>
-                      <small>
-                        {k === "gdp"
-                          ? quarterLabel(last.n)
-                          : formatPeriod(iso(last.n), true)}
-                      </small>
-                      <small>
-                        {c
-                          ? delta(c.change) + " vs " + c.prior
-                          : "Prior rate unavailable"}
-                      </small>
+                      <small>{readingDate(k, last.n)}</small>
+                      <span className="movement">{describeChange(k, c)}</span>
                       <Mini s={s} />
+                      {s.calculated && <small>Calculated by ArthaSense</small>}
                     </>
                   ) : (
                     <span
                       data-testid={k === "gdp" ? "gdp-unavailable" : undefined}
                     >
-                      {k === "gdp"
-                        ? "GDP data is not available yet."
-                        : s.failed
-                          ? "Data could not be loaded."
-                          : "YoY rate unavailable."}
+                      {s.failed
+                        ? "Data could not be loaded."
+                        : "Annual change is not available yet."}
                     </span>
                   )}
-                  {level && k !== "gdp" && (
-                    <small>
-                      {num(level.v, s.digits)}
-                      <span>
-                        {" "}
-                        Index, base {s.base} = 100 ·{" "}
-                        {formatPeriod(iso(level.n), true)}
-                      </span>
-                    </small>
-                  )}
-                  <small>
-                    {s.source} ·{" "}
-                    <span>
-                      {s.calculated
-                        ? "Calculated by ArthaSense"
-                        : "Official data"}
-                    </span>
-                  </small>
+                  <span className="card-link">Explore {k.toUpperCase()} →</span>
                 </Link>
-                {explain(k)}
               </article>
             );
           })}

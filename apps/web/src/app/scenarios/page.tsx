@@ -3,6 +3,8 @@ import { Scenarios } from "@/components/research/scenarios";
 import { Suspense } from "react";
 import { Research, type Params } from "@/components/research/server";
 import { PageHeader } from "@/components/ui/primitives";
+import { Buy } from "@/components/intelligence/buy";
+import "./buy.css";
 import { Lab } from "@/components/intelligence/life/lab";
 import { readings } from "@/components/intelligence/life/data";
 import "@/components/intelligence/life/life.css";
@@ -21,6 +23,7 @@ export default function Page({ searchParams }: { searchParams: Params }) {
       <Suspense fallback={<LoadingPanel />}>
         <Experiments />
       </Suspense>
+      <Buy />
       <div id="research" className="life">
         <h2>Research scenarios</h2>
       </div>

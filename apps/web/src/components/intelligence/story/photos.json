@@ -1,0 +1,462 @@
+{
+  "milk": {
+    "source": "https://commons.wikimedia.org/wiki/File:Milk_2.jpg",
+    "author": "Daria-Yakovleva",
+    "licence": "CC0",
+    "terms": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "title": "Milk_2.jpg",
+    "path": "objects/milk",
+    "widths": [
+      128,
+      256,
+      384
+    ],
+    "mobile": []
+  },
+  "oil": {
+    "source": "https://commons.wikimedia.org/wiki/File:2022_sunflower_oil_-_manufacturing_dates_01.jpg",
+    "author": "Retired electrician",
+    "licence": "CC0",
+    "terms": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "title": "2022_sunflower_oil_-_manufacturing_dates_01.jpg",
+    "path": "objects/oil",
+    "widths": [
+      128,
+      256,
+      384
+    ],
+    "mobile": []
+  },
+  "rice": {
+    "source": "https://commons.wikimedia.org/wiki/File:09486jfCuisine_of_Bulacan_foodsfvf_01.jpg",
+    "author": "Judgefloro",
+    "licence": "Public domain",
+    "terms": "",
+    "title": "09486jfCuisine_of_Bulacan_foodsfvf_01.jpg",
+    "path": "objects/rice",
+    "widths": [
+      128,
+      256,
+      384
+    ],
+    "mobile": []
+  },
+  "pulses": {
+    "source": "https://commons.wikimedia.org/wiki/File:Split_Red_Lentil.jpg",
+    "author": "Sanjay Acharya",
+    "licence": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "title": "Split_Red_Lentil.jpg",
+    "path": "objects/pulses",
+    "widths": [
+      128,
+      256,
+      384
+    ],
+    "mobile": []
+  },
+  "vegetables": {
+    "source": "https://commons.wikimedia.org/wiki/File:2_x_Cherry_Nebula_tomato_2017_A.jpg",
+    "author": "Fructibus",
+    "licence": "CC0",
+    "terms": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "title": "2_x_Cherry_Nebula_tomato_2017_A.jpg",
+    "path": "objects/vegetables",
+    "widths": [
+      128,
+      256,
+      384
+    ],
+    "mobile": []
+  },
+  "fruit": {
+    "source": "https://commons.wikimedia.org/wiki/File:Banana_%281%29.jpg",
+    "author": "Renee Comet (Photographer)",
+    "licence": "Public domain",
+    "terms": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "title": "Banana_(1).jpg",
+    "path": "objects/fruit",
+    "widths": [
+      128,
+      256,
+      384
+    ],
+    "mobile": []
+  },
+  "wallet": {
+    "source": "https://commons.wikimedia.org/wiki/File:Aarong_leather_wallet.jpg",
+    "author": "Nafis Fuad Ayon",
+    "licence": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "title": "Aarong_leather_wallet.jpg",
+    "path": "objects/wallet",
+    "widths": [
+      128,
+      256,
+      384
+    ],
+    "mobile": []
+  },
+  "basket": {
+    "source": "https://commons.wikimedia.org/wiki/File:Fruit_basket_02.jpg",
+    "author": "CosyCobra",
+    "licence": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "title": "Fruit_basket_02.jpg",
+    "path": "objects/basket",
+    "widths": [
+      128,
+      256,
+      384,
+      512
+    ],
+    "mobile": []
+  },
+  "biscuit": {
+    "source": "https://commons.wikimedia.org/wiki/File:Biscuit_on_white_background.jpg",
+    "author": "Paolo Neo",
+    "licence": "Public domain",
+    "terms": "",
+    "title": "Biscuit_on_white_background.jpg",
+    "path": "objects/biscuit",
+    "widths": [
+      128,
+      256,
+      384
+    ],
+    "mobile": []
+  },
+  "shirt": {
+    "source": "https://commons.wikimedia.org/wiki/File:Poloshirt.jpg",
+    "author": "https://poloshop.com",
+    "licence": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "title": "Poloshirt.jpg",
+    "path": "objects/shirt",
+    "widths": [
+      128,
+      256,
+      384
+    ],
+    "mobile": []
+  },
+  "sack": {
+    "source": "https://commons.wikimedia.org/wiki/File:Kochi_rice.JPG",
+    "author": "Paul Munhoven",
+    "licence": "CC BY-SA 3.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/3.0",
+    "title": "Kochi_rice.JPG",
+    "path": "objects/sack",
+    "widths": [
+      128,
+      256
+    ],
+    "mobile": []
+  },
+  "shoes": {
+    "source": "https://commons.wikimedia.org/wiki/File:Campus_BlueWhite.jpg",
+    "author": "dfgfdd",
+    "licence": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "title": "Campus_BlueWhite.jpg",
+    "path": "objects/shoes",
+    "widths": [
+      128,
+      256,
+      384
+    ],
+    "mobile": []
+  },
+  "truck": {
+    "source": "https://commons.wikimedia.org/wiki/File:Pro6055.jpg",
+    "author": "Photohelp13",
+    "licence": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "title": "Pro6055.jpg",
+    "path": "places/truck",
+    "widths": [
+      128,
+      256,
+      384,
+      512,
+      768
+    ],
+    "mobile": []
+  },
+  "mill": {
+    "source": "https://commons.wikimedia.org/wiki/File:Dausa_Factory%28NECCON%29.png",
+    "author": "ShreshtaKhetan",
+    "licence": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "title": "Dausa_Factory(NECCON).png",
+    "path": "places/mill",
+    "widths": [
+      128,
+      256,
+      384,
+      512,
+      768
+    ],
+    "mobile": []
+  },
+  "home": {
+    "source": "https://commons.wikimedia.org/wiki/File:A_Bengali_woman_cooking_at_noon.jpg",
+    "author": "Billjones94",
+    "licence": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "title": "A_Bengali_woman_cooking_at_noon.jpg",
+    "path": "places/home",
+    "widths": [
+      128,
+      256,
+      384,
+      512,
+      768
+    ],
+    "mobile": []
+  },
+  "school": {
+    "source": "https://commons.wikimedia.org/wiki/File:1532895148php6I9hS8.png",
+    "author": "Esha Kalro",
+    "licence": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "title": "1532895148php6I9hS8.png",
+    "path": "places/school",
+    "widths": [
+      128,
+      256,
+      384,
+      512,
+      768
+    ],
+    "mobile": []
+  },
+  "bank": {
+    "source": "https://commons.wikimedia.org/wiki/File:State_Bank_Of_India.jpg",
+    "author": "Williamsatish25",
+    "licence": "CC BY-SA 3.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/3.0",
+    "title": "State_Bank_Of_India.jpg",
+    "path": "places/bank",
+    "widths": [
+      128,
+      256,
+      384,
+      512,
+      768
+    ],
+    "mobile": []
+  },
+  "build": {
+    "source": "https://commons.wikimedia.org/wiki/File:Blocks_Under_Construction_-_Suburban_Kolkata_-_India_%2812287678003%29.jpg",
+    "author": "Adam Jones from Kelowna, BC, Canada",
+    "licence": "CC BY-SA 2.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/2.0",
+    "title": "Blocks_Under_Construction_-_Suburban_Kolkata_-_India_(12287678003).jpg",
+    "path": "places/build",
+    "widths": [
+      128,
+      256,
+      384,
+      512,
+      768
+    ],
+    "mobile": []
+  },
+  "retail": {
+    "source": "https://commons.wikimedia.org/wiki/File:Grocery_Shop_in_a_small_Town_in_South_India_%281%29.JPG",
+    "author": "Ask27",
+    "licence": "CC BY-SA 3.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/3.0",
+    "title": "Grocery_Shop_in_a_small_Town_in_South_India_(1).JPG",
+    "path": "places/retail",
+    "widths": [
+      128,
+      256,
+      384,
+      512,
+      768
+    ],
+    "mobile": []
+  },
+  "supply": {
+    "source": "https://commons.wikimedia.org/wiki/File:Allcargo_CFS%2C_Kolkata.jpg",
+    "author": "Bopaliaq",
+    "licence": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "title": "Allcargo_CFS,_Kolkata.jpg",
+    "path": "places/supply",
+    "widths": [
+      128,
+      256,
+      384,
+      512,
+      768
+    ],
+    "mobile": []
+  },
+  "market": {
+    "source": "https://commons.wikimedia.org/wiki/File:Chickpet_Sabzi_Mandi.jpg",
+    "author": "RioRiyoRio",
+    "licence": "CC BY 4.0",
+    "terms": "https://creativecommons.org/licenses/by/4.0",
+    "title": "Chickpet Sabzi Mandi.jpg",
+    "path": "scenes/market",
+    "widths": [
+      768,
+      1440,
+      1920,
+      2560,
+      3840
+    ],
+    "mobile": [
+      480,
+      768
+    ]
+  },
+  "grains": {
+    "source": "https://commons.wikimedia.org/wiki/File:Fryums_Ooty_Market_Nilgiris_Aug25_A7CR_07125.jpg",
+    "author": "Timothy A. Gonsalves",
+    "licence": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "title": "Fryums_Ooty_Market_Nilgiris_Aug25_A7CR_07125.jpg",
+    "path": "scenes/grains",
+    "widths": [
+      768,
+      1440,
+      1920,
+      2560,
+      3840
+    ],
+    "mobile": [
+      480,
+      768
+    ]
+  },
+  "shop": {
+    "source": "https://commons.wikimedia.org/wiki/File:Grocery_Shop_in_a_small_Town_in_South_India_%282%29.JPG",
+    "author": "Ask27",
+    "licence": "CC BY-SA 3.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/3.0",
+    "title": "Grocery_Shop_in_a_small_Town_in_South_India_(2).JPG",
+    "path": "scenes/shop",
+    "widths": [
+      768,
+      1440,
+      1920
+    ],
+    "mobile": [
+      480,
+      768
+    ]
+  },
+  "dock": {
+    "source": "https://commons.wikimedia.org/wiki/File:Allcargo_CFS%2C_JNPT%2C_Mumbai.jpg",
+    "author": "Bopaliaq",
+    "licence": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "title": "Allcargo_CFS,_JNPT,_Mumbai.jpg",
+    "path": "scenes/dock",
+    "widths": [
+      768,
+      1440,
+      1920
+    ],
+    "mobile": [
+      480
+    ]
+  },
+  "plant": {
+    "source": "https://commons.wikimedia.org/wiki/File:Industrial_building_clad_in_PUF_sandwich_panels%2C_India.jpg",
+    "author": "Nikhil Gupta",
+    "licence": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "title": "Industrial_building_clad_in_PUF_sandwich_panels,_India.jpg",
+    "path": "scenes/plant",
+    "widths": [
+      768,
+      1440,
+      1920,
+      2560,
+      3840
+    ],
+    "mobile": [
+      480,
+      768
+    ]
+  },
+  "mandi": {
+    "source": "https://commons.wikimedia.org/wiki/File:APMC.JPG",
+    "author": "Mananshah1008",
+    "licence": "CC BY-SA 3.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/3.0",
+    "title": "APMC.JPG",
+    "path": "scenes/mandi",
+    "widths": [
+      768,
+      1440,
+      1920,
+      2560,
+      3840
+    ],
+    "mobile": [
+      480,
+      768
+    ]
+  },
+  "fields": {
+    "source": "https://commons.wikimedia.org/wiki/File:Paddy_field_in_Kerala.jpg",
+    "author": "Shagil Kannur",
+    "licence": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "title": "Paddy_field_in_Kerala.jpg",
+    "path": "scenes/fields",
+    "widths": [
+      768,
+      1440,
+      1920,
+      2560,
+      3840
+    ],
+    "mobile": [
+      480,
+      768
+    ]
+  },
+  "city": {
+    "source": "https://commons.wikimedia.org/wiki/File:Hiranandani_Gardens%2C_Powai_skyline.JPG",
+    "author": "AKS.9955",
+    "licence": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "title": "Hiranandani_Gardens,_Powai_skyline.JPG",
+    "path": "scenes/city",
+    "widths": [
+      768,
+      1440,
+      1920,
+      2560,
+      3840
+    ],
+    "mobile": [
+      480,
+      768
+    ]
+  },
+  "campus": {
+    "source": "https://commons.wikimedia.org/wiki/File:Infosys_%284911287704%29.jpg",
+    "author": "Ashwin Kumar from Bangalore, India",
+    "licence": "CC BY-SA 2.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/2.0",
+    "title": "Infosys_(4911287704).jpg",
+    "path": "scenes/campus",
+    "widths": [
+      768,
+      1440,
+      1920
+    ],
+    "mobile": [
+      480,
+      768
+    ]
+  }
+}

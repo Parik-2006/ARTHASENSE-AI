@@ -5,41 +5,46 @@ export function Frame({
   name,
   alt = "",
   hero = false,
+  backdrop = false,
 }: {
   name: Photo;
   alt?: string;
   hero?: boolean;
+  backdrop?: boolean;
 }) {
   const info = photos[name],
-    scene = info.mobile.length > 0;
+    scene = backdrop;
   const [failed, fail] = useState(false);
   const path = "/images/economic-story/" + info.path + "-";
   const set = (widths: number[], ext: string, prefix = "") =>
     widths.map((w) => path + prefix + w + "." + ext + " " + w + "w").join(", ");
-  const sizes = scene
-    ? "(max-width: 1300px) 100vw, 1240px"
-    : name === "basket"
-      ? "(min-width: 600px) 200px, 38vw"
-      : info.path.startsWith("places")
-        ? "(max-width: 700px) 45vw, 260px"
-        : "110px";
+  const sizes =
+    alt && name === "fields"
+      ? "580px"
+      : scene
+        ? "(max-width: 1300px) 100vw, 1240px"
+        : name === "basket"
+          ? "(min-width: 600px) 200px, 38vw"
+          : info.path.startsWith("places")
+            ? "(max-width: 700px) 45vw, 260px"
+            : "110px";
   return failed ? (
     <span className="unpictured">{alt && "Photo unavailable"}</span>
   ) : (
     <picture className={scene ? "scenic" : "still"}>
-      {scene && (
+      {info.mobile.length > 0 && (
         <>
           <source
             media="(max-width: 700px)"
             type="image/avif"
             srcSet={set(info.mobile, "avif", "m")}
-            sizes="100vw"
+            sizes={sizes}
           />
           <source
             media="(max-width: 700px)"
             type="image/webp"
             srcSet={set(info.mobile, "webp", "m")}
-            sizes="100vw"
+            sizes={sizes}
           />
           <source
             type="image/avif"

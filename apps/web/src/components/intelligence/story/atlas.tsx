@@ -109,8 +109,10 @@ function Stats({ items }: { items: Record<string, string> }) {
     </dl>
   );
 }
+const groceries=[["rice","Rice"],["milk","Milk"],["vegetables","Vegetables"],["oil","Cooking oil"],["pulses","Pulses"],["fruit","Fruit"]] as const
+const groceryNotes=["A change in the cost of a staple can affect many meals in a household budget.","Milk is often bought daily, so a small change per purchase can add up.","Seasonal supply can change the cost of fresh vegetables.","Cooking oil is an ingredient in many home-cooked meals.","Dal is a familiar source of protein in household food budgets.","The mix of fresh fruit families buy often changes with the season."]
 function Household({ s, x }: Props) {
-  const [amount, input] = useState("1000"),
+  const [product,pickProduct]=useState(0);const [amount, input] = useState("1000"),
     [end, to] = useState(x.period),
     [start, from] = useState(
       at(s, shift(x.period, -60))?.period ?? s.history[0].period,
@@ -129,8 +131,9 @@ function Household({ s, x }: Props) {
         copy="Compare the same basket twice. The estimates use national CPI. The groceries are illustrations."
       >
         <div className="grocer">
-          <Scene kind="basket" active={0} />
+          <Images items={groceries} value={product} onPick={pickProduct} label="Everyday groceries"/>
         </div>
+        <p role="status" className="explain" key={product}>{groceryNotes[product]} <small>Illustrative items. Costs follow national CPI, not individual prices.</small></p>
         <label>
           Basket budget in earlier rupees
           <input
@@ -140,43 +143,18 @@ function Household({ s, x }: Props) {
           />
         </label>
         {result ? (
-          <div className="twins" aria-live="polite">
+          <><div className="twins" aria-live="polite">
             {[start, end].map((d, j) => (
               <div key={d}>
                 <span>{date("cpi", d)}</span>
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 136 84"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="3"
-                  strokeLinejoin="round"
-                  strokeLinecap="round"
-                >
-                  <path
-                    d="M22 40L14 14Q18 5 26 10L41 34M38 38L47 12H66L73 39M51 12V5H62V12"
-                    fill="#d99a55"
-                    fillOpacity=".45"
-                  />
-                  <path
-                    d="M70 34Q67 6 90 20Q112 8 107 37M89 21L83 7M91 16L101 7M104 33L113 12L123 16L117 36"
-                    fill="#5ca881"
-                    fillOpacity=".52"
-                  />
-                  <path
-                    d="M7 35H129V44H7ZM14 44L24 77H112L122 44Z"
-                    fill="currentColor"
-                    fillOpacity=".13"
-                  />
-                  <path d="M33 53L37 68M50 53L52 68M68 53V68M86 53L84 68M103 53L99 68" />
-                </svg>
+                <Frame name="basket" alt="Woven basket with fruit and carrots"/>
                 <strong key={amount + start + end}>
                   {money(j ? result.later : v)}
                 </strong>
                 <small>Same quantity</small>
               </div>
             ))}
-          </div>
+          </div><div className="explain costUpdate" key={amount+start+end}><strong>{result.later===v?"Same cost":money(Math.abs(result.later-v))+(result.later>v?" more":" less")} for the same basket.</strong><p>What {money(v)} bought in {date("cpi",start)} would cost approximately {money(result.later)} in {date("cpi",end)}.</p></div></>
         ) : (
           <p role="alert">
             {!Number.isFinite(v)
@@ -218,8 +196,7 @@ function Household({ s, x }: Props) {
           ))}
         </div>
         {a && b && start < end && compatible(a, b) ? (
-          <Stats
-            items={{
+          <Stats key={amount+start+end} items={{
               "Earlier cost": result ? money(v) : "Unavailable",
               "Later cost": result ? money(result.later) : "Unavailable",
               Cumulative: pct(cost(a, b, 1)!.change),
@@ -256,14 +233,15 @@ function Household({ s, x }: Props) {
         </label>
         {result ? (
           <>
-            <div className="wallet">
+            <p>{date("cpi",start)} → {date("cpi",end)}</p>
+            <div className="cashPair"><Frame name="wallet" alt="Leather wallet"/><div className="wallet">
               <span
                 style={{
                   width: (100 * result.power) / Math.max(v, result.power) + "%",
                 }}
               />
               {money(result.power)}
-            </div>
+            </div></div><p className="explain">{result.later>=v?"Extra needed":"Savings"} for the same basket · {money(Math.abs(result.later-v))}</p>
             <Stats
               items={{
                 "Later cash": money(v),

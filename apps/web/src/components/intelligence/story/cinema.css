@@ -66,3 +66,16 @@
 .cinema .photoChoices button{transition:background-color .16s,border-color .16s}
 @keyframes photoIn{from{opacity:0}to{opacity:1}}
 }
+
+.cinema .grocer{border:1px solid var(--rule);background:var(--surface);padding-bottom:0}
+.cinema .grocer .photoChoices{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;padding:6px}
+.cinema .grocer button{font-size:.78rem;padding:4px 2px 8px;border-color:transparent}
+.cinema .grocer .still{height:72px}
+.cinema .grocer .photoChoices button[aria-pressed=true]>span:last-child:before{content:none}
+.cinema .twins .still{width:90%;height:clamp(88px,10vw,140px);margin:8px auto;filter:drop-shadow(0 5px 3px #0003)}
+.cinema .twins .still img,.cashPair .still img{object-fit:contain}
+.cinema .cashPair{display:flex;gap:16px;align-items:center}
+.cashPair .still{height:120px;width:26%;flex:none;filter:drop-shadow(0 4px 4px #0003)}
+.cinema .wallet{padding:24px 18% 24px 12px;min-width:0;font-size:clamp(1rem,1.8vw,1.6rem);overflow-wrap:anywhere}
+@media(max-width:1200px){.cinema .grocer .photoChoices{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:420px){.cinema .grocer .still{height:60px}.cinema .grocer button{font-size:.73rem}.cinema .twins small{font-size:.75rem}}

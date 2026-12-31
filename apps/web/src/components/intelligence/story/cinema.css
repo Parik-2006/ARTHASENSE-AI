@@ -79,3 +79,15 @@
 .cinema .wallet{padding:24px 18% 24px 12px;min-width:0;font-size:clamp(1rem,1.8vw,1.6rem);overflow-wrap:anywhere}
 @media(max-width:1200px){.cinema .grocer .photoChoices{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:420px){.cinema .grocer .still{height:60px}.cinema .grocer button{font-size:.73rem}.cinema .twins small{font-size:.75rem}}
+
+.cinema .journeyPhoto .still,.cinema .journeyPhoto img{height:clamp(155px,18vw,265px);border-radius:14px}
+.cinema .stageButtons .pick,.cinema .simCosts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.cinema progress{width:100%;height:10px;accent-color:var(--hue)}
+.cinema .costMode:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.cinema .simCosts{grid-template-columns:1fr 1fr}
+.cinema .simCosts label{padding:9px;align-content:end;border:1px solid var(--rule);border-radius:10px}
+.cinema .simCosts label[data-edited=true]{border-color:var(--hue);background:var(--soft)}
+.cinema .directionScale{display:flex;gap:4px}
+.cinema .directionScale span{flex:1;text-align:center;border-block-end:4px solid var(--rule);font-size:.86rem;padding-bottom:5px}
+.cinema .directionScale [data-current=true]{border-color:var(--hue);color:var(--hue);font-weight:700}
+@media(max-width:580px){.cinema .stageButtons .pick{grid-template-columns:1fr 1fr}.cinema .simCosts{grid-template-columns:1fr}.cinema .stageButtons button{font-size:.81rem}}

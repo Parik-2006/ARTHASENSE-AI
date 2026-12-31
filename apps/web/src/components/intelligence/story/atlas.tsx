@@ -19,6 +19,7 @@ import { Chart, Evidence } from "./chart";
 import { Refresh } from "./refresh";
 import {Frame,Nearby,Images,Credits,type Photo} from "./photography";
 import "./cinema.css";
+import {examples,parts,simulate,classification,interval,latestPair} from "./learning"
 import { Scene } from "./scene";
 
 const topics = {
@@ -258,78 +259,61 @@ function Household({ s, x }: Props) {
     </>
   );
 }
-const journeys = [
-  [
-    "Wheat grows on farms.",
-    "A bakery turns flour into biscuits.",
-    "Distributors buy cartons.",
-    "Shops sell individual packets.",
-    "A family buys biscuits.",
-  ],
-  [
-    "Farmers harvest cotton.",
-    "Mills weave cloth and tailors sew shirts.",
-    "Wholesalers buy batches.",
-    "Retailers display shirts.",
-    "A household buys a shirt.",
-  ],
-  [
-    "Farmers harvest paddy.",
-    "Mills remove the husk.",
-    "Traders buy sacks of grain.",
-    "Shops weigh smaller quantities.",
-    "A family cooks rice.",
-  ],
-];
-const stages = ["Farm", "Factory", "Wholesale", "Retail", "Home"];
-function Wholesale({ s, x, cpi }: Props & { cpi: Book }) {
-  const [item, choose] = useState(0),
-    [i, set] = useState(0),
-    [parts, update] = useState([40, 15, 15, 30]),
-    [month, select] = useState(x.period);
-  const total = parts.reduce((a, b) => a + b, 0),
-    a = rate(s, at(s, month)),
-    b = rate(cpi, at(cpi, month));
-  return (
-    <>
-      <Panel
-        image="dock" n={1}
-        title="Before it reaches your home"
-        copy="Follow a product from farm to family. The wholesale price index tracks goods at an earlier stage than the retail checkout."
-      >
-        <Pick items={["Biscuits", "Shirt", "Rice"]} i={item} set={choose} />
-        <Scene kind="road" active={i} />
-        <Pick items={stages} i={i} set={set} />
-        <p role="status">{journeys[item][i]}</p>
-      </Panel>
-      <Panel
-        image="plant" n={2}
-        title="Why do wholesale prices change?"
-        copy="Try building a hypothetical ₹100 production cost. Adjust the rupee inputs. These illustrative costs do not predict prices or measure WPI."
-      >
-        {["Raw materials", "Fuel", "Transport", "Production"].map((name, j) => (
-          <label key={name}>
-            {name} · ₹{parts[j]}
-            <input
-              type="range"
-              min="0"
-              max="100"
-              value={parts[j]}
-              onChange={(e) =>
-                update(parts.map((v, k) => (j === k ? +e.target.value : v)))
-              }
-            />
-          </label>
-        ))}
-        <Stats
-          items={{
-            "Starting cost": "₹100",
-            "New cost": "₹" + total,
-            Change: pct(ratio(total, 100)),
-          }}
-        />
-        <button onClick={() => update([40, 15, 15, 30])}>Reset costs</button>
-      </Panel>
+const products=[["biscuit","Biscuit packet"],["shirt","Cotton shirt"],["sack","Rice bag"],["shoes","Shoes"]] as const
+const stages=["Raw materials","Manufacturing","Transportation","Wholesale distribution","Retail shop","Household"]
+const stops=["fields","mill","truck","supply","retail","home"] as const
+const journeys=[
+ ["Farmers grow wheat.","A bakery turns flour into biscuits.","A truck moves cartons from the bakery.","Distributors buy cartons.","Shops sell individual packets.","A family buys biscuits."],
+ ["Farmers harvest cotton.","Mills weave cloth and tailors sew shirts.","Packed garments travel to a distribution centre.","Wholesalers buy batches.","Retailers display shirts.","A household buys a shirt."],
+ ["Farmers harvest paddy.","Mills remove the husk.","Trucks carry rice sacks to a depot.","Traders buy sacks of grain.","Shops weigh smaller quantities.","A family cooks rice."],
+ ["Suppliers prepare rubber and textiles.","Workers fit uppers to soles.","Boxed shoes travel by road.","Wholesalers group orders by size.","Stores display pairs for sale.","Someone buys a pair to wear."]]
+const periods=[1,3,6,12]
+function WpiHistory({s,x,item}:Props&{item:number}){
+ const [from,start]=useState(latestPair(s,x)),[to,end]=useState(x.period),[amount,input]=useState("500")
+ const result=interval(s,from,to,amount),money=rupees.format
+ const [photo,name]=products[item]
+ return <>
+ <p className="explain"><strong>{classification}</strong><br/>The published series covers goods across India. This illustration does not measure the price of a {name.toLowerCase()==="shoes"?"pair of shoes":name.toLowerCase()}.</p>
+ <div className="pick">{periods.map(n=><button key={n} aria-pressed={from===shift(to,-n)} disabled={!at(s,shift(to,-n))} onClick={()=>start(shift(to,-n))}>{n===1?"Previous month":n===12?"1 year":n+" months"}</button>)}<button onClick={e=>e.currentTarget.parentElement?.nextElementSibling?.querySelector("select")?.focus()}>Custom</button></div>
+ <div className="pair"><Dates s={s} value={from} set={start} label="Earlier WPI month"/><Dates s={s} value={to} set={end} label="Later WPI month"/></div>
+ <label>Reference amount (₹)<input inputMode="decimal" value={amount} onChange={e=>input(e.target.value)}/></label>
+ {result?<><div className="twins">{[from,to].map((d,j)=><div key={d}><span>{date("wpi",d)}</span><Frame name={photo}/><strong key={from+to+amount}>{money(j?result.later:result.v)}</strong></div>)}</div>
+ <div className="directionScale" role="group" aria-label="Direction of change">{["↓ Decrease","→ Unchanged","↑ Increase"].map(d=><span key={d} data-current={d===result.direction}>{d}</span>)}</div>
+ <div className="explain costUpdate" role="status" key={from+to+amount}><strong>{result.direction} · {pct(result.change)}</strong><p>Using the general index, a {money(result.v)} reference purchase {result.change===0?"would cost the same.":"would cost "+money(Math.abs(result.difference))+(result.change>0?" more.":" less.")}</p></div>
+ <details><summary>Source and calculation</summary><p>Office of the Economic Adviser via MoSPI · Base {result.a.base}. We multiply your starting amount by {result.b.value} ÷ {result.a.value}. The change is calculated from levels, independently of annual rates.</p>{[result.a,result.b].map(r=><p key={r.period}><a href={r.source}>{date("wpi",r.period)}</a> · {r.kind} · {r.classification??"Status unknown"} · {r.published?.slice(0,10)??"Publication date unavailable"}</p>)}</details></>:<p role="alert">Enter a positive amount up to ₹1 billion and choose comparable months in chronological order.</p>}
+ </>
+}
+function Simulator({item}:{item:number}){
+ const base=examples[item],labels=parts[item]
+ const [values,set]=useState(base),[active,select]=useState(-1)
+ const total=simulate(base,values),money=rupees.format
+ function adjust(i:number,value:number,origin=values){set(origin.map((x,j)=>j===i?value:x));select(i)}
+ const cases=[["Fuel becomes more expensive",item===0?1:3,10],["Raw material costs fall",0,-10],["Transportation becomes cheaper",3,-5]] as const
+ const diff=values[active]-base[active]
+ return <><p className="explain">Hypothetical costs for {products[item][1].toLowerCase()}. These illustrative allocations are independent of published data and forecasts.</p>
+ <div className="simCosts">{labels.map((label,i)=><label key={label} data-edited={i===active}>{label} · ₹{values[i]} <small>Start ₹{base[i]}</small><input type="range" min={0} max={100} value={values[i]} aria-label={label} aria-valuetext={money(values[i])} onChange={e=>adjust(i,+e.target.value)}/></label>)}</div>
+ <Stats items={{"Original cost":money(total.original),"New cost":money(total.updated),"Difference":money(total.difference)+" · "+pct(total.change)}}/>
+ {active>=0&&<p className="explain costUpdate" key={active+":"+diff} role="status">{labels[active]} {diff===0?"is back at its starting value.":"adds "+money(diff)+" to the starting cost, holding other inputs fixed."}</p>}
+ <small>Each scenario starts from the illustrative baseline.</small><div className="pick">{cases.map(([name,i,d])=><button key={name} onClick={()=>adjust(i,base[i]+d,base)}>{name} · {d>0?"+":""}₹{d}</button>)}</div>
+ <button onClick={()=>{set(base);select(-1)}}>Reset costs</button></>
+}
+function Wholesale({s,x,cpi}:Props&{cpi:Book}){
+ const [item,choose]=useState(0),[i,set]=useState(0),[mode,change]=useState(0),[month,select]=useState(x.period)
+ const a=rate(s,at(s,month)),b=rate(cpi,at(cpi,month))
+ return <>
+ <Panel image="dock" n={1} title="Before it reaches your home" copy="Follow one possible route from producer to household. WPI tracks wholesale prices of goods, before the retail checkout.">
+ <Pick items={["Biscuits","Shirt","Rice","Shoes"]} i={item} set={choose}/>
+ <div className="journeyPhoto"><Frame key={i} name={stops[i]} alt={["Paddy fields in Kerala","A factory floor in Dausa","A freight truck in India","Container yard in Kolkata","A South Indian grocery shop","Cooking in a Bengali household"][i]}/></div>
+ <small>Representative scene · {i+1} of 6</small>
+ <progress aria-label="Supply chain stage" max={6} value={i+1}/>
+ <div className="stageButtons"><Pick items={stages} i={i} set={set}/></div>
+ <p role="status" className="explain" key={i+":"+item}>{journeys[item][i]}</p></Panel>
+ <Panel image="plant" n={2} title="Why do wholesale prices change?" copy="Choose an everyday product, explore how wholesale prices have changed and experiment with the costs involved in producing it.">
+ <Images label="Product" items={products} value={item} onPick={choose}/>
+ <Pick items={["Actual WPI comparison","What-if cost simulator"]} i={mode} set={change}/>
+ <div className="costMode" hidden={mode!==0}><WpiHistory s={s} x={x} item={item}/></div>
+ <div className="costMode" hidden={mode!==1}><Simulator key={item} item={item}/></div>
+ </Panel>
       <Panel
         image="mandi" n={3}
         title="Wholesale vs retail"

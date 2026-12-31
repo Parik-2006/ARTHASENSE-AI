@@ -54,7 +54,6 @@ export function Frame({
         </>
       )}
       {/* Local pre-encoded picture sources include separately composed mobile crops. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         alt={alt}
         src={path + info.widths[0] + ".webp"}

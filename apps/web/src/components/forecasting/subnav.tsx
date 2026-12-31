@@ -42,16 +42,21 @@ export function ForecastingSubNav() {
       params.get("indicator") ??
       (code === "cpi" || code === "wpi" ? code : "");
     if (codes) query.set("codes", codes);
-    const months = params.get("horizon");
-    if (href.endsWith("comparison")) {
-      const indicator = codes.split(",")[0] || "cpi";
-      query.set("indicator", indicator);
-      if (months)
-        query.set(
-          "horizon",
-          String(indicator === "gdp" ? Number(months) / 3 : months),
-        );
-    } else if (months) query.set("horizon", months);
+    const raw = Number(params.get("horizon"));
+    const months =
+      code === "gdp" ||
+      (code === "comparison" && params.get("indicator") === "gdp")
+        ? raw * 3
+        : raw;
+    const indicator =
+      code === "cpi" || code === "wpi" ? code : codes.split(",")[0] || "cpi";
+    const comparison = href.endsWith("comparison");
+    if (comparison) query.set("indicator", indicator);
+    if ([1, 3, 6, 12].includes(months)) {
+      if (!comparison || indicator !== "gdp")
+        query.set("horizon", String(months));
+      else if (months % 3 === 0) query.set("horizon", String(months / 3));
+    }
     return href + "?" + query;
   }
   return (

@@ -40,6 +40,17 @@ export function Experience({
   const router = useRouter(),
     [busy, wait] = useTransition();
   function edit(value: Choice) {
+    // Do not restore an earlier applied result after clearing or editing.
+    const url = new URL(location.href);
+    if (
+      ["codes", "model", "models", "horizon"].some((k) =>
+        url.searchParams.has(k),
+      )
+    ) {
+      for (const key of ["codes", "model", "models", "horizon"])
+        url.searchParams.delete(key);
+      window.history.replaceState(null, "", url);
+    }
     set(value);
     show(undefined);
     pick(undefined);

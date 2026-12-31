@@ -106,9 +106,16 @@ export function collect(code: Code, h: History, runs: Run[]): Stock {
   for (const r of issued) {
     const model = methods.find((m) => m === r.model);
     const origin = r.cutoff!;
-    const source = sources.find(
+    const candidates = sources.filter(
       (o) => o.period === origin && r.inputs.includes(o.release),
     );
+    const source = candidates[0];
+    if (
+      candidates.some(
+        (o) => o.value !== source.value || o.release !== source.release,
+      )
+    )
+      continue;
     const updated = h.history.find((o) => o.period === origin);
     if (
       !model ||
@@ -123,6 +130,8 @@ export function collect(code: Code, h: History, runs: Run[]): Stock {
     for (const p of r.rows) {
       const months = p.step * (code === "gdp" ? 3 : 1);
       if (
+        !Number.isInteger(p.step) ||
+        r.rows.filter((other) => other.step === p.step).length !== 1 ||
         !durations.includes(months) ||
         p.step > r.horizon ||
         p.origin !== origin ||

@@ -84,23 +84,14 @@ export function Matrix({
         data-cell={k + "-" + m}
         data-run={p.id}
         className="fpCell"
-        aria-label={
-          names[m] +
-          " " +
-          k.toUpperCase() +
-          " " +
-          level(k, p.value) +
-          " " +
-          percent(p.change) +
-          " " +
-          period(k, p.target) +
-          " · Explain"
-        }
         onClick={() => {
           open(p);
           dialog.current?.showModal();
         }}
       >
+        <span className="sr-only">
+          Explain {names[m]} · {k.toUpperCase()} · {period(k, p.target)} ·{" "}
+        </span>
         <strong>{change ? percent(p.change) : level(k, p.value)}</strong>
         {!change && <small>{percent(p.change)}</small>}
         {matching(groups[codes.indexOf(k)]).length !==
@@ -154,7 +145,7 @@ export function Matrix({
       {short ? (
         <div className="fpSingle">
           {cell(codes[0], models[0])}
-          <p>{!focus && groups[0][0] && impact(groups[0][0])}</p>
+          {!focus && groups[0][0] && <p>{impact(groups[0][0])}</p>}
         </div>
       ) : (
         <table

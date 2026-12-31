@@ -66,6 +66,32 @@ export function Base({ p }: { p: Estimate }) {
     <div className="fpBase">
       Based on data through {period(p.code, p.origin)} ·{" "}
       {level(p.code, p.start)} · {p.unit}
+      <details>
+        <summary>Forecast source and uncertainty</summary>
+        <p>
+          Forecast · {names[p.model]} · Run {p.id} · Issued{" "}
+          {p.issued || "date unavailable"}
+        </p>
+        <p>
+          {labels[p.code]} · Base {p.base} · {period(p.code, p.origin)} (
+          {level(p.code, p.start)}) → {period(p.code, p.target)} (
+          {level(p.code, p.value)}) · {p.months} months
+        </p>
+        <Band p={p} />
+        <p>
+          {p.method || "Interval method unavailable"} ·{" "}
+          {p.test
+            ? "Backtest " +
+              p.test.id +
+              " · " +
+              p.test.count +
+              " cases · mean absolute error " +
+              number(p.test.mae)
+            : "No matching backtest supplied"}
+        </p>
+        <a href={"/indicators/" + p.code}>Source series</a> ·{" "}
+        <a href="/methodology">Methodology</a>
+      </details>
       {p.latest > p.origin && (
         <p>
           <b>A newer official reading is available.</b>{" "}

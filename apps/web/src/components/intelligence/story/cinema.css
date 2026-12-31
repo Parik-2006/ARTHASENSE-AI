@@ -1,0 +1,68 @@
+/* Chapter surfaces only. The industrial experience keeps its original cascade. */
+.econ .atlas .chapter.cinema {
+ position:relative;isolation:isolate;overflow:clip;
+ border:0;border-radius:26px;
+ grid-template-columns:minmax(0,.84fr) minmax(0,1.55fr);
+ gap:clamp(22px,4vw,62px);
+ padding:clamp(28px,3.6vw,54px);
+ margin:24px 0 32px;
+ background:#243c3a;
+ min-height:500px;
+}
+.topic[data-topic=wpi] .cinema{background:#223a51}
+.topic[data-topic=gdp] .cinema{background:#543922}
+.cinema .scenic,.cinema .scenic img,.cinema:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;pointer-events:none}
+.cinema:before{content:"";z-index:-1;background:linear-gradient(90deg,rgba(9,22,26,.72),rgba(9,22,26,.44) 37%,rgba(9,22,26,.04) 78%)}
+.cinema>.nearby{display:contents}
+.cinema .nearby:empty{display:block;position:absolute;inset:0;pointer-events:none;z-index:-3}
+.econ .atlas .cinema .caption{color:#fffdf4;align-self:end;padding:24px 18px 24px 0;position:relative;min-width:0}
+.cinema .caption:before{content:"";position:absolute;inset:-40px -32px;z-index:-1;background:radial-gradient(ellipse at 45% 56%,#071317e0 10%,#0713177d 54%,transparent 74%)}
+.econ .atlas .cinema .caption h2{color:inherit;font-size:clamp(1.85rem,3.15vw,3rem);text-wrap:balance;text-shadow:0 2px 10px #0006}
+.econ .atlas .cinema .caption p{color:inherit;line-height:1.5;font-size:1.02rem}
+.cinema .caption>small{font:650 .77rem var(--font-sans);letter-spacing:.17em;color:#fff5d2}
+.cinema .studio{background:color-mix(in srgb,var(--surface) 98%,transparent);box-shadow:0 12px 32px #0002;border:1px solid var(--rule);border-radius:21px;gap:14px}
+.cinema .studio>:is(div,label,p){min-width:0}
+.cinema .still{display:block;overflow:hidden}
+.cinema .still img{width:100%;height:100%;object-fit:cover}
+.cinema .unpictured{display:block;font-size:.78rem;color:var(--ink-muted);min-height:3rem}
+.cinema .photoChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.cinema .photoChoices button{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;padding:5px 5px 10px;min-width:0;color:var(--ink);font-size:.9rem;font-weight:550}
+.cinema .photoChoices .still{height:80px;border-radius:6px}
+.cinema .photoChoices button[aria-pressed=true]{color:var(--hue);font-weight:700}
+.cinema .photoChoices button[aria-pressed=true]>span:last-child:before{content:"✓ ";font-weight:bold}
+.cinema .photoChoices .still:has(img[src*="/objects/"]){background:radial-gradient(ellipse at 50% 80%,#ddd2c2,#fbfaf6 70%)}
+.cinema .photoChoices img[src*="/objects/"]{object-fit:contain;padding:6px;filter:drop-shadow(0 3px 2px #0002)}
+.cinema .studio .explain{padding:12px 16px;margin:0;border-inline-start:3px solid var(--hue);background:color-mix(in srgb,var(--hue) 7%,var(--surface));color:var(--ink);border-radius:0 10px 10px 0}
+.cinema .studio button:focus-visible,.cinema :is(input,select,summary,a):focus-visible{outline:3px solid var(--hue);outline-offset:3px}
+.cinema .studio details{margin:0;padding:0;border:0;background:transparent}
+.cinema .studio summary{align-content:center;font-size:.94rem}
+.cinema .studio label{font-size:.94rem}
+.cinema .studio select{font-size:1rem;text-overflow:ellipsis}
+.cinema .studio p{color:var(--ink);margin:0}
+.cinema .studio .pick button{font-size:.92rem}
+.photoCredits li{padding-block:6px;overflow-wrap:anywhere}
+@media(max-width:1000px){
+.econ .atlas .chapter.cinema{grid-template-columns:minmax(0,1fr);padding:20px;gap:8px}
+.econ .atlas .cinema .caption{padding:80px 12px 14px;align-self:auto;max-width:60ch}
+.cinema .scenic,.cinema .scenic img{height:100%;object-position:center 40%}
+.cinema>.scenic,.cinema>.nearby>.scenic{height:min(100%,630px)}
+.cinema:before{background:linear-gradient(180deg,#06111a10,#06111acc 170px,#06111a9e 360px,#10212b 628px)}
+.cinema .caption:before{inset:10px -30px -45px}
+}
+@media(max-width:600px){
+.econ .atlas .chapter.cinema{margin:14px -7px 24px;padding:9px;gap:5px;border-radius:18px}
+.econ .atlas .cinema .caption{padding:78px 12px 13px}
+.econ .atlas .cinema .caption p{font-size:.96rem}
+.cinema .studio{padding:14px;gap:12px;border-radius:14px}
+.cinema .photoChoices{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cinema .photoChoices button{font-size:.86rem}
+.cinema .photoChoices .still{height:72px}
+}
+@media(prefers-reduced-motion:no-preference){
+.cinema .scenic{animation:photoIn .48s ease-out}
+.cinema .photoChoices img{transition:transform .2s}
+.cinema .photoChoices button:is(:hover,:focus-visible) img{transform:scale(1.05)}
+.cinema .studio :is(.explain,details[open]>p,.costUpdate){animation:econEnter .28s ease-out}
+.cinema .photoChoices button{transition:background-color .16s,border-color .16s}
+@keyframes photoIn{from{opacity:0}to{opacity:1}}
+}

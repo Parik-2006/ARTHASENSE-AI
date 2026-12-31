@@ -17,6 +17,8 @@ import { unpack, record, breakdown } from "./canonical";
 import type { Payload } from "./load";
 import { Chart, Evidence } from "./chart";
 import { Refresh } from "./refresh";
+import {Frame,Nearby,Images,Credits,type Photo} from "./photography";
+import "./cinema.css";
 import { Scene } from "./scene";
 
 const topics = {
@@ -28,21 +30,24 @@ const topics = {
 type Props = { s: Book; x: Reading };
 function Panel({
   n,
+  image,
+  aside,
   title,
   copy,
   children,
 }: {
-  n: number;
+  n: number; image?:Photo; aside?: ReactNode;
   title: string;
   copy: string;
   children: ReactNode;
 }) {
   return (
-    <section className="chapter">
-      <div>
+    <section className={image?"chapter cinema":"chapter"}>
+      {image&&(n===1?<Frame name={image} hero/>:<Nearby><Frame name={image}/></Nearby>)}
+      <div className={image?"caption":undefined}>
         <small>0{n} / 03</small>
         <h2>{title}</h2>
-        <p>{copy}</p>
+        <p>{copy}</p>{aside}
       </div>
       <div className="studio">{children}</div>
     </section>
@@ -119,7 +124,7 @@ function Household({ s, x }: Props) {
   return (
     <>
       <Panel
-        n={1}
+        image="market" n={1}
         title="Why does everything feel expensive?"
         copy="Compare the same basket twice. The estimates use national CPI. The groceries are illustrations."
       >
@@ -181,7 +186,7 @@ function Household({ s, x }: Props) {
         )}
       </Panel>
       <Panel
-        n={2}
+        image="grains" n={2}
         title="Travel through prices"
         copy="Slide back in time or choose two custom months. The basket and wallet follow your dates."
       >
@@ -237,7 +242,7 @@ function Household({ s, x }: Props) {
         )}
       </Panel>
       <Panel
-        n={3}
+        image="shop" n={3}
         title="How much is your money worth?"
         copy="Hold the number of rupees fixed. The wallet shows how much that amount in the later month buys in earlier rupees."
       >
@@ -310,7 +315,7 @@ function Wholesale({ s, x, cpi }: Props & { cpi: Book }) {
   return (
     <>
       <Panel
-        n={1}
+        image="dock" n={1}
         title="Before it reaches your home"
         copy="Follow a product from farm to family. The wholesale price index tracks goods at an earlier stage than the retail checkout."
       >
@@ -320,7 +325,7 @@ function Wholesale({ s, x, cpi }: Props & { cpi: Book }) {
         <p role="status">{journeys[item][i]}</p>
       </Panel>
       <Panel
-        n={2}
+        image="plant" n={2}
         title="Why do wholesale prices change?"
         copy="Try building a hypothetical ₹100 production cost. Adjust the rupee inputs. These illustrative costs do not predict prices or measure WPI."
       >
@@ -348,7 +353,7 @@ function Wholesale({ s, x, cpi }: Props & { cpi: Book }) {
         <button onClick={() => update([40, 15, 15, 30])}>Reset costs</button>
       </Panel>
       <Panel
-        n={3}
+        image="mandi" n={3}
         title="Wholesale vs retail"
         copy="Compare annual rates in the same month. Different goods, services, weights and margins mean these measures can move apart."
       >
@@ -556,7 +561,7 @@ function Growth({ s, x }: Props) {
   return (
     <>
       <Panel
-        n={1}
+        image="fields" n={1}
         title="What makes India grow?"
         copy="Explore the work behind real GDP. Each part of the economy creates value through goods or services."
       >
@@ -578,7 +583,7 @@ function Growth({ s, x }: Props) {
         </p>
       </Panel>
       <Panel
-        n={2}
+        image="city" n={2}
         title="India’s journey through time"
         copy="Compare real output at constant prices. Annual totals require all four quarters from April through March."
       >
@@ -586,7 +591,7 @@ function Growth({ s, x }: Props) {
         <Output key={year} rows={year ? fiscal(s) : s.history} year={!!year} />
       </Panel>
       <Panel
-        n={3}
+        image="campus" n={3}
         title="Where does India’s ₹100 come from?"
         copy="Split ₹100 of real gross value added (GVA) by sector. GDP also includes product taxes less subsidies. These are shares of GVA."
       >
@@ -826,7 +831,7 @@ export function Atlas({ data }: { data: Payload }) {
             ) : (
               <Growth s={s} x={x} />
             )}
-            <Inspect s={s} x={x} />
+            <Inspect s={s} x={x} />{k!=="iip"&&<Credits/>}
           </>
         ) : (
           <p role="alert">

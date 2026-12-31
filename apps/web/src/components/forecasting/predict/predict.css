@@ -1,0 +1,512 @@
+.fp {
+  max-width: 1240px;
+  margin: auto;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  --glass: color-mix(in srgb, var(--surface) 84%, transparent);
+}
+.fp :is(h1, h2, h3) {
+  font-family: var(--font-serif);
+  font-weight: 550;
+  line-height: 1.12;
+  letter-spacing: -0.026em;
+}
+.fp h1 {
+  font-size: clamp(2rem, 3.7vw, 3.65rem);
+}
+.fp h2 {
+  font-size: clamp(1.65rem, 2.6vw, 2.5rem);
+}
+.fp h3 {
+  font-size: clamp(1.35rem, 2vw, 1.85rem);
+}
+.fp > section {
+  padding: clamp(22px, 2vw, 34px) 0;
+  border-bottom: 1px solid var(--rule);
+}
+.fp > section:first-child {
+  padding-top: 0;
+}
+.fp p {
+  margin: 7px 0;
+  color: var(--secondary);
+}
+.fp small,
+.fpBase {
+  display: block;
+  font-size: 0.91rem;
+  color: var(--ink-muted);
+  font-weight: 400;
+}
+.fp .fpIntro > p,
+.fp #predict > p {
+  font-size: 1.1rem;
+}
+.fp a:not(.fpCard) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.fp :is(button, select, input, summary) {
+  min-height: 44px;
+  max-width: 100%;
+  border-radius: 9px;
+  font: inherit;
+}
+.fp :is(button, summary) {
+  font-weight: 550;
+  cursor: pointer;
+  color: var(--accent);
+  padding: 9px 13px;
+}
+.fp :is(summary, button):hover {
+  background: var(--soft);
+}
+.fp :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.fp .fpChips button,
+.fp button[aria-pressed],
+.fp :is(select, input) {
+  background: var(--glass);
+  border: 1px solid var(--field);
+  padding: 8px 12px;
+  color: var(--ink);
+}
+.fp button[aria-pressed="true"],
+.fp .fpPrimary,
+.fp .fpPrimary:hover {
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.fp button:disabled {
+  color: var(--ink-muted);
+  background: var(--subtle);
+  border-color: var(--rule);
+  text-decoration: line-through;
+  cursor: default;
+}
+.fp .fpChips button:enabled:hover {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.fp :is(button, .fpCard):active {
+  transform: scale(0.985);
+}
+.fpLine,
+.fpChips,
+.fpSteps,
+.fpSteps > div,
+.fpExplain,
+.fpAmounts {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.fpLine,
+.fpSteps,
+.fpAmounts {
+  justify-content: space-between;
+}
+.fpSteps {
+  margin: 18px 0 10px;
+  padding: 14px 20px;
+  background: var(--soft);
+  border-radius: 14px;
+}
+.fpSteps > div {
+  flex-wrap: nowrap;
+}
+.fpSteps > div:not(:last-child):after {
+  content: "→";
+  font-size: 1.45rem;
+  color: var(--accent);
+  margin-left: 2vw;
+}
+.fpSteps small {
+  color: var(--secondary);
+}
+.fpGlyph {
+  width: 46px;
+  flex: none;
+  color: var(--accent);
+}
+.fpCards,
+.fpDuo,
+.fpPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 18px;
+}
+.fpCard,
+.fpResults,
+.fpInterval,
+.fpPair,
+.fpExplain {
+  border: 1px solid var(--rule);
+  border-radius: 18px;
+  padding: clamp(16px, 1.8vw, 26px);
+  background: linear-gradient(130deg, var(--surface), var(--glass));
+  box-shadow: 0 5px 16px rgb(13 48 39/0.045);
+}
+.fpCard {
+  display: grid;
+  grid-template-columns: 1fr 28%;
+  gap: 10px;
+  position: relative;
+  align-items: start;
+  color: var(--ink);
+  border-top: 3px solid var(--accent);
+}
+.fpCard:nth-child(even) {
+  border-top-color: var(--target);
+}
+.fpCard h3 {
+  margin-top: 6px;
+}
+.fpCard > div:nth-of-type(2),
+.fpCard > b {
+  grid-column: 1/-1;
+}
+.fpCard > b {
+  align-self: end;
+  color: var(--accent);
+}
+.fpArt {
+  width: 100%;
+  color: var(--accent);
+}
+.fpCard strong,
+.fpPair strong {
+  font-size: clamp(1.45rem, 2vw, 1.95rem);
+  color: var(--target);
+  letter-spacing: -0.035em;
+}
+.fpCard:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px rgb(13 48 39/0.11);
+}
+.fpCard:hover .fpArt {
+  transform: translateY(-3px) rotate(-2deg);
+}
+.fpControls {
+  margin: 22px 0 8px;
+}
+.fp fieldset {
+  min-width: 0;
+  padding: 0 0 17px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--rule);
+}
+.fp legend,
+.fp label {
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.fpChips .fpArt {
+  width: 34px;
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 6px;
+  color: currentColor;
+}
+.fpChips button[aria-pressed="true"] .fpArt {
+  color: var(--ink);
+}
+.fp .fpLine {
+  margin: 10px 0;
+}
+.fp .fpLine > div {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.fp summary {
+  padding-left: 4px;
+}
+.fpResults,
+.fpCost,
+.fpExplain,
+.fpInterval {
+  margin-top: 20px;
+}
+.fpResults > .fpLine {
+  margin-top: 0;
+}
+.fpReference {
+  margin-top: 10px;
+  padding-left: 12px;
+  border-left: 3px solid var(--target);
+}
+.fpSingle {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+.fp .fpCell {
+  border-radius: 8px;
+  text-align: inherit;
+  display: block;
+  width: 100%;
+  padding: 8px;
+  background: color-mix(in srgb, var(--soft) 44%, transparent);
+}
+.fp .fpCell:hover {
+  background: var(--soft);
+}
+.fp .fpSingle .fpCell {
+  width: auto;
+  text-align: left;
+  padding-inline: 22px;
+}
+.fpCell strong {
+  font-size: 1.12rem;
+}
+.fpSingle strong {
+  font-size: 1.7rem;
+}
+.fpMissing {
+  color: var(--ink-muted);
+  font-size: 0.93rem;
+}
+.fpTable {
+  width: 100%;
+  table-layout: fixed;
+  margin: 18px 0;
+  text-align: right;
+}
+.fpTable :is(td, th) {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--rule);
+}
+.fpTable th:first-child {
+  text-align: left;
+}
+.fpTable tr:hover {
+  background: color-mix(in srgb, var(--soft) 20%, transparent);
+}
+.fp dialog {
+  margin: auto;
+  border-radius: 16px;
+  padding: clamp(16px, 3vw, 32px);
+  color: var(--ink);
+  background: var(--surface);
+  width: min(590px, 94vw);
+  max-height: 86dvh;
+  overflow: auto;
+}
+.fp dialog::backdrop {
+  background: rgb(6 23 22/0.55);
+}
+.fpExplain {
+  flex-wrap: nowrap;
+  gap: 20px;
+}
+.fpExplain .fpGlyph {
+  width: clamp(48px, 7vw, 84px);
+}
+.fpCost h2 {
+  margin-top: 16px;
+}
+.fp select {
+  margin: 4px;
+}
+.fpCost input {
+  display: block;
+  margin: 10px 0;
+  width: 100%;
+  font-size: 1.2rem;
+}
+.fpPair {
+  margin: 0;
+  text-align: center;
+  align-items: center;
+}
+.fpPair .fpArt {
+  max-width: 160px;
+  display: block;
+  margin: auto;
+}
+.fpPair > b {
+  grid-column: 1/-1;
+  color: var(--accent);
+}
+.fpInterval > div:first-child {
+  position: relative;
+  height: 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 36%, var(--surface));
+  margin: 14px 10px 18px;
+}
+.fpInterval i {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--surface);
+  position: absolute;
+  top: -5px;
+  transform: translateX(-50%);
+}
+.fpAmounts {
+  margin-bottom: 10px;
+}
+.fpAmounts > div {
+  flex: 1;
+  min-width: 0;
+}
+.fpAmounts > div:nth-child(2) {
+  text-align: center;
+}
+.fpAmounts > div:last-child {
+  text-align: right;
+}
+.fpAmounts b {
+  display: block;
+  color: var(--accent);
+  font-size: clamp(1rem, 1.7vw, 1.55rem);
+}
+.fp details > .studio {
+  background: #152122;
+  color: #f1f1e9;
+  padding: 14px;
+  border-radius: 12px;
+}
+.fp details > .studio :is(button, summary, h2, p, small) {
+  color: #f1f1e9;
+}
+.fp details > .studio :is(button, summary):hover {
+  background: #254743;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fp .fpCard,
+  .fp button {
+    transition:
+      transform 180ms,
+      background-color 180ms,
+      box-shadow 180ms;
+  }
+  .fp .fpArt,
+  .fpInterval i {
+    transition:
+      transform 380ms,
+      left 300ms;
+  }
+  .fp,
+  .fpResults,
+  .fpExplain {
+    animation: fpIn 240ms ease-out;
+  }
+  .fpPair strong {
+    display: inline-block;
+    animation: fpIn 350ms ease-out;
+  }
+  .fpPair .fpTag {
+    animation: fpIn 450ms ease-out;
+  }
+  @keyframes fpIn {
+    from {
+      opacity: 0.55;
+      transform: translateY(4px);
+    }
+  }
+}
+@media (max-width: 1080px) {
+  .fpSteps > div:not(:last-child):after {
+    display: none;
+  }
+  .fpSteps > div {
+    flex: 1 1 180px;
+  }
+}
+@media (max-width: 820px) {
+  .fpCards,
+  .fpDuo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fpTable.grouped :is(tr, th, td, tbody) {
+    display: block;
+  }
+  .fpTable.grouped thead {
+    position: absolute;
+    clip-path: inset(100%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .fpTable.grouped td {
+    display: grid;
+    grid-template-columns: 30% 70%;
+    align-items: center;
+  }
+  .fpTable.grouped td:before {
+    content: attr(data-label);
+    font-weight: 600;
+    text-align: left;
+  }
+  .fpTable.grouped th {
+    background: var(--soft);
+    padding: 10px;
+  }
+}
+@media (max-width: 540px) {
+  .fpSteps {
+    padding: 12px;
+  }
+  .fpSteps > div {
+    flex-basis: 100%;
+  }
+  .fpGlyph {
+    width: 32px;
+  }
+  .fpResults {
+    padding: 12px;
+  }
+  .fp .fpCell,
+  .fpTable :is(th, td) {
+    padding: 6px 3px;
+    font-size: 0.95rem;
+  }
+  .fpCell strong {
+    font-size: 1rem;
+  }
+  .fp .fpSingle .fpCell {
+    padding: 6px 10px;
+  }
+  .fp .fpChips {
+    gap: 7px;
+  }
+  .fp .fpChips button {
+    padding: 7px 9px;
+  }
+  .fp .fpLine button[aria-pressed] {
+    font-size: 0.94rem;
+  }
+  .fp .fpPair {
+    padding: 12px;
+    gap: 8px;
+  }
+  .fpPair strong {
+    font-size: 1.15rem;
+  }
+  .fpAmounts > div {
+    flex: 1 1 100%;
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .fpExplain {
+    align-items: start;
+    gap: 10px;
+  }
+}

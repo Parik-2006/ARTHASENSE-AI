@@ -24,7 +24,7 @@ def check(page: Page, origin: str) -> None:
         expect(topic.locator(".chapter")).to_have_count(3)
         expect(topic.locator(".context")).to_contain_text(headline)
         expect(topic.locator(".context a")).to_have_attribute("href", f"/indicators/{key}")
-        topic.locator("details > summary").first.tap()
+        topic.get_by_text("Historical chart, calculations & CSV", exact=True).tap()
         slider = topic.locator("input[aria-label^='Inspect']").first
         assert headline in slider.get_attribute("aria-valuetext")
         with page.expect_download() as event:

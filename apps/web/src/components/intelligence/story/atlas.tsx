@@ -1,4 +1,7 @@
 "use client";
+import { Trade } from "./journey";
+import { travel } from "./window";
+import { SeriesNote } from "./references";
 import { wholesale } from "./wholesale";
 import {
   useReducer,
@@ -13,13 +16,7 @@ import { tourReducer, type TourState, type TourAction } from "@/lib/guide";
 import Link from "next/link";
 import { pathFor } from "@/lib/indicator-view";
 import { Art } from "@/components/forecasting/predict/art";
-import {
-  shift,
-  fy,
-  ratio,
-  download,
-  type Code,
-} from "@/components/research/math";
+import { shift, fy, download, type Code } from "@/components/research/math";
 import { cost, parse, at, compatible, show, type Reading } from "../life/math";
 import { type Book, rate, rates, date, rupees, selection, pct } from "./model";
 import { unpack, record, breakdown } from "./canonical";
@@ -158,19 +155,53 @@ const groceryNotes = [
   "Dal is a familiar source of protein in household food budgets.",
   "The mix of fresh fruit families buy often changes with the season.",
 ];
-function Household({ s, x }: Props) {
+function Household({ s }: Props) {
+  const params = useSearchParams();
   const [product, pickProduct] = useState(0);
-  const [amount, input] = useState("1000"),
-    [end, to] = useState(x.period),
-    [start, from] = useState(
-      at(s, shift(x.period, -60))?.period ?? s.history[0].period,
+  const [amount, input] = useState("5000"),
+    [editing, focus] = useState(false);
+  const [range, select] = useState(() => [
+    params.get("from"),
+    params.get("to"),
+  ]);
+  const w = travel(s.history, range[0], range[1]);
+  const v = /^\d+(?:\.\d{0,2})?$/.test(amount) ? parse(amount, 0.01) : NaN;
+  const money = rupees.format;
+  if (!w)
+    return (
+      <>
+        {(["market", "grains", "shop"] as const).map((image, i) => (
+          <Panel
+            key={image}
+            n={i + 1}
+            image={image}
+            title={
+              [
+                "Why does everything feel expensive?",
+                "Travel through prices",
+                "Is your money losing its value?",
+              ][i]
+            }
+            copy="Two comparable published CPI months from December 2025 onwards are needed."
+          >
+            <p>Check back after the next release.</p>
+          </Panel>
+        ))}
+      </>
     );
-  const a = at(s, start),
-    b = at(s, end),
-    v = parse(amount, 0.01),
-    result = a && b && start < end ? cost(a, b, v) : null;
-  const money = rupees.format,
-    years = [1, 3, 5, 10];
+  const { a, b, left, right, shortcuts, all } = w,
+    start = a.period,
+    end = b.period;
+  const from = (d: string) => select([d, end]),
+    to = (d: string) => select([start, d]);
+  const result = cost(a, b, v);
+  const powerChange = result ? 100 * (result.power / v - 1) : 0;
+  const amountField = (value: string) =>
+    input(
+      /^\d{1,2}(?:,\d{2})*,\d{3}(?:\.\d{0,2})?$/.test(value)
+        ? value.replaceAll(",", "")
+        : value,
+    );
   return (
     <>
       <Panel
@@ -199,7 +230,7 @@ function Household({ s, x }: Props) {
           <input
             inputMode="decimal"
             value={amount}
-            onChange={(e) => input(e.target.value)}
+            onChange={(e) => amountField(e.target.value)}
           />
         </label>
         {result ? (
@@ -240,6 +271,12 @@ function Household({ s, x }: Props) {
               : "Choose two comparable months in chronological order below."}
           </p>
         )}
+        <SeriesNote
+          book={s}
+          rows={[a, b]}
+          label="Basket sources"
+          method="Illustrative · Earlier budget × later CPI ÷ earlier CPI."
+        />
       </Panel>
       <Panel
         image="grains"
@@ -248,31 +285,45 @@ function Household({ s, x }: Props) {
         copy="Slide back in time or choose two custom months. The basket and wallet follow your dates."
       >
         <div className="pair">
-          <Dates label="Earlier month" value={start} set={from} s={s} />
-          <Dates label="Later month" value={end} set={to} s={s} />
-        </div>
-        {s.history.length > 1 && (
-          <input
-            type="range"
-            aria-label="Travel to earlier month"
-            aria-valuetext={date("cpi", start)}
-            min="0"
-            max={s.history.length - 1}
-            value={s.history.findIndex((r) => r.period === start)}
-            onChange={(e) => from(s.history[+e.target.value].period)}
+          <Dates
+            label="Earlier month"
+            value={start}
+            set={from}
+            s={{ ...s, history: left }}
           />
-        )}
+          <Dates
+            label="Later month"
+            value={end}
+            set={to}
+            s={{ ...s, history: right }}
+          />
+        </div>
+        <input
+          type="range"
+          aria-label="Travel to earlier month"
+          aria-valuetext={date("cpi", start)}
+          min={0}
+          max={left.length - 1}
+          disabled={left.length === 1}
+          value={left.indexOf(a)}
+          onChange={(e) => from(left[+e.target.value].period)}
+        />
         <div className="pick">
-          {years.map((n) => (
+          {shortcuts.map((z) => (
             <button
-              key={n}
-              disabled={!at(s, shift(end, -12 * n))}
-              aria-pressed={start === shift(end, -12 * n)}
-              onClick={() => from(shift(end, -12 * n))}
+              key={z.label}
+              aria-pressed={z.start === start}
+              onClick={() => from(z.start)}
             >
-              {n}Y
+              {z.label}
             </button>
           ))}
+          <button
+            aria-pressed={start === all[0] && end === all[1]}
+            onClick={() => select([...all])}
+          >
+            All
+          </button>
         </div>
         {a && b && start < end && compatible(a, b) ? (
           <Stats
@@ -298,52 +349,142 @@ function Household({ s, x }: Props) {
             over this interval.
           </p>
         )}
+        <SeriesNote
+          book={s}
+          rows={[a, b]}
+          method="Calculated · Later CPI divided by earlier CPI, minus one, expressed as a percentage."
+        />
       </Panel>
       <Panel
         image="shop"
         n={3}
-        title="How much is your money worth?"
-        copy="Hold the number of rupees fixed. The wallet shows how much that amount in the later month buys in earlier rupees."
+        title="Is your money losing its value?"
+        copy="Imagine keeping ₹5,000 in your wallet for several months. The money stays the same, but can you still buy the same groceries? Let’s find out."
       >
+        <div className="pick">
+          {[500, 1000, 5000, 10000].map((n) => (
+            <button
+              key={n}
+              aria-pressed={v === n}
+              onClick={() => input(String(n))}
+            >
+              ₹{show(n)}
+            </button>
+          ))}
+          <button
+            onClick={() => {
+              const field = document.getElementById(
+                "walletAmount",
+              ) as HTMLInputElement;
+              field.focus();
+              field.select();
+            }}
+          >
+            Custom amount
+          </button>
+        </div>
         <label>
-          Fixed amount (₹)
+          Cash held (₹)
           <input
+            id="walletAmount"
             inputMode="decimal"
-            value={amount}
-            onChange={(e) => input(e.target.value)}
+            value={editing || !Number.isFinite(v) ? amount : money(v)}
+            onFocus={() => focus(true)}
+            onBlur={() => focus(false)}
+            onChange={(e) => amountField(e.target.value)}
           />
         </label>
         {result ? (
           <>
-            <p>
-              {date("cpi", start)} → {date("cpi", end)}
-            </p>
-            <div className="cashPair">
-              <Frame name="wallet" alt="Leather wallet" />
-              <div className="wallet">
-                <span
-                  style={{
-                    width:
-                      (100 * result.power) / Math.max(v, result.power) + "%",
-                  }}
-                />
-                {money(result.power)}
-              </div>
+            <div className="twins purse">
+              {[a, b].map((r, i) => (
+                <div key={r.period}>
+                  <span>{date("cpi", r.period)}</span>
+                  <Frame name="wallet" />
+                  <strong>{money(i ? result.power : v)}</strong>
+                  <small>{i ? "Remaining" : "Original"} purchasing power</small>
+                </div>
+              ))}
             </div>
-            <p className="explain">
-              {result.later >= v ? "Extra needed" : "Savings"} for the same
-              basket · {money(Math.abs(result.later - v))}
-            </p>
-            <Stats
-              items={{
-                "Later cash": money(v),
-                "Earlier buying power": money(result.power),
-                "Change in power": pct(ratio(result.power, v)),
-              }}
-            />
+            <div role="status" className="explain">
+              <strong>
+                {powerChange < 0
+                  ? "Your purchasing power fell by " +
+                    money(v - result.power) +
+                    "."
+                  : powerChange > 0
+                    ? "Your money can now buy more."
+                    : "Your purchasing power stayed the same."}
+              </strong>
+              <p>
+                You still have {money(v)} in cash.{" "}
+                {powerChange === 0
+                  ? "It buys the same basket in both months."
+                  : "It buys " +
+                    pct(Math.abs(powerChange)) +
+                    (powerChange > 0 ? " more" : " less") +
+                    " than in " +
+                    date("cpi", start) +
+                    "."}
+              </p>
+              <p>
+                The same basket now costs {money(result.later)}
+                {powerChange !== 0 &&
+                  " (" +
+                    money(Math.abs(result.later - v)) +
+                    (powerChange < 0 ? " extra)." : " less).")}
+              </p>
+            </div>
+            <details>
+              <summary>How does this work? ↓</summary>
+              <div className="miniLessons">
+                <p>
+                  <b>What is inflation?</b> When prices rise, the same money
+                  usually buys fewer goods and services.
+                </p>
+                <p>
+                  <b>What is purchasing power?</b> It’s how much you can buy
+                  with your money. Both wallets show buying power in{" "}
+                  {date("cpi", start)} rupees.
+                </p>
+                <p>
+                  <b>How does ArthaSense calculate this?</b> We compare the
+                  national Consumer Price Index for the two months you selected.
+                  Your shopping mix may differ.
+                </p>
+              </div>
+              <SeriesNote
+                book={s}
+                rows={[a, b]}
+                label="See the calculation and source"
+                method={
+                  "Illustrative · Cash × earlier CPI ÷ later CPI = " +
+                  money(v) +
+                  " × " +
+                  a.value +
+                  " ÷ " +
+                  b.value +
+                  " = " +
+                  money(result.power) +
+                  ". Change = (buying power ÷ cash − 1) × 100 = " +
+                  pct(powerChange) +
+                  ". Basket cost = " +
+                  money(v) +
+                  " × " +
+                  b.value +
+                  " ÷ " +
+                  a.value +
+                  " = " +
+                  money(result.later) +
+                  "."
+                }
+              />
+            </details>
           </>
         ) : (
-          <p>Check the amount and dates above.</p>
+          <p role="alert">
+            Enter ₹0.01 to ₹1,00,00,00,000 with up to two decimal places.
+          </p>
         )}
         <Link href="/scenarios">Is my salary keeping up? →</Link>
       </Panel>
@@ -363,41 +504,6 @@ const stages = [
   "Wholesale distribution",
   "Retail shop",
   "Household",
-];
-const stops = ["fields", "mill", "truck", "supply", "retail", "home"] as const;
-const journeys = [
-  [
-    "Farmers grow wheat.",
-    "A bakery turns flour into biscuits.",
-    "A truck moves cartons from the bakery.",
-    "Distributors buy cartons.",
-    "Shops sell individual packets.",
-    "A family buys biscuits.",
-  ],
-  [
-    "Farmers harvest cotton.",
-    "Mills weave cloth and tailors sew shirts.",
-    "Packed garments travel to a distribution centre.",
-    "Wholesalers buy batches.",
-    "Retailers display shirts.",
-    "A household buys a shirt.",
-  ],
-  [
-    "Farmers harvest paddy.",
-    "Mills remove the husk.",
-    "Trucks carry rice sacks to a depot.",
-    "Traders buy sacks of grain.",
-    "Shops weigh smaller quantities.",
-    "A family cooks rice.",
-  ],
-  [
-    "Suppliers prepare rubber and textiles.",
-    "Workers fit uppers to soles.",
-    "Boxed shoes travel by road.",
-    "Wholesalers group orders by size.",
-    "Stores display pairs for sale.",
-    "Someone buys a pair to wear.",
-  ],
 ];
 const periods = [1, 3, 6, 12];
 function WpiHistory({ s, x, item }: Props & { item: number }) {
@@ -420,9 +526,9 @@ function WpiHistory({ s, x, item }: Props & { item: number }) {
         {source ? "Published WPI series" : "General index illustration"}
         <br />
         {source
-          ? "This calculation tracks a published wholesale index."
+          ? ""
           : "A matching product series is unavailable for this interval. The national index covers all commodities."}{" "}
-        The rupee amounts are examples, not shop prices.
+        Illustrative amounts, not shop prices.
       </p>
       <div className="pick">
         {periods.map((n) => (
@@ -616,46 +722,57 @@ function Simulator({ item }: { item: number }) {
   );
 }
 function Wholesale({ s, x, cpi }: Props & { cpi: Book }) {
-  const [item, choose] = useState(0),
+  const [item, pickItem] = useState(0),
     [i, set] = useState(0),
     [mode, change] = useState(0);
+  function choose(next: number) {
+    if (next !== item) {
+      pickItem(next);
+      set(0);
+    }
+  }
   return (
     <>
       <Panel
         image="dock"
         n={1}
-        title="Before it reaches your home"
-        copy="Follow one possible route from producer to household. WPI tracks wholesale prices of goods, before the retail checkout."
+        title="From raw materials to your shopping bag"
+        copy="Ever wondered how your favourite biscuits reach a neighbourhood shop? Pick a product and follow its journey through six stages."
       >
         <Pick
-          items={["Biscuits", "Shirt", "Rice", "Shoes"]}
+          items={["Biscuits", "Cotton shirt", "Rice", "Shoes"]}
           i={item}
           set={choose}
         />
-        <div className="journeyPhoto">
-          <Frame
-            key={i}
-            name={stops[i]}
-            alt={
-              [
-                "Paddy fields in Kerala",
-                "A factory floor in Dausa",
-                "A freight truck in India",
-                "Container yard in Kolkata",
-                "A South Indian grocery shop",
-                "Cooking in a Bengali household",
-              ][i]
-            }
-          />
-        </div>
-        <small>Representative scene · {i + 1} of 6</small>
+        <Trade key={item * 6 + i} index={item * 6 + i} />
         <progress aria-label="Supply chain stage" max={6} value={i + 1} />
-        <div className="stageButtons">
+        <div
+          className="stageButtons"
+          onKeyDown={(e) => {
+            if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+              e.preventDefault();
+              const next = Math.max(
+                0,
+                Math.min(5, i + (e.key === "ArrowRight" ? 1 : -1)),
+              );
+              set(next);
+              e.currentTarget.querySelectorAll("button")[next].focus();
+            }
+          }}
+        >
           <Pick items={stages} i={i} set={set} />
         </div>
-        <p role="status" className="explain" key={i + ":" + item}>
-          {journeys[item][i]}
-        </p>
+        <div className="routeNote">
+          <button disabled={!i} onClick={() => set(i - 1)}>
+            ← Previous
+          </button>
+          <small>
+            {products[item][1]} · {i + 1}/6
+          </small>
+          <button disabled={i === 5} onClick={() => set(i + 1)}>
+            Next →
+          </button>
+        </div>
       </Panel>
       <Panel
         image="plant"
@@ -691,13 +808,13 @@ function Retail({ s, cpi, x }: Props & { cpi: Book }) {
     [amount, input] = useState("1000"),
     [why, set] = useState(0);
   const v = parse(amount, 0.01),
-    { w, c, title, line } = annualPair(s, cpi, month);
+    { w, c, line } = annualPair(s, cpi, month);
   return (
     <Panel
       image="mandi"
       n={3}
-      title={title}
-      copy="Compare two different baskets in the same month. The gap measures a difference in annual rates. It cannot tell us a retailer’s profit or markup."
+      title="Why do wholesale and retail prices differ?"
+      copy="Prices paid by businesses and households can change differently. Choose a month to see how the two compare."
     >
       <div className="pick">
         {[
@@ -799,25 +916,27 @@ function Retail({ s, cpi, x }: Props & { cpi: Book }) {
           {priceWords("household", c)}. {line}
         </p>
       </div>
-      <h3>Why can they differ?</h3>
-      <Images
-        items={reasons}
-        value={why}
-        onPick={set}
-        label="Possible reasons"
-      />
-      <p className="explain" role="status">
-        One possibility ·{" "}
-        {
-          [
-            "Moving products from warehouses to shops adds expenses.",
-            "Retailers pay rent, wages and electricity bills.",
-            "Shops may still be selling products purchased at earlier prices.",
-            "CPI includes consumer services and uses different weights from WPI.",
-          ][why]
-        }{" "}
-        The rates alone cannot establish the cause.
-      </p>
+      <details>
+        <summary>Why can these prices move differently? ↓</summary>
+        <Images
+          items={reasons}
+          value={why}
+          onPick={set}
+          label="Possible reasons"
+        />
+        <p className="explain" role="status">
+          One possibility ·{" "}
+          {
+            [
+              "Moving products from warehouses to shops adds expenses.",
+              "Retail prices can include wages, rent and a retailer’s margin.",
+              "Selling stock purchased earlier can delay a change in shelf prices.",
+              "CPI includes consumer services and uses different weights from WPI.",
+            ][why]
+          }{" "}
+          The rates alone cannot establish the cause.
+        </p>
+      </details>
       <details>
         <summary>Sources and basket definitions</summary>
         <p>
@@ -827,22 +946,15 @@ function Retail({ s, cpi, x }: Props & { cpi: Book }) {
         </p>
         {[s, cpi].map((book) => {
           const r = at(book, month);
-          return (
-            <p key={book.code}>
-              {book.code.toUpperCase()} ·{" "}
-              {r ? (
-                <>
-                  <a href={r.source}>
-                    {book.code === "wpi" ? "OEA via MoSPI" : "MoSPI"}
-                  </a>{" "}
-                  · Base {r.base} · {r.kind} ·{" "}
-                  {r.classification ?? "Status unknown"} ·{" "}
-                  {r.published?.slice(0, 10) ?? "Publication date unavailable"}
-                </>
-              ) : (
-                "Unavailable"
-              )}
-            </p>
+          return r ? (
+            <SeriesNote
+              key={book.code}
+              book={book}
+              rows={[r]}
+              label={book.code.toUpperCase() + " · " + date(book.code, month)}
+            />
+          ) : (
+            <p key={book.code}>Unavailable</p>
           );
         })}
       </details>
@@ -1072,6 +1184,18 @@ function Growth({ s, x }: Props) {
         copy="Split ₹100 of real gross value added (GVA) by sector. GDP also includes product taxes less subsidies. These are shares of GVA."
       >
         <Dates s={s} label="GVA quarter" value={period} set={select} />
+        <details>
+          <summary>GVA source and method</summary>
+          <p>
+            Calculated · {date("gdp", period)} · Each sector’s constant-price
+            gross value added divided by the combined sector total, multiplied
+            by ₹100. See{" "}
+            <a href="https://api.mospi.gov.in/api/nas/getNASData?base_year=2022-23&series=Current&frequency_code=Quarterly&indicator_code=1&limit=100&page=1&Format=JSON">
+              MoSPI National Accounts · sector tables
+            </a>
+            . The first page may not include older quarters.
+          </p>
+        </details>
         {selected ? (
           <>
             <div
@@ -1526,6 +1650,11 @@ export function Atlas({ data }: { data: Payload }) {
               <Growth s={s} x={x} />
             )}
             <Inspect s={s} x={x} />
+            <SeriesNote
+              book={s}
+              rows={[x]}
+              label="Headline source and revision history"
+            />
             {k !== "iip" && <Credits />}
           </>
         ) : (

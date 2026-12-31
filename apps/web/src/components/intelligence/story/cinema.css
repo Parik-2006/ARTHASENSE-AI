@@ -608,3 +608,210 @@
     padding-top: 110px;
   }
 }
+
+/* The first landscape is visible as soon as it decodes. */
+.cinema > .scenic {
+  animation: none;
+}
+.cinema .purse .still {
+  height: 92px;
+}
+.miniLessons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 10px;
+  margin-block: 12px;
+}
+.miniLessons p {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--soft);
+}
+.miniLessons b {
+  display: block;
+  margin-bottom: 6px;
+}
+.seriesNote a,
+.routeNote a {
+  text-decoration: underline;
+}
+.econ .atlas [data-topic="wpi"] .chapter.cinema:nth-of-type(n + 2) {
+  padding: 24px;
+  gap: 20px;
+}
+[data-topic="wpi"] .cinema .studio {
+  padding: 22px;
+  gap: 10px;
+}
+[data-topic="wpi"] .cinema .costMode:not([hidden]) {
+  gap: 10px;
+}
+[data-topic="wpi"] .cinema .photoChoices button {
+  padding: 8px;
+  gap: 4px;
+}
+[data-topic="wpi"] .cinema .photoChoices .still {
+  height: 62px;
+}
+[data-topic="wpi"] .cinema .twins .still {
+  height: 94px;
+}
+[data-topic="wpi"] .cinema .twins > div {
+  gap: 4px;
+  padding: 10px;
+  min-width: 0;
+}
+[data-topic="wpi"] .cinema .twins strong {
+  font-size: 1.28rem;
+  overflow-wrap: anywhere;
+}
+[data-topic="wpi"] .cinema .studio .pick button {
+  padding: 7px 9px;
+  min-height: 40px;
+}
+[data-topic="wpi"] .cinema .studio :is(input, select) {
+  padding: 7px 9px;
+  min-height: 40px;
+}
+[data-topic="wpi"] .cinema .studio .explain {
+  padding: 10px 12px;
+}
+[data-topic="wpi"] .cinema .studio p {
+  margin-block: 2px;
+  line-height: 1.4;
+}
+[data-topic="wpi"] .cinema .twoPrices .still {
+  height: 112px;
+}
+[data-topic="wpi"] .cinema .twoPrices > div {
+  gap: 5px;
+  padding: 12px;
+}
+[data-topic="wpi"] .cinema .twoPrices h3 {
+  font-size: 1.06rem;
+}
+[data-topic="wpi"] .cinema .simCosts label {
+  padding: 6px;
+  gap: 3px;
+}
+[data-topic="wpi"] .cinema .simCosts input {
+  padding: 0;
+}
+.routeNote {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.routeNote button {
+  padding: 8px 14px;
+  min-height: 42px;
+  border-radius: 12px;
+}
+.routeNote button:disabled {
+  opacity: 0.56;
+}
+.cinema .journeyPhoto {
+  background: var(--soft);
+  display: grid;
+  place-items: center;
+  height: clamp(165px, 18vw, 265px);
+  border-radius: 14px;
+}
+.cinema .journeyPhoto picture,
+.cinema .journeyPhoto img {
+  width: 100%;
+  height: inherit;
+  object-fit: cover;
+}
+.cinema .journeyPhoto img {
+  animation: journeyIn 0.21s ease-out;
+}
+@keyframes journeyIn {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cinema .journeyPhoto img {
+    animation: none;
+  }
+}
+@media (min-width: 640px) {
+  [data-topic="wpi"] .cinema .costMode > label,
+  [data-topic="wpi"] .cinema:nth-of-type(3) .studio > label {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+  }
+}
+@media (max-width: 640px) {
+  .econ .atlas [data-topic="wpi"] .chapter.cinema:nth-of-type(n + 2) {
+    padding: 8px;
+    gap: 4px;
+  }
+  .econ .atlas [data-topic="wpi"] .chapter.cinema:nth-of-type(n + 2) .caption {
+    padding: 72px 8px 10px;
+  }
+  [data-topic="wpi"] .cinema .studio {
+    padding: 14px;
+    gap: 10px;
+  }
+  [data-topic="wpi"] .cinema .twins .still {
+    height: 72px;
+  }
+  [data-topic="wpi"] .cinema .twins > div {
+    padding: 8px 4px;
+  }
+  [data-topic="wpi"] .cinema .twins strong {
+    font-size: 1rem;
+  }
+  [data-topic="wpi"] .cinema .photoChoices .still {
+    height: 46px;
+  }
+  [data-topic="wpi"] .cinema .photoChoices button {
+    padding: 6px;
+  }
+  [data-topic="wpi"] .cinema .twoPrices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  [data-topic="wpi"] .cinema .twoPrices > div {
+    padding: 8px;
+    overflow-wrap: anywhere;
+  }
+  [data-topic="wpi"] .cinema .twoPrices .still {
+    height: 88px;
+  }
+  [data-topic="wpi"] .cinema .twoPrices strong {
+    font-size: 1.04rem;
+  }
+  [data-topic="wpi"] .cinema .studio .pick button {
+    padding: 6px;
+    min-height: 44px;
+  }
+  [data-topic="wpi"] .cinema .studio .pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  [data-topic="wpi"] .cinema .studio label {
+    min-width: 0;
+  }
+  [data-topic="wpi"] .cinema .pair select {
+    font-size: 0.87rem;
+    padding-inline: 3px;
+  }
+}
+@media (min-width: 380px) and (max-width: 640px) {
+  [data-topic="wpi"] .cinema .photoChoices {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+  [data-topic="wpi"] .cinema .photoChoices button {
+    font-size: 0.81rem;
+  }
+}

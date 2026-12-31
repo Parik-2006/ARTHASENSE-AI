@@ -1,7 +1,10 @@
 import "./home.css";
 import { Pulse } from "@/components/overview/pulse";
 import { Pillars } from "@/components/overview/pillars";
-import { currentSeries } from "@/components/overview/pulse-data";
+import { overview, unpack } from "@/components/intelligence/story/canonical";
+import { load } from "@/components/intelligence/story/load";
+import { Refresh } from "@/components/intelligence/story/refresh";
+import { Routes, Weekly } from "@/components/overview/weekly";
 import { Desk } from "@/components/layout/desk";
 import { Discovery } from "@/components/layout/discovery";
 import { readings } from "@/components/intelligence/life/data";
@@ -15,10 +18,9 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Tour } from "@/components/guide/tour";
 import { OverviewFinal } from "@/components/overview/overview-final";
-import { getGdp, getHeadlines } from "@/lib/api";
+import { getHeadlines } from "@/lib/api";
 import { OVERVIEW_TOUR } from "@/lib/guide";
 import { pathFor, VIEW_KEYS, type ViewKey } from "@/lib/indicator-view";
-import { loadBundles } from "@/lib/overview-data";
 
 async function ReadingList() {
   await connection();
@@ -58,8 +60,7 @@ async function loadCurrent(searchParams: Search) {
     if (typeof value === "string") history.set(k, value);
   }
   if (history.size) redirect("/intelligence/history?" + history);
-  const [bundles, gdp] = await Promise.all([loadBundles("current"), getGdp()]);
-  return currentSeries(bundles, gdp);
+  return unpack(await load()).map(overview);
 }
 
 type Current = { data: ReturnType<typeof loadCurrent> };
@@ -73,7 +74,7 @@ async function Cards({ data }: Current) {
 async function Challenge() {
   await connection();
   const initial = await discovery().catch(() => null);
-  return <Discovery initial={initial} />;
+  return <Discovery rotate initial={initial} />;
 }
 
 async function Calendar() {
@@ -101,7 +102,7 @@ async function Calendar() {
 
 function Sources() {
   return (
-    <div id="sources" className="verify" data-tour="sources">
+    <div id="sources" className="verify">
       <p>
         Official statistics from the National Statistics Office at{" "}
         <a href="https://www.mospi.gov.in/">MoSPI</a> and the{" "}
@@ -121,13 +122,18 @@ export default function OverviewPage({
   const data = loadCurrent(searchParams);
   return (
     <div className="home">
+      <Refresh />
       <LegacyLinks />
       <Tour steps={OVERVIEW_TOUR} />
       <OverviewFinal>
         <Chart data={data} />
       </OverviewFinal>
+      <Routes />
       <Suspense fallback={<div className="pending-cards" aria-busy="true" />}>
         <Cards data={data} />
+      </Suspense>
+      <Suspense fallback={<p>Loading weekly news…</p>}>
+        <Weekly />
       </Suspense>
       <section id="today" className="morning">
         <Suspense
@@ -135,14 +141,23 @@ export default function OverviewPage({
         >
           <Challenge />
         </Suspense>
+      </section>
+      <details className="moreDesk">
+        <summary>Reading list, release calendar and sources</summary>{" "}
+        <nav aria-label="Start exploring" className="questions">
+          <Link href="/scenarios">Is my salary keeping up?</Link>
+          <Link href="/indicators/cpi">What could ₹1,000 buy?</Link>
+          <Link href="/forecasting/challenge">Can I beat the AI?</Link>
+          <Link href="#today">What’s new today?</Link>
+        </nav>
         <Suspense fallback={null}>
           <ReadingList />
         </Suspense>
-      </section>
-      <Suspense fallback={null}>
-        <Calendar />
-      </Suspense>
-      <Sources />
+        <Suspense fallback={null}>
+          <Calendar />
+        </Suspense>
+        <Sources />
+      </details>
     </div>
   );
 }

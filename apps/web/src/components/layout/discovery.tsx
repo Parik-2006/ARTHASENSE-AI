@@ -8,7 +8,13 @@ import { period, labels } from "../intelligence/life/math";
 
 type Question = Awaited<ReturnType<typeof discovery>>;
 
-export function Discovery({ initial = null }: { initial?: Question }) {
+export function Discovery({
+  initial = null,
+  rotate = false,
+}: {
+  initial?: Question;
+  rotate?: boolean;
+}) {
   const [day, set] = useState(initial?.day);
   useEffect(() => {
     let timer: number;
@@ -28,8 +34,12 @@ export function Discovery({ initial = null }: { initial?: Question }) {
   return (
     <article className="discovery" data-tour="daily">
       <div className="kicker">Daily discovery · India</div>
-      <h2>Today’s 10-second challenge</h2>
-      <Round key={day} initial={initial?.day === day ? initial : null} />
+      <h2>Think you know the economy?</h2>
+      {rotate && day !== undefined && day % 3 !== 0 ? (
+        <Concept key={day} day={day} />
+      ) : (
+        <Round key={day} initial={initial?.day === day ? initial : null} />
+      )}
     </article>
   );
 }
@@ -108,7 +118,7 @@ function Round({ initial }: { initial: Question }) {
               Explore {q.spec.code.toUpperCase()} →
             </Link>
             {" · "}
-            <Link href="/forecasting/challenge">Full challenge →</Link>
+            <Link href="/forecasting/challenge">Try another challenge →</Link>
           </>
         ) : null}
       </div>
@@ -121,6 +131,65 @@ function Round({ initial }: { initial: Question }) {
           </>
         )}
       </small>
+    </>
+  );
+}
+
+const concepts = [
+  [
+    "Annual inflation falls from 6% to 4%. What happened to prices?",
+    ["They fell", "They rose more slowly", "They stayed flat"],
+    1,
+    "Prices are still rising. A smaller positive rate means a slower increase.",
+  ],
+  [
+    "What does real GDP adjust for?",
+    ["Price changes", "Population", "Hours worked"],
+    0,
+    "Constant prices help separate changes in output from changes in prices.",
+  ],
+  [
+    "What does the industrial production index track?",
+    ["Wages", "Stock prices", "Production volume"],
+    2,
+    "The index covers manufacturing, mining and electricity output.",
+  ],
+  [
+    "Your pay rises 3% and your basket costs 5% more. How much can you buy?",
+    ["More", "Less", "The same"],
+    1,
+    "When costs grow faster than income, purchasing power falls.",
+  ],
+  [
+    "Which measure tracks prices paid by households?",
+    ["CPI", "WPI", "IIP"],
+    0,
+    "Consumer prices reflect household purchases. WPI measures goods at the wholesale stage.",
+  ],
+] as const;
+function Concept({ day }: { day: number }) {
+  const [answer, set] = useState<number>();
+  const [question, options, correct, why] = concepts[day % concepts.length];
+  return (
+    <>
+      <p>{question}</p>
+      {answer === undefined ? (
+        <div className="choices">
+          {options.map((v, i) => (
+            <button key={v} onClick={() => set(i)}>
+              {v}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div role="status">
+          <p>
+            <strong>{answer === correct ? "Correct!" : "Not quite."}</strong>{" "}
+            {why}
+          </p>
+          <Link href="/forecasting/challenge">Try another challenge →</Link>
+        </div>
+      )}
     </>
   );
 }

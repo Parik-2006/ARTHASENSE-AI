@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { getIndicator, getGdp } from "@/lib/api";
 import { deriveGdp } from "@/lib/gdp";
 import { CONFIGS } from "@/lib/indicators";
@@ -56,7 +57,7 @@ function compact({
     source,
   };
 }
-export async function load() {
+export const load = cache(async function load() {
   return Promise.all(
     codes.map(async (code) => {
       const [a, rows] = await Promise.all([
@@ -64,7 +65,11 @@ export async function load() {
         official(code).catch(() => []),
       ]);
       const archive =
-        a?.status === 200 && validHistory(a.body, code) ? a.body : null;
+        a?.status === 200 &&
+        validHistory(a.body, code) &&
+        a.body.history.at(-1)?.kind === "official current"
+          ? a.body
+          : null;
       const history = archive?.history ?? [];
       const map = new Map(rows.map((x) => [x.period, x]));
       const rates: Book["rates"] = {},
@@ -96,9 +101,31 @@ export async function load() {
         }),
         rates,
         originals,
+        sectors:
+          archive?.sectors
+            .filter((o) =>
+              history.some(
+                (h) =>
+                  h.period === o.period &&
+                  h.release === o.release &&
+                  h.unit === o.unit,
+              ),
+            )
+            .map((x) => ({
+              period: x.period,
+              name: x.series.split(".").at(-3)!,
+              value: x.value,
+            })) ?? [],
+        delayed:
+          rows.some((r) => r.period > (history.at(-1)?.period ?? "")) ||
+          !!(
+            rows.length &&
+            history.length &&
+            rates[history.at(-1)!.period] == null
+          ),
         missingRates: code !== "wpi" && !rows.length,
       };
     }),
   );
-}
+});
 export type Payload = Awaited<ReturnType<typeof load>>;

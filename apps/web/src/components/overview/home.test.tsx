@@ -278,28 +278,27 @@ it.each([
 it("makes no comparison across a missing prior reading", () => {
   expect(describeChange("iip", null)).toBeNull();
 });
-it("keeps all four questions in order with their original destinations", () => {
+it("keeps shortcuts outside the hero and retains dedicated source links", () => {
   const { container } = render(<Pulse series={[series]} />);
-  expect(
-    [...container.querySelectorAll(".questions a")].map((a) => [
-      a.textContent,
-      a.getAttribute("href"),
-    ]),
-  ).toEqual([
-    ["Is my salary keeping up?", "/scenarios"],
-    ["What could ₹1,000 buy?", "/indicators/cpi"],
-    ["Can I beat the AI?", "/forecasting/challenge"],
-    ["What’s new today?", "#today"],
-  ]);
+  expect(container.querySelector(".questions")).toBeNull();
+  expect(container.querySelector(".chart-links a")?.getAttribute("href")).toBe(
+    "/indicators/cpi",
+  );
 });
 it("keeps evidence for the featured and supporting readings", () => {
   const { container } = render(
     <Pillars series={[gdp, series, wholesale, { ...series, key: "iip" }]} />,
   );
   expect(screen.getByText("How is India doing?")).toBeTruthy();
-  expect(screen.getByText("What changed?")).toBeTruthy();
-  expect(container.querySelectorAll("#insights details")).toHaveLength(4);
-  expect(container.querySelector("#insights")?.textContent).toContain(
-    "percentage points",
-  );
+  expect(container.querySelectorAll("#indicators details")).toHaveLength(4);
+  for (const k of ["gdp", "cpi", "wpi", "iip"]) {
+    expect(screen.getByTestId("card-" + k).getAttribute("href")).toBe(
+      "/intelligence?indicator=" + k,
+    );
+    expect(
+      container.querySelector(
+        '#indicators details a[href="/indicators/' + k + '"]',
+      ),
+    ).toBeTruthy();
+  }
 });

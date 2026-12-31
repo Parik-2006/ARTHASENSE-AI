@@ -70,8 +70,8 @@ describe("Overview: exactly three sections", () => {
   it("keeps the two detailed analysis sections off the homepage", () => {
     const { container } = render(<Summary bundles={all()} gdp={gdpOk()} />);
     const top = [...container.querySelectorAll("section")].filter((s) => !s.parentElement?.closest("section"));
-    expect(top.map((s) => s.id)).toEqual(["pulse", "indicators", "insights"]);
-    expect(top.slice(1).map((s) => s.querySelector("h2")?.firstChild?.textContent?.trim())).toEqual(["How is India doing?", "What changed?"]);
+    expect(top.map((s) => s.id)).toEqual(["pulse", "indicators"]);
+    expect(top.slice(1).map((s) => s.querySelector("h2")?.firstChild?.textContent?.trim())).toEqual(["How is India doing?"]);
   });
   it("links to the explorer without restoring the obsolete expanded panel", () => {
     const { container } = render(<Summary bundles={all()} gdp={gdpOk()} />);
@@ -80,12 +80,13 @@ describe("Overview: exactly three sections", () => {
   });
 });
 
-describe("Section 1: four cards that link straight to the Indicators views", () => {
+describe("Section 1: four cards link to Story and retain dedicated data links", () => {
   it.each([["cpi", "/indicators/cpi"], ["wpi", "/indicators/wpi"], ["iip", "/indicators/iip"], ["gdp", "/indicators/gdp"]])("%s card links to %s", (k, href) => {
     render(<Summary bundles={all()} gdp={gdpOk()} />);
     const card = screen.getByTestId(`card-${k}`);
     expect(card.tagName).toBe("A");
-    expect(card.getAttribute("href")).toBe(href);
+    expect(card.getAttribute("href")).toBe("/intelligence?indicator="+k);
+    expect(card.parentElement?.querySelector('details a')?.getAttribute("href")).toBe(href);
   });
   it("cards show the annual change and period without duplicate index levels", () => {
     render(<Summary bundles={all()} gdp={gdpOk()} />);

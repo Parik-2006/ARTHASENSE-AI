@@ -3,13 +3,12 @@ import Link from "next/link";
 export function PulseIntro() {
   return (
     <>
-      <div className="kicker">India · Economic intelligence</div>
+      <div className="kicker">You’re viewing · Overview</div>
       <h1>
         <span>India’s</span> Economic <em>Pulse.</em>
       </h1>
       <p>
-        Understand how India’s economy is growing, how prices are changing and
-        what it means for your money.{" "}
+        Explore India’s economy in simple words. Discover what’s happening today, understand the past and explore what the future could look like.{" "}
         <Link
           href="/ask"
           prefetch={false}

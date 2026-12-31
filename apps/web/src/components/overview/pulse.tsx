@@ -235,7 +235,8 @@ function Curve({
               ? s.key === "gdp"
                 ? "Official · axis in ₹ lakh crore"
                 : "Official · base " + s.base + " = 100"
-              : s.calculated
+              : (s.rows.find((r) => r.n === active.n)?.calculated ??
+                  s.calculated)
                 ? "Calculated by ArthaSense"
                 : "Official annual change"}
             {level && prior?.level != null
@@ -261,7 +262,8 @@ function Explorer({ s, series }: { s: Series; series: Series[] }) {
     [other, setOther] = useState("");
   const peer = series.find((r) => r.key === other);
   const all = points(s, level, peer),
-    last = all.at(-1);
+    last =
+      !peer && !level && s.rows.at(-1)?.rate == null ? undefined : all.at(-1);
   const ranges = [12, 36, 60, 120].filter(
     (m) => last && last.n - all[0].n + step(s.key) >= m,
   );
@@ -370,8 +372,8 @@ function Explorer({ s, series }: { s: Series; series: Series[] }) {
             <>
               {" "}
               · dashed {peer.key.toUpperCase()} (
-              {peer.calculated ? "calculated" : "official"}, {peer.source}).
-              Common months only. Releases may differ.
+              {peer.calculated ? "calculated" : "published where available"},{" "}
+              {peer.source}). Common months only. Releases may differ.
             </>
           )}
         </div>
@@ -401,7 +403,12 @@ function Explorer({ s, series }: { s: Series; series: Series[] }) {
             {data.map((d) => (
               <tr key={d.n}>
                 <td>{period(s.key, d.n)}</td>
-                <td>{num(d.v)}</td>
+                <td>
+                  {num(d.v)}
+                  {!level && s.rows.find((row) => row.n === d.n)?.calculated
+                    ? " (calculated)"
+                    : ""}
+                </td>
                 {d.second != null && <td>{num(d.second)}</td>}
               </tr>
             ))}
@@ -416,7 +423,8 @@ export function Pulse({ series }: { series: Series[] }) {
     () => series.find((x) => points(x, false).length)?.key ?? "gdp",
   );
   const s = series.find((x) => x.key === key) ?? series[0];
-  const last = points(s, false).at(-1);
+  const row = s.rows.at(-1),
+    last = row?.rate == null ? null : { v: row.rate, n: row.n };
 
   return (
     <>
@@ -434,6 +442,7 @@ export function Pulse({ series }: { series: Series[] }) {
                 : pct(Math.abs(last.v)) +
                   (last.v > 0 ? " higher" : " lower")}{" "}
               compared with a year earlier.
+              {s.calculated ? " Calculated from levels." : ""}
             </>
           ) : (
             "No verified annual change available for " + key.toUpperCase() + "."
@@ -461,10 +470,13 @@ export function Pulse({ series }: { series: Series[] }) {
           keys={series.map((x) => x.key)}
           label="Pulse indicator"
         />
+        {s.delayed && (
+          <small>Release check incomplete · readings may be stale</small>
+        )}
         <Explorer key={key} s={s} series={series} />
         <div className="chart-links">
           <Link className="origin-link" prefetch={false} href={pathFor(key)}>
-            Explore {key.toUpperCase()} →
+            Detailed {key.toUpperCase()} data →
           </Link>
           <Link
             prefetch={false}
@@ -476,12 +488,6 @@ export function Pulse({ series }: { series: Series[] }) {
           </Link>
         </div>
       </div>
-      <nav aria-label="Start exploring" className="questions">
-        <Link href="/scenarios">Is my salary keeping up?</Link>
-        <Link href="/indicators/cpi">What could ₹1,000 buy?</Link>
-        <Link href="/forecasting/challenge">Can I beat the AI?</Link>
-        <Link href="#today">What’s new today?</Link>
-      </nav>
     </>
   );
 }

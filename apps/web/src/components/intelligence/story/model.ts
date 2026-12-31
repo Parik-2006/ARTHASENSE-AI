@@ -44,6 +44,8 @@ export type Book = Series & {
   rates: Record<string, number>;
   originals: Record<string, [number, string, number | null]>;
   missingRates: boolean;
+  delayed?: boolean;
+  sectors?: { period: string; name: string; value: number }[];
 };
 export function rate(s: Book, x?: Reading) {
   return x ? (s.rates[x.period] ?? annual(s, x)) : null;

@@ -214,9 +214,13 @@ export function Experience({
               </small>
             )}
             <small>
-              {id === "wpi"
-                ? "OEA via MoSPI · calculated annual rate"
-                : "MoSPI · official annual rate"}
+              {last.rate == null
+                ? "Annual rate unavailable"
+                : id === "wpi"
+                  ? "OEA via MoSPI · calculated annual rate"
+                  : last.calculated
+                    ? "MoSPI · calculated annual rate"
+                    : "MoSPI · official annual rate"}
             </small>
             {release}
             <details>

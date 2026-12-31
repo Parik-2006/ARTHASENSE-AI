@@ -1,13 +1,11 @@
 import Link from "next/link";
 import { pathFor, VIEW_NAME, VIEW_COLOR } from "@/lib/indicator-view";
 import {
+  meanings,
   compareRate,
-  delta,
   describeChange,
   readingDate,
   subjects,
-  num,
-  observation,
   pct,
   points,
   step,
@@ -47,14 +45,15 @@ export function Pillars({ series }: { series: Series[] }) {
         <div className="pillars">
           {series.map((s) => {
             const k = s.key,
-              last = points(s, false).at(-1);
+              row = s.rows.at(-1),
+              last = row?.rate == null ? undefined : { n: row.n, v: row.rate };
             const c = last ? compareRate(s, last.n) : null;
             return (
               <article key={k}>
                 <Link
                   data-testid={"card-" + k}
                   prefetch={false}
-                  href={pathFor(k)}
+                  href={"/intelligence?indicator=" + k}
                   style={{ color: VIEW_COLOR[k] }}
                 >
                   <span className="pillar-name">{subjects[k]}</span>
@@ -63,8 +62,19 @@ export function Pillars({ series }: { series: Series[] }) {
                     <>
                       <strong>{pct(last.v)}</strong>
                       <small>{readingDate(k, last.n)}</small>
+                      {c && (
+                        <small>
+                          Previous · {readingDate(k, row!.n - step(k))} ·{" "}
+                          {pct(c.previous)}
+                        </small>
+                      )}
                       <span className="movement">{describeChange(k, c)}</span>
                       <Mini s={s} />
+                      {s.delayed && (
+                        <small>
+                          Latest release check incomplete · data may be stale
+                        </small>
+                      )}
                       {s.calculated && <small>Calculated by ArthaSense</small>}
                     </>
                   ) : (
@@ -76,50 +86,32 @@ export function Pillars({ series }: { series: Series[] }) {
                         : "Annual change is not available yet."}
                     </span>
                   )}
-                  <span className="card-link">Explore {k.toUpperCase()} →</span>
+                  <span className="card-link">
+                    Explore the {k.toUpperCase()} story →
+                  </span>
                 </Link>
-              </article>
-            );
-          })}
-        </div>
-      </section>
-      <section className="home-block" id="insights" data-tour="insight">
-        <div className="title-row">
-          <h2>What changed?</h2>
-          <Link href="/intelligence">Read economic intelligence ↗</Link>
-        </div>
-        <div className="stories">
-          {series.map((s) => {
-            const point = points(s, false).at(-1);
-            if (!point) return null;
-            const c = compareRate(s, point.n);
-            return (
-              <article key={s.key}>
-                <div className="kicker">{VIEW_NAME[s.key].full}</div>
-                <p>{observation(s, point.n)}</p>
                 <details>
-                  <summary>View evidence</summary>
-                  <p>
-                    {s.source} · {s.base} base.{" "}
-                    {s.calculated
-                      ? "Calculated from the current index divided by the same month a year earlier, minus one, times 100."
-                      : "Published year-on-year rate."}
-                  </p>
-                  <p>
-                    {c
-                      ? num(c.now) +
-                        "% − " +
-                        num(c.previous) +
-                        "% = " +
-                        delta(c.change) +
-                        " (percentage points, before rounding)."
-                      : "No consecutive comparison available."}{" "}
-                    Earlier releases can be revised. These movements do not
-                    establish a cause.
-                  </p>
-                  <Link prefetch={false} href={pathFor(s.key)}>
-                    Inspect {s.key.toUpperCase()} data ↗
-                  </Link>
+                  <summary>How to read {k.toUpperCase()}</summary>
+                  <p>{meanings[k]} compares the same period a year apart.</p>
+                  {s.evidence && (
+                    <p>
+                      {s.source} · Base {s.base} · {s.evidence.value}{" "}
+                      {s.evidence.unit} ·{" "}
+                      {s.evidence.classification ?? "Status unknown"} ·{" "}
+                      {s.evidence.published?.slice(0, 10) ??
+                        "Publication date unavailable"}{" "}
+                      · {s.evidence.method} headline · Calculated{" "}
+                      {s.evidence.calculated == null
+                        ? "unavailable"
+                        : s.evidence.calculated + "%"}{" "}
+                      · {s.evidence.release} ·{" "}
+                      <a href={s.evidence.source}>Original release ↗</a>
+                    </p>
+                  )}
+                  <Link href={pathFor(k)}>
+                    Detailed {k.toUpperCase()} data ↗
+                  </Link>{" "}
+                  · <Link href={"/forecasting/" + k}>Forecasts ↗</Link>
                 </details>
               </article>
             );

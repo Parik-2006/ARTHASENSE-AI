@@ -10,7 +10,12 @@ import type { IndicatorBundle } from "@/lib/overview-data";
 import type { ViewKey } from "@/lib/indicator-view";
 import { seriesPrecision } from "@/lib/calc-explain";
 
-export type Sample = { n: number; level: number | null; rate: number | null };
+export type Sample = {
+  n: number;
+  level: number | null;
+  rate: number | null;
+  calculated?: boolean;
+};
 export type Series = {
   key: ViewKey;
   source: string;
@@ -19,6 +24,10 @@ export type Series = {
   calculated: boolean;
   failed: boolean;
   digits: number;
+  delayed?: boolean;
+  evidence?: ReturnType<
+    typeof import("../intelligence/story/canonical").record
+  >;
 };
 export const meanings = {
   gdp: "Real GDP growth",

@@ -10,8 +10,11 @@ def check(page: Page, origin: str) -> None:
     expect(page.locator("#indicators h2")).to_have_text("How is India doing?")
     expect(page.locator("#outlook, #buy, #compare, #changes, .reader article")).to_have_count(0)
     expect(page.locator(".questions a")).to_have_count(4)
-    expect(page.locator("#insights details")).to_have_count(4)
+    expect(page.locator("#indicators details")).to_have_count(4)
+    expect(page.locator("#insights h2")).to_have_text("India This Week")
+    expect(page.locator(".routeShelf a")).to_have_count(4)
     for key in ("cpi", "wpi", "iip", "gdp"):
+        expect(page.get_by_test_id(f"card-{key}")).to_have_attribute("href", f"/intelligence?indicator={key}")
         button = page.locator(".instrument").get_by_role("button", name=key.upper(), exact=True)
         button.tap()
         expect(button).to_have_attribute("aria-pressed", "true")
@@ -38,7 +41,7 @@ def check(page: Page, origin: str) -> None:
 
 
 if __name__ == "__main__":
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 3133
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else 3140
     errors = []
     with sync_playwright() as pw:
         browser = pw.chromium.launch()

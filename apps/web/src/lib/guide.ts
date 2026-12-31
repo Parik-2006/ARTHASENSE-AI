@@ -327,7 +327,7 @@ export const OVERVIEW_TOUR: TourStep[] = [
   { target: "hero", title: "India’s Economic Pulse", body: "Choose an indicator, then use the slider to inspect its history. Monthly rates can be compared over common dates." },
   { target: "pulse-chart", title: "Inspect history", body: "Use the arrow keys on the history slider, or touch a point. Latest restores the most recent observation." },
   { target: "cards", title: "How is India doing?", body: "Each number compares a period with a year earlier. Open a card for the full history." },
-  { target: "insight", title: "What changed?", body: "Expand the evidence or open Economic Intelligence for historical comparisons." },
+  { target: "insight", title: "India This Week", body: "Follow the links to official releases and related topics." },
   { target: "daily", title: "Daily Discovery", body: "Try a practice question from the archive. It won’t change your score." },
   { target: "sources", title: "Check the sources", body: "Review revisions and release dates before using a figure." },
 ];

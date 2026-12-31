@@ -45,7 +45,7 @@ export function PredictionPage(props: Route) {
   return (
     <Suspense
       fallback={
-        <p role="status" className="py-8">
+        <p role="status" className="min-h-[86vh] py-8">
           Checking saved predictions…
         </p>
       }

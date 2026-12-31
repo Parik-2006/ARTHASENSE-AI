@@ -44,7 +44,7 @@ const FULL: Record<IndicatorKey, { name: string; plain: string; rate: "inflation
 };
 
 async function loadOne(config: IndicatorConfig, scope: "current" | "history"): Promise<IndicatorBundle> {
-  // The SAME loader and series registry as the Indicators pages: both read every stored official series.
+  // The homepage needs only the current series. History retains the entire registry.
   const all = await loadAllSeries(config.key, scope);
   const primary = all[0].result;
   const meta = FULL[config.key];

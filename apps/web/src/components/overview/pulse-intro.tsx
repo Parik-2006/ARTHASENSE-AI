@@ -5,7 +5,7 @@ export function PulseIntro() {
     <>
       <div className="kicker">India · Economic intelligence</div>
       <h1>
-        India’s Economic <em>Pulse.</em>
+        <span>India’s</span> Economic <em>Pulse.</em>
       </h1>
       <p>
         Understand how India’s economy is growing, how prices are changing and

@@ -80,7 +80,16 @@
   letter-spacing: -0.05em;
   line-height: 1.01;
   margin-block: 22px 16px;
-  max-width: 13ch;
+  font-family: "Newsreader Variable", "Pulse fallback", serif;
+}
+/* Match the loaded face's line breaks while the local font downloads. */
+@font-face {
+  font-family: "Pulse fallback";
+  src: local("Times New Roman"), local("Liberation Serif");
+  size-adjust: 89%;
+}
+@media (min-width: 881px), (max-width: 439px) {
+  .home h1 span { display: block; }
 }
 .home h1 em {
   color: var(--accent);
@@ -520,7 +529,7 @@
   align-content: start;
 }
 .home .pending-pulse .instrument {
-  min-height: 590px;
+  min-height: clamp(600px, calc(455px + 12vw), 645px);
 }
 .home .pending-pulse .narrative {
   min-height: 3rem;

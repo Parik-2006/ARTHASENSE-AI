@@ -43,9 +43,9 @@ const FULL: Record<IndicatorKey, { name: string; plain: string; rate: "inflation
   iip: { name: "Index of Industrial Production", plain: "Tracks the volume of output from mining, manufacturing and electricity.", rate: "growth" },
 };
 
-async function loadOne(config: IndicatorConfig): Promise<IndicatorBundle> {
+async function loadOne(config: IndicatorConfig, scope: "current" | "history"): Promise<IndicatorBundle> {
   // The SAME loader and series registry as the Indicators pages: both read every stored official series.
-  const all = await loadAllSeries(config.key);
+  const all = await loadAllSeries(config.key, scope);
   const primary = all[0].result;
   const meta = FULL[config.key];
   const segments: Segment[] = primary.ok
@@ -71,4 +71,5 @@ async function loadOne(config: IndicatorConfig): Promise<IndicatorBundle> {
   };
 }
 
-export const loadBundles = (): Promise<IndicatorBundle[]> => Promise.all(CONFIG_LIST.map(loadOne));
+export const loadBundles = (scope: "current" | "history" = "history"): Promise<IndicatorBundle[]> =>
+  Promise.all(CONFIG_LIST.map((config) => loadOne(config, scope)));

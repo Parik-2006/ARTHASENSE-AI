@@ -3,7 +3,11 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { codes } from "../research/math";
 import { labels, type Series } from "../intelligence/life/math";
-import { RecordView, type Ref } from "../forecasting/studio/follow";
+import {
+  RecordView,
+  checkPublication,
+  type Ref,
+} from "../forecasting/studio/follow";
 import {
   compareVisit,
   destination,
@@ -14,10 +18,55 @@ import {
   flag,
   preferenceKeys,
 } from "./preferences";
+// Check only the most recent saved follow. Further lookups are user-initiated.
+function LatestFollow({ item }: { item: Ref }) {
+  const [status, set] = useState("Checking the most recent follow…");
+  useEffect(() => {
+    let active = true;
+    const unavailable =
+      "The latest followed result is temporarily unavailable.";
+    checkPublication(item)
+      .then((record) => {
+        if (!active) return;
+        if (!record) return set(unavailable);
+        const event = record.events.at(-1);
+        if (event?.error != null) {
+          set(
+            event.status === "revised"
+              ? "The published result was revised."
+              : "An official result is available.",
+          );
+        } else
+          set(
+            event?.status === "pending"
+              ? "Awaiting official publication."
+              : unavailable,
+          );
+      })
+      .catch(() => {
+        if (active) set(unavailable);
+      });
+    return () => {
+      active = false;
+    };
+  }, [item]);
+  return (
+    <p role="status">
+      {item.code.toUpperCase()} · {status}{" "}
+      <Link
+        prefetch={false}
+        href={`/report-card?indicator=${item.code}&run=${item.id}&panel=trace&target=${item.target}`}
+      >
+        View evidence →
+      </Link>
+    </p>
+  );
+}
+
 export function Desk({ data }: { data: Series[] }) {
   const [note, set] = useState(""),
     [resume, go] = useState(""),
-    [saved, save] = useState<string[]>([]),
+    [saved, save] = useState<(keyof typeof labels)[]>([]),
     [items, follow] = useState<Ref[]>([]),
     [expanded, expand] = useState(false),
     [selected, select] = useState<Ref>(),
@@ -54,10 +103,10 @@ export function Desk({ data }: { data: Series[] }) {
         show(lines);
         set(
           !data.every((x) => x.history.length)
-            ? "Some readings unavailable. Check releases."
+            ? "Some readings could not be compared."
             : returning
               ? lines.length
-                ? "Since your last visit"
+                ? ""
                 : "No changes in the readings we compared."
               : "Follow an indicator to find it here next time.",
         );
@@ -86,30 +135,45 @@ export function Desk({ data }: { data: Series[] }) {
       unavailable();
     }
   }
+  const useful = !!(resume || saved.length || items.length || lines.length);
   return (
-    <article>
-      <div className="kicker">Your reading list · On this device</div>
-      <h2>
-        {saved.length
-          ? saved.map((x) => x.toUpperCase()).join(" · ")
-          : "Keep an eye on India"}
-      </h2>
-      <div role="status">
-        {note}
-        {lines.map((x) => (
-          <p key={x}>{x}</p>
-        ))}
-      </div>
-      {resume && (
-        <Link href={resume}>
-          Continue exploring ·{" "}
-          {resume.slice(1).replace("/", " · ").replaceAll("-", " ")} →
-        </Link>
+    <div className="reader">
+      {useful && (
+        <article>
+          <div className="kicker">Your reading list · On this device</div>
+          <h2>Welcome back</h2>
+          {saved.length > 0 && (
+            <p>
+              Following{" "}
+              {saved.map((x) => (
+                <Link key={x} prefetch={false} href={"/indicators/" + x}>
+                  {labels[x]} ↗{" "}
+                </Link>
+              ))}
+            </p>
+          )}
+          <div role="status">
+            {lines.length ? "Since your last visit" : null}
+            {lines.map((x) => (
+              <p key={x}>{x}</p>
+            ))}
+          </div>
+          {resume && (
+            <Link href={resume}>
+              Continue exploring ·{" "}
+              {resume.slice(1).replace("/", " · ").replaceAll("-", " ")} →
+            </Link>
+          )}
+          {items.slice(-1).map((item) => (
+            <LatestFollow key={item.code + item.id + item.target} item={item} />
+          ))}
+        </article>
       )}
       <details onToggle={(e) => expand(e.currentTarget.open)}>
         <summary>
           Manage follows ({saved.length + items.length}) & privacy
         </summary>
+        <p role="status">{note}</p>
         <p>
           Saved on this device. Only public readings, follows and a page
           shortcut. Changes refer to stored readings, not release dates.
@@ -151,6 +215,6 @@ export function Desk({ data }: { data: Series[] }) {
           Clear reading history and follows
         </button>
       </details>
-    </article>
+    </div>
   );
 }

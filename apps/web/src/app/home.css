@@ -50,8 +50,7 @@
   letter-spacing: -0.033em;
   color: var(--ink);
 }
-.home
-  :is(nav a, .title-row a, .hero-actions a, .receipt a, .verify a, details a) {
+.home :is(nav a, .title-row a, .hero-actions a, .verify a, details a) {
   font-weight: 500;
   color: var(--accent);
   font-size: 0.94rem;
@@ -270,8 +269,7 @@
   min-height: 226px;
   padding: 40px 0;
 }
-.home .pillars,
-.home #calendar ol {
+.home .pillars {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
@@ -280,7 +278,7 @@
   display: flex;
   flex-direction: column;
   overflow-wrap: anywhere;
-  padding: 18px 20px 10px;
+  padding: 18px 20px;
   border-radius: var(--radius);
   border: 1px solid var(--rule);
   background: var(--surface);
@@ -298,12 +296,8 @@
 .home .pillar-name {
   display: flex;
   justify-content: space-between;
-  font-size: 1.2rem;
+  font-size: 1.08rem;
   font-weight: 600;
-}
-.home .pillar-name + span {
-  font-size: 0.92rem;
-  color: var(--secondary);
 }
 .home .pillars strong {
   font-weight: 500;
@@ -316,12 +310,6 @@
   height: 51px;
   width: 100%;
   margin-block: 7px;
-}
-.home .pillars a small:last-child {
-  margin-top: auto;
-}
-.home .pillars article > div {
-  margin-top: 6px;
 }
 .home .stories {
   display: grid;
@@ -352,176 +340,8 @@
   margin-bottom: 10px;
   font-size: 0.94rem;
 }
-.home .analysis-fold {
-  border-top: 1px solid var(--rule);
-}
-.home .analysis-fold > summary {
-  font-size: 1rem;
-  padding: 16px 0;
-}
-.home .analysis-fold[open] {
-  padding-bottom: 20px;
-}
-.home .duo,
-.home .verify {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: start;
-  gap: clamp(22px, 4vw, 64px);
-}
-.home .outlook,
-.home .buy {
-  background: var(--surface);
-  border-radius: var(--radius);
-  padding: var(--panel);
-  border: 1px solid var(--rule);
-}
-.home .duo p,
-.home .verify p,
-.home #calendar p {
-  color: var(--secondary);
-  margin-block: 10px;
-  font-size: 0.94rem;
-}
-.home .result {
-  display: block;
-  font-size: clamp(1.8rem, 3.2vw, 3rem);
-  line-height: 1.18;
-  font-weight: 500;
-  letter-spacing: -0.04em;
-  margin: 16px 0;
-  overflow-wrap: anywhere;
-}
-.home .result small {
-  letter-spacing: normal;
-  font-size: 1rem;
-}
-.home .outlook figure {
-  padding-top: 8px;
-}
-.home .outlook table {
-  width: 100%;
-  text-align: left;
-  overflow-wrap: anywhere;
-  table-layout: fixed;
-}
-.home .outlook nav,
-.home .verify nav {
-  display: flex;
-  gap: 12px 26px;
-  flex-wrap: wrap;
-  margin-top: 18px;
-}
-.home .buy h2,
-.home .verify h2 {
-  margin-top: 14px;
-}
-.home .assumption {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  margin-top: 14px;
-}
-.home .assumption label {
-  font-size: 0.93rem;
-  flex: 1;
-  min-width: 130px;
-}
-.home .assumption input[type="number"] {
-  width: 115px;
-  text-align: right;
-}
-.home .assumption:first-of-type input,
-.home #buy-0 {
-  width: min(185px, 100%);
-}
-.home .assumption input[type="range"] {
-  flex: 1;
-  min-width: 80px;
-}
-.home .buy button {
-  margin-top: 16px;
-  color: var(--accent);
-  border: 1px solid var(--field);
-  border-radius: 7px;
-  padding: 9px 16px;
-}
-.home .receipt {
-  background: var(--soft);
-  border-radius: 10px;
-  padding: var(--panel);
-  overflow-wrap: anywhere;
-}
-.home .projection {
-  display: flex;
-  align-items: end;
-  gap: 6px;
-  height: 68px;
-  margin-top: 16px;
-}
-.home .projection > span {
-  width: min(40px, 14%);
-  background: var(--accent);
-  border-radius: 4px 4px 0 0;
-}
-.home .receipt a {
-  display: block;
-  margin-top: 12px;
-}
-.home #calendar ol {
-  margin-top: 30px;
-  gap: 0;
-}
-.home #calendar li {
-  border-top: 1px solid var(--field);
-  position: relative;
-  padding: 22px 12px 12px 0;
-}
-.home #calendar li:before {
-  content: "";
-  position: absolute;
-  top: -5px;
-  width: 10px;
-  height: 10px;
-  background: var(--accent);
-  border-radius: 50%;
-}
-.home #calendar h3 {
-  font-weight: 600;
-  font-size: 1.2rem;
-  margin-top: 14px;
-}
-.home #calendar small {
-  display: block;
-}
-.home .verify {
-  border-top: 1px solid var(--rule);
-  padding-top: 22px;
-  grid-template-columns: 1.5fr 1fr;
-}
-.home .verify nav {
-  display: grid;
-}
-.home .verify p a {
-  text-decoration: underline;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .home .instrument {
-    animation: pulse-in 0.42s ease-out;
-  }
-
-  @keyframes pulse-in {
-    from {
-      opacity: 0.65;
-      transform: translateY(5px);
-    }
-  }
-}
 @media (max-width: 1050px) {
-  .home .pillars,
-  .home #calendar ol {
+  .home .pillars {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .home .pulse-hero {
@@ -543,8 +363,11 @@
     grid-column: 1;
     grid-row: auto;
   }
+  .home .questions {
+    order: 2;
+  }
   .home .hero-actions {
-    order: 3;
+    order: 1;
     padding-bottom: 0;
   }
   #main .home h1 {
@@ -560,7 +383,6 @@
     margin: 12px 0 0;
     font-size: 0.91rem;
   }
-  .home .duo,
   .home .verify {
     grid-template-columns: 1fr;
   }
@@ -572,8 +394,7 @@
   }
 }
 @media (max-width: 600px) {
-  .home .pillars,
-  .home #calendar ol {
+  .home .pillars {
     grid-template-columns: 1fr;
   }
   .home .instrument {
@@ -627,51 +448,23 @@
   }
   .home .pillars a {
     display: grid;
-    grid-template-columns: 1.1fr 1fr;
-    align-items: center;
-    gap: 4px 8px;
+    grid-template-columns: minmax(0, 1fr) 32%;
+    gap: 2px 8px;
+  }
+  .home .pillar-name,
+  .home .movement,
+  .home .card-link,
+  .home .pillars small {
+    grid-column: 1/-1;
   }
   .home .pillars a .mini {
     grid-column: 2;
     grid-row: 2/4;
-  }
-  .home .pillars a small:last-child {
-    grid-column: 1/3;
+    align-self: center;
+    margin: 0;
   }
   .home .pillars strong {
     font-size: 1.9rem;
-  }
-  .home .assumption label {
-    flex-basis: 100%;
-  }
-  .home .buy,
-  .home .outlook {
-    padding: 16px;
-  }
-  .home .receipt {
-    padding: 14px;
-  }
-  .home .assumption {
-    gap: 6px;
-  }
-  .home .outlook .ticks {
-    flex-wrap: wrap;
-  }
-  .home .assumption input[type="number"] {
-    width: 96px;
-  }
-  .home .assumption #buy-0 {
-    width: 100%;
-    text-align: left;
-  }
-  .home #calendar li {
-    border-left: 1px solid var(--field);
-    border-top: none;
-    padding: 0 0 24px 18px;
-  }
-  .home #calendar li:before {
-    top: 4px;
-    left: -5px;
   }
 }
 
@@ -693,31 +486,9 @@
 .home .point-table p {
   margin-top: 10px;
 }
-.home .instrument:has(details[open]) {
-  max-height: 660px;
-  overflow: auto;
-}
-.home .instrument .switch button {
-  min-height: 40px;
-}
-.home .outlook .switch button[aria-pressed="false"]:hover {
-  background: var(--soft);
-}
-.home .outlook .switch button {
-  border: 1px solid var(--rule);
-}
-.home .outlook svg {
-  width: 100%;
-}
-.home .outlook small {
-  display: block;
-}
-.home .pillars article > div {
-  font-size: 0.84rem;
-}
 @media (max-width: 600px) {
   .home .instrument select {
-    max-width: 46%;
+    max-width: 100%;
   }
   .home .instrument .switch button {
     min-height: 44px;
@@ -744,12 +515,12 @@
 }
 
 .home .pending-pulse {
-  /* The same boundary also streams the pillars and historical comparison. */
+  /* Keep lower sections below the fold during the initial read. */
   min-height: max(660px, 100svh);
   align-content: start;
 }
 .home .pending-pulse .instrument {
-  min-height: 580px;
+  min-height: 590px;
 }
 .home .pending-pulse .narrative {
   min-height: 3rem;
@@ -774,4 +545,196 @@
 }
 .home .morning .choices button {
   margin-block: 4px;
+}
+
+.home .pulse-name {
+  font: 550 clamp(1.28rem, 1.8vw, 1.65rem)/1.2 var(--font-serif);
+  color: inherit;
+}
+.home .pulse-meaning {
+  font-size: 1rem;
+  color: var(--faint);
+  margin: 3px 0 10px;
+}
+.home .pulse-tools,
+.home .chart-links,
+.home .release-strip,
+.home .verify {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+.home .instrument summary,
+.home .instrument details a {
+  color: var(--faint);
+}
+.home .pulse-tools {
+  margin-bottom: 6px;
+}
+.home .pulse-tools details[open] {
+  width: 100%;
+}
+.home .pulse-options {
+  flex-wrap: wrap;
+}
+.home .pulse-options [role="group"] {
+  display: flex;
+  flex-wrap: wrap;
+}
+.home .instrument button,
+.home .instrument summary,
+#main .home .instrument select {
+  min-height: 44px;
+}
+.home .instrument .switch button {
+  min-width: 44px;
+}
+.home .instrument a.origin-link {
+  margin-top: 0;
+  padding-block: 10px;
+}
+.home .instrument .chart-links a:first-child {
+  color: var(--gold);
+}
+.home .instrument .curve input {
+  cursor: pointer;
+}
+.home .instrument .reading {
+  min-height: 54px;
+}
+.home .point-table table {
+  overflow-wrap: anywhere;
+}
+.home .point-table td {
+  padding-block: 4px;
+}
+.home .card-link {
+  margin-top: auto;
+  padding-top: 6px;
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+.home .movement {
+  color: var(--secondary);
+  font-size: 0.95rem;
+}
+.home .pillars article:focus-within {
+  border-color: var(--accent);
+}
+.home .release-strip,
+.home .verify {
+  border-top: 1px solid var(--rule);
+  padding-block: 14px;
+  font-size: 0.94rem;
+}
+.home .release-strip a {
+  color: var(--accent);
+  font-weight: 500;
+}
+.home .verify p {
+  max-width: 86ch;
+  color: var(--ink-muted);
+}
+.home .verify p a {
+  text-decoration: underline;
+}
+.home .morning {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  margin-bottom: 14px;
+}
+.home .morning .choices {
+  display: flex;
+  flex-wrap: wrap;
+}
+.home .discovery small {
+  display: block;
+  margin-top: 6px;
+}
+.home .morning .reader summary {
+  width: fit-content;
+}
+.home .reader article {
+  margin-top: 12px;
+}
+.home .reader details[open] {
+  max-width: 66ch;
+}
+@media (min-width: 881px) {
+  .home .discovery {
+    display: grid;
+    grid-template-columns: 40% minmax(0, 1fr);
+    column-gap: 26px;
+    align-items: center;
+  }
+  .home .discovery .kicker {
+    grid-column: 1;
+  }
+  .home .discovery h2 {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .home .discovery p {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .home .discovery .choices,
+  .home .discovery > button {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+  }
+  .home .discovery [role="status"] {
+    grid-column: 2;
+  }
+  .home .discovery small {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 600px) {
+  .home .curve .ticks span:nth-child(2):not(:last-child) {
+    display: none;
+  }
+  .home .instrument .reading {
+    min-height: 70px;
+  }
+  .home .pulse-meaning {
+    font-size: 0.94rem;
+  }
+  .home .instrument a.origin-link {
+    font-size: 0.83rem;
+  }
+  .home .pulse-line strong {
+    font-size: clamp(1.6rem, 7.6vw, 2rem);
+  }
+  .home .morning .choices button {
+    padding-inline: 10px;
+  }
+  .home .pillars {
+    gap: 10px;
+  }
+  .home .pulse-tools summary {
+    padding-inline: 2px;
+  }
+  .home .pulse-tools,
+  .home .chart-links {
+    gap: 2px 10px;
+  }
+  #main .home h1 {
+    text-wrap: balance;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .home .switch button,
+  .home .choices button {
+    transition:
+      background-color 0.18s,
+      color 0.18s;
+  }
+  .home .choices button:hover {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
 }

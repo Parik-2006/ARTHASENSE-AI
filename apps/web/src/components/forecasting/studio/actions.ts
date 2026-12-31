@@ -1,5 +1,6 @@
 "use server";
 import { createHash, randomInt } from "node:crypto";
+import { readHistory } from "../../intelligence/life/data";
 import { apiGet } from "@/lib/api";
 import { validRuns, validHistory } from "@/components/research/validation";
 import {
@@ -34,7 +35,7 @@ async function read(code: Code, only = false) {
     apiGet(url + "/evidence" + (only ? "?issued_only=true" : ""), {
       attempts: 1,
     }),
-    only ? null : apiGet(url + "/history", { attempts: 1 }),
+    only ? null : readHistory(code),
   ]);
   if (e.status !== 200 || !validRuns(e.body)) return null;
   if (only) return { runs: e.body, history: [] };
@@ -218,16 +219,20 @@ export async function discovery() {
   const rows = found.items
     .slice()
     .sort((a, b) => a.p.origin.localeCompare(b.p.origin));
+  // Keep the deterministic draw, except when it would give away a headline.
+  const latest = found.history.at(-1)?.period;
+  const choices = rows.filter(({ p }) => p.target !== latest);
   const item = rows[dailyIndex(day, rows.length)];
-  if (!item) return null;
-  const last = found.history.find((x) => x.period === item.p.origin);
+  const selected = item?.p.target === latest ? choices[dailyIndex(day, choices.length)] : item;
+  if (!selected) return null;
+  const last = found.history.find((x) => x.period === selected.p.origin);
   if (!last) return null;
   return {
     day,
     spec,
-    origin: item.p.origin,
-    target: item.p.target,
+    origin: selected.p.origin,
+    target: selected.p.target,
     start: last.value,
-    key: item.key,
+    key: selected.key,
   };
 }

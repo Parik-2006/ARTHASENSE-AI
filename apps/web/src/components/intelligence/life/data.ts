@@ -1,7 +1,13 @@
+import { cache } from "react";
 import { apiGet } from "@/lib/api";
 import { validHistory } from "@/components/research/validation";
 import { type Obs, type Code } from "@/components/research/math";
 import type { Series } from "./math";
+// Share the same validated input during a single server render only.
+export const readHistory = cache((code: Code) =>
+  apiGet("/api/v1/research/" + code + "/history", { attempts: 1 }),
+);
+
 function point({
   period,
   value,
@@ -28,9 +34,7 @@ function point({
 export async function readings(full: boolean): Promise<Series[]> {
   return Promise.all(
     (["cpi", "wpi", "iip", "gdp"] as Code[]).map(async (code) => {
-      const data = await apiGet("/api/v1/research/" + code + "/history", {
-        attempts: 1,
-      }).catch(() => null);
+      const data = await readHistory(code).catch(() => null);
       const a =
         data?.status === 200 && validHistory(data.body, code)
           ? data.body

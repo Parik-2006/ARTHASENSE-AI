@@ -3,45 +3,37 @@ import { PulseIntro } from "@/components/overview/pulse-intro";
 import { Desk } from "@/components/layout/desk";
 import { Discovery } from "@/components/layout/discovery";
 import { readings } from "@/components/intelligence/life/data";
-async function ReadingList() {
-  const series = await readings(true);
-  return (
-    <Desk
-      data={series.map((s) => ({
-        ...s,
-        history: s.history.slice(-12),
-        revisions: s.revisions.filter((x) =>
-          s.history.slice(-12).some((y) => y.period === x.period),
-        ),
-      }))}
-    />
-  );
-}
-import { Buy } from "@/components/overview/buy";
-import { Outlook } from "@/components/overview/outlook";
-import { preview } from "@/components/overview/preview-data";
-import {
-  currentSeries,
-  period,
-  points,
-} from "@/components/overview/pulse-data";
+import { nextRelease } from "@/components/overview/releases";
+import { LegacyLinks } from "@/components/overview/legacy-links";
+import { discovery } from "@/components/forecasting/studio/actions";
 import { indiaStamp } from "@/lib/presentation";
-import { monthNumber } from "@/lib/indicator";
-import { VIEW_NAME } from "@/lib/indicator-view";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Tour } from "@/components/guide/tour";
 import { OverviewFinal } from "@/components/overview/overview-final";
-import {
-  getGdp,
-  getHeadlines,
-  getLatestForecast,
-  getComparison,
-} from "@/lib/api";
+import { getGdp, getHeadlines } from "@/lib/api";
 import { OVERVIEW_TOUR } from "@/lib/guide";
 import { pathFor, VIEW_KEYS, type ViewKey } from "@/lib/indicator-view";
 import { loadBundles } from "@/lib/overview-data";
+
+async function ReadingList() {
+  const series = await readings(true);
+  const data = series.map((s) => {
+    const history = s.history
+      .slice()
+      .sort((a, b) => a.period.localeCompare(b.period))
+      .slice(-12);
+    return {
+      ...s,
+      history,
+      revisions: s.revisions.filter((x) =>
+        history.some((y) => y.period === x.period),
+      ),
+    };
+  });
+  return <Desk data={data} />;
+}
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
@@ -56,37 +48,29 @@ async function Body({ searchParams }: { searchParams: Search }) {
     const q = carry.toString();
     redirect(`${pathFor(open as ViewKey)}${q ? `?${q}` : ""}`);
   }
-  const data = Promise.all([loadBundles(), getGdp()]);
+  const history = new URLSearchParams();
+  for (const k of ["chg", "chgs", "chgm", "range", "from", "to"]) {
+    const value = sp[k];
+    if (typeof value === "string") history.set(k, value);
+  }
+  if (history.size) redirect("/intelligence/history?" + history);
+  const data = Promise.all([loadBundles("current"), getGdp()]);
   return (
     <>
       <Suspense fallback={<HomeLoading />}>
         <History data={data} />
       </Suspense>
       <section id="today" className="morning">
-        <Discovery />
         <Suspense
-          fallback={<article role="status">Checking public readings…</article>}
+          fallback={<article role="status">Loading today’s question…</article>}
         >
+          <Challenge />
+        </Suspense>
+        <Suspense fallback={null}>
           <ReadingList />
         </Suspense>
       </section>
-      <Suspense
-        fallback={
-          <div className="home-block min-h-96" role="status">
-            Loading stored forecasts…
-          </div>
-        }
-      >
-        <Forecasts data={data} />
-      </Suspense>
-      <Buy />
-      <Suspense
-        fallback={
-          <div className="home-block min-h-64" role="status">
-            Checking publication dates…
-          </div>
-        }
-      >
+      <Suspense fallback={null}>
         <Calendar />
       </Suspense>
       <Sources />
@@ -102,132 +86,44 @@ async function History({ data }: { data: Data }) {
   return <OverviewFinal bundles={bundles} gdp={gdp} />;
 }
 
-async function Forecasts({ data }: { data: Data }) {
-  const requests = VIEW_KEYS.map(async (key) => {
-    const model = key === "gdp" ? "drift" : "xgboost";
-    const h = key === "gdp" ? 4 : 6;
-    try {
-      const [f, c] = await Promise.all([
-        getLatestForecast(key, model, h),
-        getComparison(key, h),
-      ]);
-      return f.ok && f.data.run?.model === model && f.data.run.horizon === h
-        ? preview(key, f.data, c.ok ? c.data : null)
-        : null;
-    } catch {
-      return null;
-    }
-  });
-  const [[bundles, gdp], previews] = await Promise.all([
-    data,
-    Promise.all(requests),
-  ]);
-  const items = currentSeries(bundles, gdp).map((s) => ({
-    key: s.key,
-    base: s.base,
-    past: points(s, true).slice(-12),
-    f: previews.find((f) => f?.key === s.key) ?? null,
-  }));
-  return <Outlook items={items} />;
+async function Challenge() {
+  const initial = await discovery().catch(() => null);
+  return <Discovery initial={initial} />;
 }
 
 async function Calendar() {
-  const rows = await getHeadlines();
   const today = new Date().toLocaleDateString("sv-SE", {
     timeZone: "Asia/Kolkata",
   });
+  const next = nextRelease(await getHeadlines(), today);
   return (
-    <section data-tour="calendar" id="calendar" className="home-block">
-      <div className="title-row">
-        <h2>Economic calendar</h2>
-        <Link href="/status">View all releases ↗</Link>
-      </div>
-      <p>Cached observations · scheduled dates do not confirm publication.</p>
-      <ol>
-        {rows
-          .sort((a, b) =>
-            (a.next_release ?? "z").localeCompare(b.next_release ?? "z"),
-          )
-          .map((r) => {
-            const k = r.indicator.toLowerCase() as ViewKey;
-            return (
-              <li key={k}>
-                <div className="kicker">
-                  {r.next_release
-                    ? indiaStamp(r.next_release)
-                    : "Schedule unavailable"}
-                </div>
-                <small>
-                  {!r.next_release
-                    ? "No verified date"
-                    : today === r.next_release
-                      ? "Scheduled today"
-                      : today > r.next_release
-                        ? "Date passed · check source"
-                        : "Next scheduled release"}
-                </small>
-                <h3>
-                  <Link href={"/status?indicator=" + k + "#archive"}>
-                    {r.indicator} ↗
-                  </Link>
-                </h3>
-                <p>
-                  {VIEW_NAME[k].full} · {period(k, monthNumber(r.period))}
-                </p>
-                <small>
-                  {r.indicator === "WPI" ? "OEA via MoSPI" : "MoSPI · NSO"} ·{" "}
-                  {r.classification ?? "Classification unverified"}
-                </small>
-                <small>
-                  {r.published_at
-                    ? "Published " + indiaStamp(r.published_at)
-                    : "Publication date unverified"}
-                </small>
-                {r.check_status === "failed" && (
-                  <small>Last update failed</small>
-                )}
-              </li>
-            );
-          })}
-      </ol>
-      {!rows.length && (
-        <p role="status">
-          Release schedule unavailable. Check Data &amp; releases for updates.
-        </p>
+    <div id="calendar" className="release-strip">
+      {next?.next_release && (
+        <span>
+          Next scheduled update ·{" "}
+          <Link
+            href={`/status?indicator=${next.indicator.toLowerCase()}#archive`}
+          >
+            {next.indicator} · {indiaStamp(next.next_release)}
+          </Link>
+        </span>
       )}
-    </section>
+      <Link href="/status">View all releases →</Link>
+    </div>
   );
 }
 
 function Sources() {
   return (
-    <section className="home-block verify" id="sources">
-      <div>
-        <h2>Data you can verify</h2>
-        <p>
-          Official statistics come from the National Statistics Office at the{" "}
-          <a href="https://www.mospi.gov.in/">
-            Ministry of Statistics and Programme Implementation
-          </a>{" "}
-          and the{" "}
-          <a href="https://eaindustry.nic.in/">
-            Office of the Economic Adviser
-          </a>
-          .
-        </p>
-        <p>
-          The main charts use current bases. Linked research histories can span
-          earlier bases. Review revisions, release dates and methods before
-          interpreting a forecast.
-        </p>
-      </div>
-      <nav>
-        <Link href="/methodology">Explore methodology</Link>
-        <Link href="/status#archive">View data sources</Link>
-        <Link href="/status">Inspect release history</Link>
-        <Link href="/report-card">Review forecast performance</Link>
-      </nav>
-    </section>
+    <div id="sources" className="verify" data-tour="sources">
+      <p>
+        Official statistics from the National Statistics Office at{" "}
+        <a href="https://www.mospi.gov.in/">MoSPI</a> and the{" "}
+        <a href="https://eaindustry.nic.in/">Office of the Economic Adviser</a>.{" "}
+        ArthaSense calculates wholesale inflation from published index values.
+      </p>
+      <Link href="/status#archive">Sources, revisions and downloads ↗</Link>
+    </div>
   );
 }
 
@@ -241,7 +137,7 @@ function HomeLoading() {
         </div>
       </div>
       <div className="hero-actions">
-        <Link href="/intelligence">Explore the economic story →</Link>
+        <Link href="/intelligence">Explore the economy →</Link>
       </div>
       <div className="instrument" aria-hidden="true">
         <span>Checking official readings…</span>
@@ -256,6 +152,7 @@ export default function OverviewPage({
 }) {
   return (
     <div className="home">
+      <LegacyLinks />
       <Tour steps={OVERVIEW_TOUR} />
       <Suspense fallback={<HomeLoading />}>
         <Body searchParams={searchParams} />

@@ -16,13 +16,13 @@ export interface SeriesBundle {
 
 const hasIndex = (r: IndicatorResult) => r.ok && r.data.observations.some((o) => o.index !== null);
 
-export async function loadAllSeries(key: IndicatorKey): Promise<SeriesBundle[]> {
-  const options = SERIES_OPTIONS[key];
+export async function loadAllSeries(key: IndicatorKey, scope: "all" | "current" | "history" = "all"): Promise<SeriesBundle[]> {
+  const options = scope === "current" ? SERIES_OPTIONS[key].slice(0, 1) : SERIES_OPTIONS[key];
   const bundles = await Promise.all(
     options.map(async (option): Promise<SeriesBundle> => {
       const result = await getIndicator(key, option.query);
       const sectorBases = ["2022-23", "2011-12"]; // bases that store sector totals
-      const sectors = key === "iip" && sectorBases.includes(option.baseYear) ? await getIipSectors(option.baseYear) : null;
+      const sectors = scope === "all" && key === "iip" && sectorBases.includes(option.baseYear) ? await getIipSectors(option.baseYear) : null;
       return { option, result, sectors };
     }),
   );

@@ -177,10 +177,10 @@ describe("tour reducer", () => {
     expect(tourReducer({ open: true, step: total - 1 }, { type: "next" }, total).open).toBe(false);
     expect(tourReducer({ open: false, step: 0 }, { type: "next" }, total)).toEqual({ open: false, step: 0 });
   });
-  it("covers the new homepage tour: seven steps, each with a title and a short body", () => {
-    expect(total).toBe(7);
+  it("covers the new homepage tour: six steps, each with a title and a short body", () => {
+    expect(total).toBe(6);
     for (const t of OVERVIEW_TOUR) expect(t.body.length).toBeLessThan(200);
-    expect(OVERVIEW_TOUR.map((t) => t.target)).toEqual(expect.arrayContaining(["hero", "pulse-chart", "cards", "insight", "outlook", "buy", "calendar"]));
+    expect(OVERVIEW_TOUR.map((t) => t.target)).toEqual(expect.arrayContaining(["hero", "pulse-chart", "cards", "insight", "daily", "sources"]));
   });
 });
 

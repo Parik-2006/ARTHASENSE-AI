@@ -91,3 +91,12 @@
 .cinema .directionScale span{flex:1;text-align:center;border-block-end:4px solid var(--rule);font-size:.86rem;padding-bottom:5px}
 .cinema .directionScale [data-current=true]{border-color:var(--hue);color:var(--hue);font-weight:700}
 @media(max-width:580px){.cinema .stageButtons .pick{grid-template-columns:1fr 1fr}.cinema .simCosts{grid-template-columns:1fr}.cinema .stageButtons button{font-size:.81rem}}
+
+.cinema .twoPrices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cinema .twoPrices>div{display:grid;gap:9px;padding:10px;border:1px solid var(--rule);border-radius:12px;min-width:0}
+.cinema .twoPrices h3{font-size:1.24rem}
+.cinema .twoPrices .still{border-radius:8px;height:140px}
+.cinema .twoPrices strong{font-size:1.35rem;color:var(--ind-wpi)}
+.cinema .twoPrices>div+div strong{color:var(--ind-cpi)}
+.cinema .twoPrices p{font-size:.94rem}
+@media(max-width:580px){.cinema .twoPrices{grid-template-columns:minmax(0,1fr)}.cinema .twoPrices .still{height:132px}}

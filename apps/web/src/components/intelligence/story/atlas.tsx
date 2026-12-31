@@ -19,7 +19,7 @@ import { Chart, Evidence } from "./chart";
 import { Refresh } from "./refresh";
 import {Frame,Nearby,Images,Credits,type Photo} from "./photography";
 import "./cinema.css";
-import {examples,parts,simulate,classification,interval,latestPair} from "./learning"
+import {examples,parts,simulate,classification,interval,latestPair,annualPair,annualExample,priceWords,direction} from "./learning"
 import { Scene } from "./scene";
 
 const topics = {
@@ -293,13 +293,12 @@ function Simulator({item}:{item:number}){
  return <><p className="explain">Hypothetical costs for {products[item][1].toLowerCase()}. These illustrative allocations are independent of published data and forecasts.</p>
  <div className="simCosts">{labels.map((label,i)=><label key={label} data-edited={i===active}>{label} · ₹{values[i]} <small>Start ₹{base[i]}</small><input type="range" min={0} max={100} value={values[i]} aria-label={label} aria-valuetext={money(values[i])} onChange={e=>adjust(i,+e.target.value)}/></label>)}</div>
  <Stats items={{"Original cost":money(total.original),"New cost":money(total.updated),"Difference":money(total.difference)+" · "+pct(total.change)}}/>
- {active>=0&&<p className="explain costUpdate" key={active+":"+diff} role="status">{labels[active]} {diff===0?"is back at its starting value.":"adds "+money(diff)+" to the starting cost, holding other inputs fixed."}</p>}
+ {active>=0&&<p className="explain costUpdate" key={active+":"+diff} role="status">{labels[active]} {diff===0?"is back at its starting value.":(diff>0?"raises":"lowers")+" the cost by "+money(Math.abs(diff))+" compared with its starting allocation, holding other inputs fixed."}</p>}
  <small>Each scenario starts from the illustrative baseline.</small><div className="pick">{cases.map(([name,i,d])=><button key={name} onClick={()=>adjust(i,base[i]+d,base)}>{name} · {d>0?"+":""}₹{d}</button>)}</div>
  <button onClick={()=>{set(base);select(-1)}}>Reset costs</button></>
 }
 function Wholesale({s,x,cpi}:Props&{cpi:Book}){
- const [item,choose]=useState(0),[i,set]=useState(0),[mode,change]=useState(0),[month,select]=useState(x.period)
- const a=rate(s,at(s,month)),b=rate(cpi,at(cpi,month))
+ const [item,choose]=useState(0),[i,set]=useState(0),[mode,change]=useState(0)
  return <>
  <Panel image="dock" n={1} title="Before it reaches your home" copy="Follow one possible route from producer to household. WPI tracks wholesale prices of goods, before the retail checkout.">
  <Pick items={["Biscuits","Shirt","Rice","Shoes"]} i={item} set={choose}/>
@@ -314,33 +313,28 @@ function Wholesale({s,x,cpi}:Props&{cpi:Book}){
  <div className="costMode" hidden={mode!==0}><WpiHistory s={s} x={x} item={item}/></div>
  <div className="costMode" hidden={mode!==1}><Simulator key={item} item={item}/></div>
  </Panel>
-      <Panel
-        image="mandi" n={3}
-        title="Wholesale vs retail"
-        copy="Compare annual rates in the same month. Different goods, services, weights and margins mean these measures can move apart."
-      >
-        <Dates label="Comparison month" s={s} value={month} set={select} />
-        <Scene kind="market" active={0} />
-        <Stats
-          items={{
-            "Warehouse · WPI": pct(a),
-            "Shop · CPI": pct(b),
-            "Gap in points":
-              a === null || b === null ? "Unavailable" : show(a - b),
-          }}
-        />
-        <p>
-          WPI uses changes in index values. CPI uses the{" "}
-          {b == null
-            ? "unavailable"
-            : cpi.rates[month] == null
-              ? "calculated"
-              : "published"}{" "}
-          annual rate.
-        </p>
-      </Panel>
-    </>
-  );
+<Retail s={s} cpi={cpi} x={x}/> </>}
+const reasons=[["truck","Transportation"],["retail","Shop expenses"],["supply","Existing inventory"],["basket","Different baskets"]] as const
+function Retail({s,cpi,x}:Props&{cpi:Book}){
+ const [month,select]=useState(x.period),[amount,input]=useState("1000"),[why,set]=useState(0)
+ const v=parse(amount,.01),{w,c,title,line}=annualPair(s,cpi,month)
+ return <Panel image="mandi" n={3} title={title} copy="Compare two different baskets in the same month. The gap measures a difference in annual rates. It cannot tell us a retailer’s profit or markup.">
+ <div className="pick">{["Latest available","Previous month","6 months ago","1 year ago"].map((text,j)=>{const d=shift(x.period,-[0,1,6,12][j]);return <button key={d} aria-pressed={month===d} onClick={()=>select(d)}>{text}</button>})}</div>
+ <Dates label="Comparison month" s={s} value={month} set={select}/>
+ <label>Reference amount one year earlier (₹)<input inputMode="decimal" value={amount} onChange={e=>input(e.target.value)}/></label>
+ <div className="pick">{[100,500,1000,5000].map(n=><button key={n} aria-pressed={v===n} onClick={()=>input(String(n))}>₹{show(n)}</button>)}<button onClick={e=>e.currentTarget.parentElement?.previousElementSibling?.querySelector("input")?.select()}>Custom</button></div>
+ {!Number.isFinite(v)&&<p role="alert">Enter a positive reference amount up to ₹1 billion.</p>}
+ <div className="twoPrices">{[w,c].map((r,j)=>{
+ const illustration=annualExample(v,r),book=j?cpi:s
+ return <div key={book.code}><Frame name={j?"retail":"supply"} alt={j?"Rural grocery shop in South India":"Container freight station in Kolkata"}/><h3>{j?"Household prices · CPI":"Wholesale prices · WPI"}</h3>
+ <p>{j?"Changes in the prices households pay for goods and services.":"Changes in wholesale prices of goods."}</p><small>{date(book.code,month)} · {r===null?"No rate":book.rates[month]==null?"Calculated":"Published"}</small>
+ <strong>{pct(r)} {r!==null&&direction(r).slice(0,1)}</strong>
+ {illustration&&<p className="costUpdate" key={month+amount}>{rupees.format(v)} → {rupees.format(illustration.total)}<br/>Difference · {rupees.format(illustration.change)}</p>}</div>})}</div>
+ <div className="explain" role="status"><strong>What does this mean?</strong><p>In {date("wpi",month)}, {priceWords("wholesale",w)}, while {priceWords("household",c)}. {line}</p></div>
+ <h3>Why can they differ?</h3><Images items={reasons} value={why} onPick={set} label="Possible reasons"/>
+ <p className="explain" role="status">One possibility · {["Moving products from warehouses to shops adds expenses.","Retailers pay rent, wages and electricity bills.","Shops may still be selling products purchased at earlier prices.","CPI includes consumer services and uses different weights from WPI."][why]} The rates alone cannot establish the cause.</p>
+ <details><summary>Sources and basket definitions</summary><p>Each amount illustrates one year of change using that basket’s annual rate. WPI covers wholesale goods and CPI covers household consumption. Comparisons use full precision before display rounding.</p>{[s,cpi].map(book=>{const r=at(book,month);return <p key={book.code}>{book.code.toUpperCase()} · {r?<><a href={r.source}>{book.code==="wpi"?"OEA via MoSPI":"MoSPI"}</a> · Base {r.base} · {r.kind} · {r.classification??"Status unknown"} · {r.published?.slice(0,10)??"Publication date unavailable"}</>:"Unavailable"}</p>})}</details>
+ </Panel>
 }
 const city = ["Manufacturing", "Mining", "Electricity"];
 function Industry({ s, x }: Props) {

@@ -1,3 +1,4 @@
+import { nasQuarterly, nasJson } from "@/components/research/math";
 import type { Reading } from "../life/math";
 import { date, type Book } from "./model";
 import { record } from "./canonical";
@@ -81,15 +82,9 @@ export function Publication({
   url?: string | null;
   text?: string;
 }) {
-  const original =
-    "https://api.mospi.gov.in/api/nas/getNASData?base_year=2022-23&series=Current&frequency_code=Quarterly&indicator_code=5&limit=100&page=1";
-  if (url === original)
+  if (url === nasQuarterly)
     return (
-      <a
-        target="_blank"
-        rel="noreferrer"
-        href="https://api.mospi.gov.in/api/nas/getNASData?base_year=2022-23&series=Current&frequency_code=Quarterly&indicator_code=5&Format=JSON&limit=100&page=1"
-      >
+      <a target="_blank" rel="noreferrer" href={nasJson}>
         {text} (MoSPI JSON)
       </a>
     );

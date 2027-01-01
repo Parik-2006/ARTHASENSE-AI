@@ -151,8 +151,16 @@ export function comparable(a: Run, b: Run) {
     )
   );
 }
+export const nasQuarterly =
+  "https://api.mospi.gov.in/api/nas/getNASData?base_year=2022-23&series=Current&frequency_code=Quarterly&indicator_code=5&limit=100&page=1";
+export const nasJson = nasQuarterly.replace("&limit=", "&Format=JSON&limit=");
 export function csv(rows: object[]) {
-  const objects = rows as Record<string, unknown>[];
+  const objects: Record<string, unknown>[] = rows.map((row) => {
+    const r = row as Record<string, unknown>;
+    return r.source === nasQuarterly
+      ? { ...r, source: nasJson, originalSource: r.source }
+      : r;
+  });
   const cols = Array.from(new Set(objects.flatMap((r) => Object.keys(r))));
   const cell = (x: unknown) =>
     '"' +

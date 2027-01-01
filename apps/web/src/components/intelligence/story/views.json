@@ -1,0 +1,292 @@
+{
+  "plant": {
+    "widths": [
+      160,
+      320,
+      480,
+      768,
+      1280,
+      1920
+    ],
+    "author": "VNM TV",
+    "source": "https://commons.wikimedia.org/wiki/File:2019_MG_Hector_at_the_MG_Motor_India_manufacturing_plant_in_Halol%2C_Gujarat.png",
+    "terms": "https://creativecommons.org/licenses/by/3.0",
+    "licence": "CC BY 3.0"
+  },
+  "industrial": {
+    "widths": [
+      160,
+      320,
+      480,
+      768,
+      1280,
+      1920
+    ],
+    "author": "ShreshtaKhetan",
+    "source": "https://commons.wikimedia.org/wiki/File:Dausa_Factory%28NECCON%29.png",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licence": "CC BY-SA 4.0"
+  },
+  "auto": {
+    "widths": [
+      160,
+      320,
+      480,
+      768,
+      1280,
+      1920
+    ],
+    "author": "Steve Jurvetson",
+    "source": "https://commons.wikimedia.org/wiki/File:Tesla_auto_bots.jpg",
+    "terms": "https://creativecommons.org/licenses/by/2.0",
+    "licence": "CC BY 2.0"
+  },
+  "machines": {
+    "widths": [
+      160,
+      320,
+      480,
+      768,
+      1280,
+      1920
+    ],
+    "author": "Marek Ślusarczyk ( Tupungato ) Photo portfolio",
+    "source": "https://commons.wikimedia.org/wiki/File:003_Car_dashboard_manufacturing_process_-_Opel_car_factory_in_Gliwice%2C_Poland.jpg",
+    "terms": "https://creativecommons.org/licenses/by/3.0",
+    "licence": "CC BY 3.0"
+  },
+  "mine": {
+    "widths": [
+      160,
+      320,
+      480,
+      768,
+      1280,
+      1920
+    ],
+    "author": "Pratheep.mn",
+    "source": "https://commons.wikimedia.org/wiki/File:Opencast_iron_ore_mine.jpg",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licence": "CC BY-SA 4.0"
+  },
+  "utility": {
+    "widths": [
+      160,
+      320,
+      480,
+      768,
+      1280,
+      1920
+    ],
+    "author": "Reetesh Chaurasia",
+    "source": "https://commons.wikimedia.org/wiki/File:Kudankulam_Nuclear_Power_Plant_Unit_1_and_2.jpg",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licence": "CC BY-SA 4.0"
+  },
+  "steel": {
+    "widths": [
+      160,
+      320,
+      480,
+      768,
+      960
+    ],
+    "author": "Antoniorosset",
+    "source": "https://commons.wikimedia.org/wiki/File:BYPS2446.jpg",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licence": "CC BY-SA 4.0"
+  },
+  "body": {
+    "widths": [
+      160,
+      320,
+      480,
+      768,
+      1280
+    ],
+    "author": "Mixabest",
+    "source": "https://commons.wikimedia.org/wiki/File:KUKA_Industrial_Robots_IR.jpg",
+    "terms": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licence": "CC BY-SA 3.0"
+  },
+  "tyres": {
+    "widths": [
+      160,
+      320,
+      480,
+      768,
+      960
+    ],
+    "author": "Hixihtire",
+    "source": "https://commons.wikimedia.org/wiki/File:Tire_factory_3.jpg",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licence": "CC BY-SA 4.0"
+  },
+  "battery": {
+    "widths": [
+      160,
+      320,
+      480,
+      768,
+      1280,
+      1920
+    ],
+    "author": "ENERGY.GOV",
+    "source": "https://commons.wikimedia.org/wiki/File:ChevyVoltFirstBattery06_%284267062397%29.jpg",
+    "terms": "",
+    "licence": "Public domain"
+  },
+  "assembly": {
+    "widths": [
+      160,
+      320,
+      480,
+      768,
+      1280,
+      1920
+    ],
+    "author": "Marek Ślusarczyk ( Tupungato ) Photo portfolio",
+    "source": "https://commons.wikimedia.org/wiki/File:001_Car_factory_assembly_line_-_Opel_factory_in_Gliwice%2C_Poland.jpg",
+    "terms": "https://creativecommons.org/licenses/by/3.0",
+    "licence": "CC BY 3.0"
+  },
+  "power": {
+    "widths": [
+      160,
+      320,
+      480,
+      768,
+      1280,
+      1920
+    ],
+    "author": "Nestor Jarque",
+    "source": "https://commons.wikimedia.org/wiki/File:Clinchen_audi.jpg",
+    "terms": "https://creativecommons.org/licenses/by/3.0",
+    "licence": "CC BY 3.0"
+  },
+  "fields": {
+    "widths": [
+      160,
+      320,
+      480,
+      768,
+      1280,
+      1920
+    ],
+    "author": "Shagil Kannur",
+    "source": "https://commons.wikimedia.org/wiki/File:Paddy_field_in_Kerala.jpg",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licence": "CC BY-SA 4.0"
+  },
+  "mill": {
+    "widths": [
+      160,
+      320,
+      480,
+      768,
+      1280,
+      1920
+    ],
+    "author": "ShreshtaKhetan",
+    "source": "https://commons.wikimedia.org/wiki/File:Dausa_Factory%28NECCON%29.png",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licence": "CC BY-SA 4.0"
+  },
+  "build": {
+    "widths": [
+      160,
+      320,
+      480,
+      768,
+      1280,
+      1920
+    ],
+    "author": "Adam Jones from Kelowna, BC, Canada",
+    "source": "https://commons.wikimedia.org/wiki/File:Blocks_Under_Construction_-_Suburban_Kolkata_-_India_%2812287678003%29.jpg",
+    "terms": "https://creativecommons.org/licenses/by-sa/2.0",
+    "licence": "CC BY-SA 2.0"
+  },
+  "bank": {
+    "widths": [
+      160,
+      320,
+      480,
+      768,
+      1280,
+      1920
+    ],
+    "author": "Williamsatish25",
+    "source": "https://commons.wikimedia.org/wiki/File:State_Bank_Of_India.jpg",
+    "terms": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licence": "CC BY-SA 3.0"
+  },
+  "campus": {
+    "widths": [
+      160,
+      320,
+      480,
+      768,
+      1280,
+      1920
+    ],
+    "author": "Ashwin Kumar from Bangalore, India",
+    "source": "https://commons.wikimedia.org/wiki/File:Infosys_%284911287704%29.jpg",
+    "terms": "https://creativecommons.org/licenses/by-sa/2.0",
+    "licence": "CC BY-SA 2.0"
+  },
+  "retail": {
+    "widths": [
+      160,
+      320,
+      480,
+      768,
+      1280,
+      1920
+    ],
+    "author": "Ask27",
+    "source": "https://commons.wikimedia.org/wiki/File:Grocery_Shop_in_a_small_Town_in_South_India_%281%29.JPG",
+    "terms": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licence": "CC BY-SA 3.0"
+  },
+  "truck": {
+    "widths": [
+      160,
+      320,
+      480,
+      768,
+      1280,
+      1920
+    ],
+    "author": "Photohelp13",
+    "source": "https://commons.wikimedia.org/wiki/File:Pro6055.jpg",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licence": "CC BY-SA 4.0"
+  },
+  "school": {
+    "widths": [
+      160,
+      320,
+      480,
+      768,
+      960
+    ],
+    "author": "Esha Kalro",
+    "source": "https://commons.wikimedia.org/wiki/File:1532895148php6I9hS8.png",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licence": "CC BY-SA 4.0"
+  },
+  "city": {
+    "widths": [
+      160,
+      320,
+      480,
+      768,
+      1280,
+      1920
+    ],
+    "author": "AKS.9955",
+    "source": "https://commons.wikimedia.org/wiki/File:Hiranandani_Gardens%2C_Powai_skyline.JPG",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licence": "CC BY-SA 4.0"
+  }
+}

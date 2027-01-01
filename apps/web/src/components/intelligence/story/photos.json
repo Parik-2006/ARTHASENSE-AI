@@ -458,5 +458,33 @@
       480,
       768
     ]
+  },
+  "packet": {
+    "source": "https://commons.wikimedia.org/wiki/File:Britannia_industries_ltd_product.jpg",
+    "author": "Sahana CP",
+    "licence": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "title": "Britannia_industries_ltd_product.jpg",
+    "path": "objects/packet",
+    "widths": [
+      128,
+      256,
+      384
+    ],
+    "mobile": []
+  },
+  "riceBags": {
+    "source": "https://commons.wikimedia.org/wiki/File:Sikuati_Sabah_Sale-of-rice-01.jpg",
+    "author": "CEphoto, Uwe Aranas",
+    "licence": "CC BY-SA 3.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/3.0",
+    "title": "Sikuati_Sabah_Sale-of-rice-01.jpg",
+    "path": "objects/riceBags",
+    "widths": [
+      128,
+      256,
+      384
+    ],
+    "mobile": []
   }
 }

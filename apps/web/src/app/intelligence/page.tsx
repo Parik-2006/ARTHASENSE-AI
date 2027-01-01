@@ -12,9 +12,32 @@ async function Hero({
 }) {
   const params = await query,
     k = params.indicator ?? params.topic ?? "cpi";
-  if (k !== "wpi" && k !== "gdp" && k !== "cpi") return null;
-  const photo =
-    photos[k === "wpi" ? "dock" : k === "gdp" ? "fields" : "market"];
+  if (k === "gdp" || k === "iip") {
+    const name = k === "gdp" ? "fields" : "plant";
+    return (
+      <link
+        rel="preload"
+        as="image"
+        fetchPriority="high"
+        type="image/avif"
+        imageSizes="(max-width:1300px) 100vw, 1240px"
+        imageSrcSet={[160, 320, 480, 768, 1280, 1920]
+          .map(
+            (w) =>
+              "/images/economic-story/views/" +
+              name +
+              "-" +
+              w +
+              ".avif " +
+              w +
+              "w",
+          )
+          .join(", ")}
+      />
+    );
+  }
+  if (k !== "wpi" && k !== "cpi") return null;
+  const photo = photos[k === "wpi" ? "dock" : "market"];
   return (
     <>
       {[true, false].map((mobile) => (

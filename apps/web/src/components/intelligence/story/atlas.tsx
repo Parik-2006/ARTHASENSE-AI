@@ -4,7 +4,8 @@ import { travel } from "./window";
 import { SeriesNote } from "./references";
 import { wholesale } from "./wholesale";
 import {
-  useReducer,
+  type FocusEvent,
+  type PointerEvent,
   useRef,
   useEffect,
   useMemo,
@@ -12,7 +13,7 @@ import {
   type ReactNode,
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { tourReducer, type TourState, type TourAction } from "@/lib/guide";
+import { Landscape, ViewCredits, type View } from "./landscape";
 import Link from "next/link";
 import { pathFor } from "@/lib/indicator-view";
 import { Art } from "@/components/forecasting/predict/art";
@@ -25,6 +26,7 @@ import { Chart, Evidence } from "./chart";
 import { Refresh } from "./refresh";
 import { Frame, Nearby, Images, Credits, type Photo } from "./photography";
 import "./cinema.css";
+import "./compact.css";
 import {
   examples,
   parts,
@@ -32,14 +34,20 @@ import {
   latestPair,
   annualPair,
   annualExample,
-  priceWords,
   direction,
   fiscal,
   outputPair,
   yearLabel,
   lakh,
 } from "./learning";
-import { Scene } from "./scene";
+import {
+  successive,
+  pairs,
+  exactStart,
+  sharedMonths,
+  ranked,
+  arc,
+} from "./explore";
 
 const topics = {
   cpi: "Household Prices",
@@ -51,6 +59,7 @@ type Props = { s: Book; x: Reading };
 function Panel({
   n,
   image,
+  scene,
   aside,
   title,
   copy,
@@ -58,13 +67,22 @@ function Panel({
 }: {
   n: number;
   image?: Photo;
+  scene?: View;
   aside?: ReactNode;
   title: string;
   copy: string;
   children: ReactNode;
 }) {
   return (
-    <section className={image ? "chapter cinema" : "chapter"}>
+    <section className={image || scene ? "chapter cinema" : "chapter"}>
+      {scene &&
+        (n === 1 ? (
+          <Landscape hero name={scene} />
+        ) : (
+          <Nearby>
+            <Landscape name={scene} />
+          </Nearby>
+        ))}
       {image &&
         (n === 1 ? (
           <Frame backdrop name={image} hero />
@@ -73,7 +91,7 @@ function Panel({
             <Frame backdrop name={image} />
           </Nearby>
         ))}
-      <div className={image ? "caption" : undefined}>
+      <div className={image || scene ? "caption" : undefined}>
         <small>0{n} / 03</small>
         <h2>{title}</h2>
         <p>{copy}</p>
@@ -492,9 +510,9 @@ function Household({ s }: Props) {
   );
 }
 const products = [
-  ["biscuit", "Biscuit packet"],
+  ["packet", "Biscuit packet"],
   ["shirt", "Cotton shirt"],
-  ["sack", "Rice bag"],
+  ["riceBags", "Rice bag"],
   ["shoes", "Shoes"],
 ] as const;
 const stages = [
@@ -505,11 +523,96 @@ const stages = [
   "Retail shop",
   "Household",
 ];
+function MoneyChoice({
+  amount,
+  set,
+}: {
+  amount: string;
+  set: (v: string) => void;
+}) {
+  const [custom, toggle] = useState(false);
+  return (
+    <div className="moneyChoice">
+      <div className="pick" role="group" aria-label="Reference amount">
+        {[100, 500, 1000, 5000].map((v) => (
+          <button
+            key={v}
+            aria-pressed={!custom && amount === String(v)}
+            onClick={() => {
+              toggle(false);
+              set(String(v));
+            }}
+          >
+            ₹{show(v)}
+          </button>
+        ))}
+        <button aria-pressed={custom} onClick={() => toggle(true)}>
+          Custom
+        </button>
+      </div>
+      {custom && (
+        <label>
+          Reference amount (₹)
+          <input
+            inputMode="decimal"
+            value={amount}
+            onChange={(e) => set(e.target.value)}
+          />
+        </label>
+      )}
+    </div>
+  );
+}
+function Navigate({
+  rows,
+  code,
+  value,
+  set,
+}: {
+  rows: Reading[];
+  code: Code;
+  value: string;
+  set: (s: string) => void;
+}) {
+  const i = rows.findIndex((r) => r.period === value);
+  return (
+    <div className="monthNav">
+      <button
+        aria-label="Previous period"
+        disabled={i < 1}
+        onClick={() => set(rows[i - 1].period)}
+      >
+        ‹
+      </button>
+      <select
+        aria-label={code === "gdp" ? "GVA quarter" : "Comparison month"}
+        value={value}
+        onChange={(e) => set(e.target.value)}
+      >
+        {rows.map((r) => (
+          <option value={r.period} key={r.period}>
+            {date(code, r.period)}
+          </option>
+        ))}
+      </select>
+      <button
+        aria-label="Next period"
+        disabled={i < 0 || i === rows.length - 1}
+        onClick={() => set(rows[i + 1].period)}
+      >
+        ›
+      </button>
+    </div>
+  );
+}
 const periods = [1, 3, 6, 12];
 function WpiHistory({ s, x, item }: Props & { item: number }) {
   const [from, start] = useState(latestPair(s, x)),
     [to, end] = useState(x.period),
-    [amount, input] = useState("500");
+    [amount, input] = useState("500"),
+    [custom, toggle] = useState(false);
+  const left = useMemo(() => pairs(s.history), [s]),
+    right = successive(s.history, from);
   const { result, title, source, code, provisional } = wholesale(
       s,
       item,
@@ -518,93 +621,121 @@ function WpiHistory({ s, x, item }: Props & { item: number }) {
       amount,
     ),
     money = rupees.format;
-  const [photo] = products[item];
+  const current = right.findIndex((r) => r.period === to);
+  if (!left.length) return <p>Two comparable monthly readings are needed.</p>;
   return (
     <>
-      <p className="explain">
-        <strong>{title}</strong> ·{" "}
-        {source ? "Published WPI series" : "General index illustration"}
-        <br />
-        {source
-          ? ""
-          : "A matching product series is unavailable for this interval. The national index covers all commodities."}{" "}
-        Illustrative amounts, not shop prices.
-      </p>
-      <div className="pick">
-        {periods.map((n) => (
-          <button
-            key={n}
-            aria-pressed={from === shift(to, -n)}
-            disabled={!at(s, shift(to, -n))}
-            onClick={() => start(shift(to, -n))}
-          >
-            {n === 1 ? "Previous month" : n === 12 ? "1 year" : n + " months"}
-          </button>
-        ))}
+      <div
+        className="pick duration"
+        role="group"
+        aria-label="Comparison period"
+      >
+        {periods.map((n) => {
+          const d = exactStart(s, x, n);
+          return (
+            <button
+              key={n}
+              aria-label={
+                n === 12 ? "1 year" : n + " month" + (n === 1 ? "" : "s")
+              }
+              disabled={!d}
+              aria-pressed={!custom && d === from && to === x.period}
+              onClick={() => {
+                if (d) {
+                  start(d);
+                  end(x.period);
+                  toggle(false);
+                }
+              }}
+            >
+              {n === 12 ? "1Y" : n + "M"}
+            </button>
+          );
+        })}
         <button
-          onClick={(e) =>
-            e.currentTarget.parentElement?.nextElementSibling
-              ?.querySelector("select")
-              ?.focus()
-          }
+          aria-label="Custom dates"
+          aria-pressed={custom}
+          onClick={() => toggle(true)}
         >
           Custom
         </button>
       </div>
-      <div className="pair">
-        <Dates s={s} value={from} set={start} label="Earlier WPI month" />
-        <Dates s={s} value={to} set={end} label="Later WPI month" />
-      </div>
-      <label>
-        Reference amount (₹)
-        <input
-          inputMode="decimal"
-          value={amount}
-          onChange={(e) => input(e.target.value)}
-        />
-      </label>
+      {custom && (
+        <div className="pair">
+          <Dates
+            label="Earlier WPI month"
+            s={{ ...s, history: left }}
+            value={from}
+            set={(d) => {
+              start(d);
+              const available = successive(s.history, d);
+              if (!available.some((o) => o.period === to))
+                end(available.at(-1)!.period);
+            }}
+          />
+          <Dates
+            label="Later WPI month"
+            value={to}
+            s={{ ...s, history: right }}
+            set={end}
+          />
+        </div>
+      )}
+      <MoneyChoice amount={amount} set={input} />
       {result ? (
         <>
-          <div className="twins">
-            {[from, to].map((d, j) => (
-              <div key={d}>
-                <span>{date("wpi", d)}</span>
-                <Frame name={photo} />
-                <strong key={from + to + amount}>
-                  {money(j ? result.later : result.v)}
-                </strong>
-              </div>
-            ))}
-          </div>
-          <div
-            className="directionScale"
-            role="group"
-            aria-label="Direction of change"
-          >
-            {["↓ Decrease", "→ Unchanged", "↑ Increase"].map((d) => (
-              <span key={d} data-current={d === result.direction}>
-                {d}
-              </span>
-            ))}
-          </div>
-          <div
-            className="explain costUpdate"
-            role="status"
-            key={from + to + amount}
-          >
-            <strong>
-              {result.direction} · {pct(result.change)}
-            </strong>
+          <div className="numeric" aria-live="polite">
+            <div>
+              <small>{date("wpi", from)}</small>
+              <strong>{money(result.v)}</strong>
+              <small>Earlier amount</small>
+            </div>
+            <div>
+              <small>Change</small>
+              <b>
+                {direction(result.change)[0]} {pct(Math.abs(result.change))}
+              </b>
+              <span aria-hidden>⟶</span>
+            </div>
+            <div>
+              <small>{date("wpi", to)}</small>
+              <strong
+                className="riseIn"
+                key={[item, amount, from, to].join("/")}
+              >
+                {money(result.later)}
+              </strong>
+              <small>Equivalent</small>
+            </div>
             <p>
-              Using the {source ? "selected" : "general"} index, a{" "}
-              {money(result.v)} reference purchase{" "}
               {result.change === 0
-                ? "would cost the same."
-                : "would cost " +
-                  money(Math.abs(result.difference)) +
-                  (result.change > 0 ? " more." : " less.")}
+                ? "The equivalent cost remained unchanged."
+                : money(Math.abs(result.difference)) +
+                  (result.change > 0 ? " more" : " less") +
+                  " for an equivalent purchase."}
             </p>
           </div>
+          <label className="slideDate">
+            {right.length < 2
+              ? "Choose a longer period to slide"
+              : "Later month · " + date("wpi", to)}
+            <input
+              type="range"
+              min={0}
+              max={right.length - 1}
+              disabled={right.length < 2}
+              value={current}
+              aria-valuetext={date("wpi", to)}
+              onChange={(e) => {
+                toggle(true);
+                end(right[+e.target.value].period);
+              }}
+            />
+          </label>
+          <small>
+            {title} · {source ? "Published WPI" : "Product series unavailable"}{" "}
+            · Illustrative amounts, not shop prices.
+          </small>
           <details>
             <summary>Source and calculation</summary>
             <p>
@@ -633,8 +764,7 @@ function WpiHistory({ s, x, item }: Props & { item: number }) {
         </>
       ) : (
         <p role="alert">
-          Enter a positive amount up to ₹1 billion and choose comparable months
-          in chronological order.
+          Enter a positive amount up to ₹1 billion for a comparable pair.
         </p>
       )}
     </>
@@ -777,8 +907,8 @@ function Wholesale({ s, x, cpi }: Props & { cpi: Book }) {
       <Panel
         image="plant"
         n={2}
-        title="Why do wholesale prices change?"
-        copy="Choose an everyday product, explore how wholesale prices have changed and experiment with the costs involved in producing it."
+        title="How have wholesale prices changed?"
+        copy="Choose a product and discover how its wholesale price index has changed over time."
       >
         <Images label="Product" items={products} value={item} onPick={choose} />
         <Pick
@@ -797,290 +927,300 @@ function Wholesale({ s, x, cpi }: Props & { cpi: Book }) {
     </>
   );
 }
-const reasons = [
-  ["truck", "Transportation"],
-  ["retail", "Shop expenses"],
-  ["supply", "Existing inventory"],
-  ["basket", "Different baskets"],
-] as const;
-function Retail({ s, cpi, x }: Props & { cpi: Book }) {
-  const [month, select] = useState(x.period),
-    [amount, input] = useState("1000"),
-    [why, set] = useState(0);
+function Retail({ s, cpi }: { s: Book; cpi: Book; x: Reading }) {
+  const rows = useMemo(() => sharedMonths(s, cpi), [s, cpi]);
+  const [month, select] = useState(rows.at(-1)?.period ?? ""),
+    [amount, input] = useState("1000");
   const v = parse(amount, 0.01),
     { w, c, line } = annualPair(s, cpi, month);
   return (
     <Panel
       image="mandi"
       n={3}
-      title="Why do wholesale and retail prices differ?"
-      copy="Prices paid by businesses and households can change differently. Choose a month to see how the two compare."
+      title="Why doesn't your grocery bill rise at the same rate?"
+      copy="Discover how wholesale prices and household prices can change differently."
     >
-      <div className="pick">
-        {[
-          "Latest available",
-          "Previous month",
-          "6 months ago",
-          "1 year ago",
-        ].map((text, j) => {
-          const d = shift(x.period, -[0, 1, 6, 12][j]);
-          return (
-            <button
-              key={d}
-              aria-pressed={month === d}
-              onClick={() => select(d)}
-            >
-              {text}
-            </button>
-          );
-        })}
-      </div>
-      <Dates label="Comparison month" s={s} value={month} set={select} />
-      <label>
-        Reference amount one year earlier (₹)
-        <input
-          inputMode="decimal"
-          value={amount}
-          onChange={(e) => input(e.target.value)}
-        />
-      </label>
-      <div className="pick">
-        {[100, 500, 1000, 5000].map((n) => (
-          <button
-            key={n}
-            aria-pressed={v === n}
-            onClick={() => input(String(n))}
-          >
-            ₹{show(n)}
-          </button>
-        ))}
-        <button
-          onClick={(e) =>
-            e.currentTarget.parentElement?.previousElementSibling
-              ?.querySelector("input")
-              ?.select()
-          }
-        >
-          Custom
-        </button>
-      </div>
-      {!Number.isFinite(v) && (
-        <p role="alert">Enter a positive reference amount up to ₹1 billion.</p>
-      )}
-      <div className="twoPrices">
-        {[w, c].map((r, j) => {
-          const illustration = annualExample(v, r),
-            book = j ? cpi : s;
-          return (
-            <div key={book.code}>
-              <Frame
-                name={j ? "retail" : "supply"}
-                alt={
-                  j
-                    ? "Rural grocery shop in South India"
-                    : "Container freight station in Kolkata"
-                }
-              />
-              <h3>{j ? "Household prices · CPI" : "Wholesale prices · WPI"}</h3>
-              <p>
-                {j
-                  ? "Changes in the prices households pay for goods and services."
-                  : "Changes in wholesale prices of goods."}
-              </p>
-              <small>
-                {date(book.code, month)} ·{" "}
-                {r === null
-                  ? "No rate"
-                  : book.rates[month] == null
-                    ? "Calculated"
-                    : "Published"}
-              </small>
-              <strong>
-                {pct(r)} {r !== null && direction(r).slice(0, 1)}
-              </strong>
-              {illustration && (
-                <p className="costUpdate" key={month + amount}>
-                  {rupees.format(v)} → {rupees.format(illustration.total)}
+      {w === null || c === null ? (
+        <p>No common annual comparison is available.</p>
+      ) : (
+        <>
+          <Navigate code="wpi" rows={rows} value={month} set={select} />
+          <MoneyChoice amount={amount} set={input} />
+          {!Number.isFinite(v) && (
+            <p role="alert">Enter a positive amount up to ₹1 billion.</p>
+          )}
+          <div className="twoPrices">
+            {[w, c].map((r, i) => {
+              const example = annualExample(v, r),
+                book = i ? cpi : s;
+              return (
+                <div key={book.code}>
+                  <h3>{i ? "Household prices" : "Wholesale prices"}</h3>
+                  <Frame
+                    name={i ? "retail" : "grains"}
+                    alt={
+                      i ? "Grocery store in South India" : "Grain sold in bulk"
+                    }
+                  />
+                  <strong>
+                    {direction(r)[0]} {pct(r)}
+                  </strong>
+                  {example && (
+                    <p>
+                      {rupees.format(v)} → {rupees.format(example.total)}
+                    </p>
+                  )}
+                  <small>
+                    {book.code.toUpperCase()} ·{" "}
+                    {book.rates[month] == null ? "Calculated" : "Published"}
+                  </small>
+                </div>
+              );
+            })}
+          </div>
+          <strong role="status">{line}</strong>
+          <small>Illustrative annual changes for two different baskets.</small>
+          <details>
+            <summary>Why can these prices move differently? ↓</summary>
+            <div className="reasons">
+              {[
+                ["Transportation", "Delivery costs can affect shelf prices."],
+                [
+                  "Existing stock",
+                  "Shops may sell stock bought at earlier prices.",
+                ],
+                [
+                  "Profit margins",
+                  "Businesses may absorb some cost increases.",
+                ],
+                [
+                  "Different baskets",
+                  "CPI includes services and weights products differently.",
+                ],
+              ].map(([label, text]) => (
+                <p key={label}>
+                  <b>{label}</b>
                   <br />
-                  Difference · {rupees.format(illustration.change)}
+                  {text}
                 </p>
-              )}
+              ))}
             </div>
-          );
-        })}
-      </div>
-      <div className="explain" role="status">
-        <strong>What does this mean?</strong>
-        <p>
-          In {date("wpi", month)}, {priceWords("wholesale", w)}, while{" "}
-          {priceWords("household", c)}. {line}
-        </p>
-      </div>
-      <details>
-        <summary>Why can these prices move differently? ↓</summary>
-        <Images
-          items={reasons}
-          value={why}
-          onPick={set}
-          label="Possible reasons"
-        />
-        <p className="explain" role="status">
-          One possibility ·{" "}
-          {
-            [
-              "Moving products from warehouses to shops adds expenses.",
-              "Retail prices can include wages, rent and a retailer’s margin.",
-              "Selling stock purchased earlier can delay a change in shelf prices.",
-              "CPI includes consumer services and uses different weights from WPI.",
-            ][why]
-          }{" "}
-          The rates alone cannot establish the cause.
-        </p>
-      </details>
-      <details>
-        <summary>Sources and basket definitions</summary>
-        <p>
-          Each amount illustrates one year of change using that basket’s annual
-          rate. WPI covers wholesale goods and CPI covers household consumption.
-          Comparisons use full precision before display rounding.
-        </p>
-        {[s, cpi].map((book) => {
-          const r = at(book, month);
-          return r ? (
-            <SeriesNote
-              key={book.code}
-              book={book}
-              rows={[r]}
-              label={book.code.toUpperCase() + " · " + date(book.code, month)}
-            />
-          ) : (
-            <p key={book.code}>Unavailable</p>
-          );
-        })}
-      </details>
+            <small>
+              Possible explanations only. The gap does not measure profit.
+            </small>
+          </details>
+          <details>
+            <summary>Sources and calculations ↓</summary>
+            <p>
+              WPI − CPI = {show(w - c, 4)} percentage points. Each example
+              multiplies the earlier budget by one plus the annual rate divided
+              by 100.
+            </p>
+            {[s, cpi].map((book) => (
+              <SeriesNote
+                key={book.code}
+                book={book}
+                label={book.code.toUpperCase() + " · " + date(book.code, month)}
+                rows={[at(book, shift(month, -12)), at(book, month)].filter(
+                  (r): r is Reading => !!r,
+                )}
+              />
+            ))}
+          </details>
+        </>
+      )}
     </Panel>
   );
 }
 const city = ["Manufacturing", "Mining", "Electricity"];
+const industrialCards = ["machines", "mine", "utility"] as const;
+const processSteps = [
+  [
+    "steel",
+    "Turning ore into steel",
+    "Iron ore is processed into steel and rolled into sheets.",
+  ],
+  [
+    "body",
+    "Shaping the car body",
+    "Presses shape steel sheets before machines weld the body together.",
+  ],
+  ["tyres", "Making tyres", "Rubber is shaped and cured into durable tyres."],
+  [
+    "battery",
+    "Building the battery",
+    "Cells are assembled into a battery to store electrical energy.",
+  ],
+  [
+    "assembly",
+    "Assembling the car",
+    "Workers and robots fit individual components into the vehicle.",
+  ],
+  [
+    "power",
+    "Powering the line",
+    "Electricity runs machinery throughout production, from the first press to final assembly.",
+  ],
+] as const;
 function Industry({ s, x }: Props) {
   const [i, set] = useState(0),
-    [step, build] = useState(0),
-    [month, select] = useState(x.period);
+    [stage, go] = useState(0);
+  const available = s.history.filter((o) => Number.isFinite(rate(s, o)));
+  const [month, select] = useState(available.at(-1)?.period ?? x.period);
   const year = month.slice(0, 4),
-    years = Array.from(new Set(s.history.map((r) => r.period.slice(0, 4))));
-  const sorted = s.history
-    .filter((o) => o.period.startsWith(year) && rate(s, o) != null)
-    .sort((a, b) => rate(s, b)! - rate(s, a)!);
-  const label = (r?: Reading) =>
-    r ? date("iip", r.period) + " · " + pct(rate(s, r)) : "Unavailable";
+    sorted = ranked(s, year),
+    current = at(s, month),
+    value = rate(s, current);
+  const summary = (r?: Reading) =>
+    r
+      ? date("iip", r.period).slice(0, 3) + " · " + pct(rate(s, r))
+      : "Unavailable";
+  const [photo, title, copy] = processSteps[stage];
   return (
     <>
       <Panel
+        scene="plant"
         n={1}
         title="Inside India’s industrial engine"
-        copy="The industrial production index measures changes in output. Explore three parts of the system."
+        copy="IIP measures changes in industrial production. Explore the three sectors that keep India’s industries running."
       >
-        <Scene kind="city" active={i} />
-        <Pick items={city} i={i} set={set} />
-        <p role="status">
+        <div className="industryTiles">
+          {industrialCards.map((name, j) => (
+            <button key={name} aria-pressed={i === j} onClick={() => set(j)}>
+              <Landscape kind="tile" name={name} />
+              {city[j]}
+            </button>
+          ))}
+        </div>
+        <p className="explanation" role="status">
           {
             [
-              "Factories turn materials into goods such as engines and textiles.",
-              "Mines supply minerals used in steel and power generation.",
-              "Power stations supply energy to workshops and large plants.",
+              "Factories turn materials into goods such as cars, medicines and textiles.",
+              "Mines supply raw materials such as iron ore for the steel in your car.",
+              "Power plants generate electricity to run equipment such as factory looms.",
             ][i]
           }
         </p>
+        <small>
+          MoSPI classifications · Only overall IIP readings are available here.
+        </small>
       </Panel>
       <Panel
+        scene="industrial"
         n={2}
-        title="When was India producing more?"
-        copy="Each month compares total production with the same month a year earlier. The strongest and weakest rates use available months only."
+        title="When did India’s industries grow fastest?"
+        copy="Choose a year to compare industrial production with the same months a year earlier."
       >
-        <label>
-          Calendar year
-          <select
-            value={year}
-            onChange={(e) =>
-              select(
-                s.history.find((o) => o.period.startsWith(e.target.value))!
-                  .period,
-              )
-            }
-          >
-            {years.map((y) => (
-              <option key={y}>{y}</option>
-            ))}
-          </select>
-        </label>
-        <div className="months">
-          {Array.from({ length: 12 }, (_, j) => {
-            const d = shift(year + "-01-01", j),
-              v = rate(s, at(s, d));
-            return (
-              <button
-                key={d}
-                disabled={v === null}
-                aria-pressed={month === d}
-                onClick={() => select(d)}
-                style={{
-                  background:
-                    v === null
-                      ? ""
-                      : "color-mix(in srgb, " +
-                        (v < 0 ? "var(--ind-gdp)" : "var(--ind-cpi)") +
-                        " " +
-                        Math.min(22, 5 + Math.abs(v)) +
-                        "%,var(--surface))",
-                }}
+        {available.length ? (
+          <>
+            <label className="calendarYear">
+              Calendar year
+              <select
+                value={year}
+                onChange={(e) =>
+                  select(
+                    available
+                      .filter((o) => o.period.startsWith(e.target.value))
+                      .at(-1)!.period,
+                  )
+                }
               >
-                {date("iip", d).slice(0, 3)}
-                <br />
-                {v == null
-                  ? "—"
-                  : (v > 0 ? "↑ " : v < 0 ? "↓ " : "= ") + pct(v)}
-              </button>
-            );
-          })}
-        </div>
-        <Stats
-          items={{
-            "Year on year": label(at(s, month)),
-            Strongest: label(sorted[0]),
-            Weakest: label(sorted.at(-1)),
-          }}
-        />
-        <p>
-          Arrows show direction. A dash means no comparable reading.{" "}
-          {rate(s, at(s, month)) != null &&
-            s.rates[month] == null &&
-            "Selected change calculated from index levels."}
-        </p>
+                {[...new Set(available.map((o) => o.period.slice(0, 4)))].map(
+                  (y) => (
+                    <option key={y}>{y}</option>
+                  ),
+                )}
+              </select>
+            </label>
+            <div className="months calendarGrid">
+              {Array.from({ length: 12 }, (_, j) => {
+                const d = shift(year + "-01-01", j),
+                  v = rate(s, at(s, d));
+                return (
+                  <button
+                    key={d}
+                    aria-pressed={month === d}
+                    disabled={v == null}
+                    data-sign={v == null ? undefined : Math.sign(v)}
+                    onClick={() => select(d)}
+                  >
+                    {date("iip", d).slice(0, 3)}{" "}
+                    <b>{v == null ? "—" : direction(v)[0] + " " + pct(v)}</b>
+                  </button>
+                );
+              })}
+            </div>
+            <p role="status">
+              {value != null &&
+                "India’s industrial output " +
+                  (value === 0
+                    ? "was unchanged"
+                    : (value > 0 ? "grew " : "fell ") + pct(Math.abs(value))) +
+                  " compared with " +
+                  date("iip", shift(month, -12)) +
+                  "."}
+            </p>
+            <div className="extremes">
+              {[current, sorted[0], sorted.at(-1)].map((r, j) => (
+                <div key={j}>
+                  <small>{["Selected", "Strongest", "Weakest"][j]}</small>
+                  <b>{summary(r)}</b>
+                </div>
+              ))}
+            </div>
+            {current && (
+              <SeriesNote
+                book={s}
+                rows={[current]}
+                label="Source · MoSPI IIP ↓"
+                method="Strongest and weakest use available annual growth rates in the selected year. A dash means no comparable reading."
+              />
+            )}
+          </>
+        ) : (
+          <p>No annual comparisons available.</p>
+        )}
       </Panel>
       <Panel
+        scene="auto"
         n={3}
-        title="How industries connect"
-        copy="Build a car and trace the inputs a factory depends on."
+        title="How is a car made?"
+        copy="Follow six industrial stages and discover how different industries work together to build a car."
       >
-        <Scene kind="car" active={step} />
-        <Pick
-          items={["Steel", "Body", "Tyres", "Battery", "Assembly", "Power"]}
-          i={step}
-          set={build}
-        />
-        <p role="status">
-          {
-            [
-              "Mining supplies ore for steel.",
-              "Presses shape steel into body panels.",
-              "Rubber processors make tyres.",
-              "Chemical and electrical suppliers make cells.",
-              "Workers fit components on the line.",
-              "Electricity powers the machinery at every stage.",
-            ][step]
-          }
-        </p>
-        <Link href="/forecasting/iip">Explore industrial forecasts →</Link>
+        <Nearby>
+          <Landscape kind="process" name={photo} />
+        </Nearby>
+        <div
+          className="pick steps"
+          onKeyDown={(e) => {
+            if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
+              e.preventDefault();
+              const next = (stage + (e.key === "ArrowLeft" ? 5 : 1)) % 6;
+              go(next);
+              e.currentTarget.querySelectorAll("button")[next].focus();
+            }
+          }}
+        >
+          {processSteps.map(([key], j) => (
+            <button aria-pressed={stage === j} onClick={() => go(j)} key={key}>
+              {key[0].toUpperCase() + key.slice(1)}
+            </button>
+          ))}
+        </div>
+        <div className="explanation" role="status">
+          <b>
+            0{stage + 1}/06 · {title}
+          </b>
+          <p>{copy}</p>
+        </div>
+        <div className="pick">
+          <button disabled={!stage} onClick={() => go(stage - 1)}>
+            ‹ Previous
+          </button>
+          <button disabled={stage === 5} onClick={() => go(stage + 1)}>
+            Next ›
+          </button>
+        </div>
       </Panel>
     </>
   );
@@ -1115,411 +1255,386 @@ const groups: Record<string, string> = {
   electricity: "Utilities",
   mining: "Mining",
 };
+const examplesText = [
+  "Farmers produce food and agricultural materials.",
+  "Factories transform raw materials into finished goods.",
+  "Buildings, roads and bridges create infrastructure.",
+  "Banks provide financial services and enable lending.",
+  "Technology companies deliver software and digital services.",
+  "Retailers connect producers with consumers.",
+  "Transport networks move goods and people.",
+  "Schools, hospitals and public institutions provide essential services.",
+];
+function usePreview() {
+  const [locked, commit] = useState(0),
+    [preview, set] = useState<number | null>(null);
+  const active = preview ?? locked;
+  return {
+    active,
+    container: {
+      onPointerLeave: () => set(null),
+      onBlur: (e: FocusEvent<HTMLElement>) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) set(null);
+      },
+    },
+    bind: (j: number) => ({
+      "aria-pressed": locked === j,
+      "data-active": active === j,
+      onPointerEnter: (e: PointerEvent<Element>) => {
+        if (e.pointerType === "mouse") set(j);
+      },
+      onFocus: () => set(j),
+      onClick: () => {
+        commit(j);
+        set(null);
+      },
+    }),
+  };
+}
 function Growth({ s, x }: Props) {
-  const [i, set] = useState(0),
-    [period, select] = useState(x.period),
-    [sector, pick] = useState(0);
-  const parts = breakdown(s.sectors?.filter((r) => r.period === period) ?? []),
-    selected = parts[sector];
-  const colors = [
-    "#65987c",
-    "#d38254",
-    "#9392d3",
-    "#6196bc",
-    "#c49932",
-    "#c06d78",
-    "#598688",
-    "#ad8a6b",
-  ];
-  const gradient = parts
-    .map((p, j) => {
-      const start = parts
-        .slice(0, j)
-        .reduce((sum, part) => sum + part.share, 0);
-      return colors[j] + " " + start + "% " + (start + p.share) + "%";
-    })
-    .join(",");
+  const cards = usePreview();
   return (
     <>
       <Panel
-        image="fields"
         n={1}
+        scene={sectorPhotos[cards.active]}
         title="What makes India grow?"
-        copy="Explore the work behind real GDP. Each part of the economy creates value through goods or services."
+        copy="Explore everyday examples of how people create goods and services across India."
       >
-        <Images
-          label="Economic sectors"
-          items={sectorPhotos.map((name, i) => [name, places[i]] as const)}
-          value={i}
-          onPick={set}
-        />
-        <p role="status">
-          {
-            [
-              "Farms produce crops and livestock.",
-              "Factories turn inputs into finished goods.",
-              "Builders create homes and infrastructure.",
-              "Banks provide financial services.",
-              "Developers create software and support services.",
-              "Retailers distribute goods.",
-              "Freight networks move goods between markets.",
-              "Schools and hospitals deliver public services.",
-            ][i]
-          }
-        </p>
+        <div className="sectorTiles" {...cards.container}>
+          {sectorPhotos.map((name, j) => (
+            <button key={name} {...cards.bind(j)}>
+              <Landscape kind="tile" name={name} />
+              {places[j]}
+            </button>
+          ))}
+        </div>
+        <div className="explanation" role="status">
+          <p className="riseIn" key={cards.active}>
+            {examplesText[cards.active]}
+          </p>
+        </div>
       </Panel>
       <Panel
-        image="city"
         n={2}
+        image="city"
         title="India’s journey through time"
-        copy="Discover how India’s economy has grown over time. Choose two periods to compare the value of goods and services India produced after adjusting for inflation."
-        aside={<Lessons />}
+        copy="Compare India’s economic output across two periods, adjusted for inflation."
       >
         <Output s={s} />
       </Panel>
-      <Panel
-        image="campus"
-        n={3}
-        title="Where does India’s ₹100 come from?"
-        copy="Split ₹100 of real gross value added (GVA) by sector. GDP also includes product taxes less subsidies. These are shares of GVA."
-      >
-        <Dates s={s} label="GVA quarter" value={period} set={select} />
-        <details>
-          <summary>GVA source and method</summary>
-          <p>
-            Calculated · {date("gdp", period)} · Each sector’s constant-price
-            gross value added divided by the combined sector total, multiplied
-            by ₹100. See{" "}
-            <a href="https://api.mospi.gov.in/api/nas/getNASData?base_year=2022-23&series=Current&frequency_code=Quarterly&indicator_code=1&limit=100&page=1&Format=JSON">
-              MoSPI National Accounts · sector tables
-            </a>
-            . The first page may not include older quarters.
-          </p>
-        </details>
-        {selected ? (
-          <>
-            <div
-              className="coin"
-              style={{ background: "conic-gradient(" + gradient + ")" }}
-            >
-              <strong>{rupees.format(selected.share)}</strong>
-            </div>
-            <p role="status">
-              {groups[selected.name]} · {show(selected.value)} crore rupees
-            </p>
-            <div className="segments">
-              {parts.map((p, j) => (
-                <button
-                  key={p.name}
-                  aria-pressed={sector === j}
-                  onClick={() => pick(j)}
-                >
-                  <i style={{ background: colors[j] }} />
-                  {groups[p.name]} · {rupees.format(p.share)}
-                </button>
-              ))}
-            </div>
-            <small>Rounded amounts may vary by a few paise.</small>
-          </>
-        ) : (
-          <p>
-            Complete sector totals unavailable for this quarter. Choose another
-            quarter.
-          </p>
-        )}
-      </Panel>
+      <Shares s={s} x={x} />
     </>
   );
 }
-const guide = [
-  [
-    "Choose a period type",
-    "Compare three-month periods or complete financial years.",
-  ],
-  ["Choose where to start", "Select the earlier period you want to explore."],
-  ["Choose where to finish", "Select the later period for comparison."],
-  [
-    "Read the blocks",
-    "A longer bar represents greater economic output at constant prices.",
-  ],
-  [
-    "Understand the result",
-    "This shows how much India’s real economic output changed between your selected periods.",
-  ],
+const scenes: Record<string, View> = {
+  agriculture: "fields",
+  manufacturing: "mill",
+  financial: "city",
+  mining: "mine",
+  electricity: "utility",
+  public: "school",
+  trade: "truck",
+  construction: "build",
+};
+const colors = [
+  "#467959",
+  "#ca663a",
+  "#7771c7",
+  "#4981ac",
+  "#b58816",
+  "#ba5665",
+  "#39878a",
+  "#996e4e",
 ];
-function Lessons() {
+function Shares({ s, x }: Props) {
+  const [period, select] = useState(x.period),
+    focus = usePreview();
+  const rows = s.sectors?.filter((r) => r.period === period) ?? [],
+    total = rows.find((r) => r.name === "total");
+  const data = breakdown(rows),
+    p = data[focus.active];
   return (
-    <div className="lessons">
-      <details name="gdp-lesson">
-        <summary>What is Real GDP?</summary>
+    <Panel
+      n={3}
+      scene={scenes[p?.name] ?? "city"}
+      title="Where does India’s ₹100 come from?"
+      copy="Imagine India’s economic value added as ₹100. Discover how much each sector contributes."
+    >
+      <Navigate rows={s.history} code="gdp" value={period} set={select} />
+      {p && total ? (
+        <>
+          <div className="shares" {...focus.container}>
+            <div className="gvaRing">
+              <svg
+                viewBox="0 0 200 200"
+                role="group"
+                aria-label="Real GVA shares"
+              >
+                {data.map((r, j) => (
+                  <path
+                    key={r.name}
+                    fill="none"
+                    stroke={colors[j]}
+                    strokeWidth={j === focus.active ? 36 : 28}
+                    d={arc(
+                      data.slice(0, j).reduce((v, r) => v + r.share, 0),
+                      r.share,
+                    )}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={groups[r.name] + " " + pct(r.share)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        focus.bind(j).onClick();
+                      }
+                    }}
+                    {...focus.bind(j)}
+                  />
+                ))}
+              </svg>
+              <strong className="riseIn" key={p.name + period}>
+                ₹{p.share.toFixed(2)}
+              </strong>
+            </div>
+            <div>
+              {data.map((r, j) => (
+                <button key={r.name} {...focus.bind(j)}>
+                  <i style={{ background: colors[j] }} />
+                  {groups[r.name]}
+                  <b>₹{r.share.toFixed(2)}</b>
+                </button>
+              ))}
+            </div>
+          </div>
+          <p role="status" className="explanation">
+            {groups[p.name]} contributed ₹{p.share.toFixed(2)} of every ₹100 of
+            India’s real GVA.
+          </p>
+        </>
+      ) : (
+        <p>Complete sector data unavailable for this quarter.</p>
+      )}
+      <details>
+        <summary>What is GVA? ↓</summary>
         <p>
-          Real GDP measures the value of goods and services produced in India
-          after adjusting for price changes. At the same reference price, making
-          110 cars instead of 100 increases output by 10%.
+          Gross Value Added measures the value created by producers after
+          subtracting the cost of inputs. GDP also includes product taxes less
+          subsidies.
         </p>
       </details>
-      <details name="gdp-lesson">
-        <summary>What is a quarter?</summary>
-        <p>A quarter is three months. India’s financial year has four.</p>
-        <div className="quarters">
-          {["Apr–Jun", "Jul–Sep", "Oct–Dec", "Jan–Mar"].map((t, i) => (
-            <span key={t}>
-              Q{i + 1} · {t}
-            </span>
-          ))}
-        </div>
-      </details>
-      <details name="gdp-lesson">
-        <summary>What is a financial year?</summary>
+      <details>
+        <summary>Source and calculation ↓</summary>
         <p>
-          India’s financial year runs from 1 April to 31 March of the following
-          year. FY2024–25 covers April 2024 to March 2025.
+          {date("gdp", period)} · Base {at(s, period)?.base} ·{" "}
+          <a href="https://api.mospi.gov.in/api/nas/getNASData?base_year=2022-23&series=Current&frequency_code=Quarterly&indicator_code=1&limit=100&page=1&Format=JSON">
+            MoSPI National Accounts · sector tables
+          </a>{" "}
+          (older quarters may require another page).
         </p>
+        {total && (
+          <p>
+            Total real GVA ₹{total.value} crore. Sector GVA ÷ total GVA × 100.
+            Individually rounded shares may differ from ₹100 in total.
+          </p>
+        )}
+        {data.map((r) => (
+          <p key={r.name}>
+            {groups[r.name]} · ₹{r.value} crore · {r.share}%
+          </p>
+        ))}
       </details>
-    </div>
+    </Panel>
   );
 }
-function Output({ s }: { s: Book }) {
-  const [year, choose] = useState(0);
-  const [guideState, send] = useReducer(
-    (state: TourState, action: TourAction) => tourReducer(state, action, 5),
-    { open: false, step: 0 },
-  );
-  const { open, step } = guideState;
-  const [seen, mark] = useState(false);
-  const button = useRef<HTMLButtonElement>(null),
-    dialog = useRef<HTMLDivElement>(null);
-  const rows = year ? fiscal(s) : s.history;
-  const [dates, change] = useState<Record<number, string[]>>({});
-  const [a, b] = dates[year] ?? [rows[0]?.period, rows.at(-1)?.period];
-  function set(from: string, to: string) {
-    change({ ...dates, [year]: [from, to] });
-  }
-  const x = rows.find((r) => r.period === a),
-    y = rows.find((r) => r.period === b),
-    label = (r: Reading) => yearLabel(r, !!year);
-  const pair = x && y ? outputPair(x, y, !!year) : null;
-  const valid = !!pair && !!x && !!y;
-  const options = rows.map((r) => (
-    <option key={r.period} value={r.period}>
-      {year ? label(r) : fy(r.period) + " · " + label(r)}
-    </option>
-  ));
-  function close() {
-    send({ type: "close" });
-    button.current?.focus({ preventScroll: true });
-    button.current?.scrollIntoView({ block: "nearest" });
-  }
-  useEffect(() => {
-    if (!open) return;
-    const card = dialog.current;
-    if (!card) return;
-    card.focus({ preventScroll: true });
-    const host = card.closest(".studio");
-    const target = host?.querySelector<HTMLElement>('[data-highlight="true"]');
-    const bounds = target?.getBoundingClientRect(),
-      panel = card.getBoundingClientRect();
-    const nav =
-      document.querySelector(".atlas .econTabs")?.getBoundingClientRect()
-        .height ?? 0;
-    if (bounds && (bounds.top < nav + 12 || bounds.bottom > panel.top - 14)) {
-      const space = panel.top - nav - 24;
-      window.scrollBy({
-        top: bounds.top - nav - 12 - Math.max(0, (space - bounds.height) / 2),
-        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? "instant"
-          : "smooth",
-      });
-    }
-  }, [open, step, year, valid]);
-  useEffect(() => {
-    if (!open) return;
-    function keyboard(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        close();
-      }
-      if (
-        e.target instanceof HTMLSelectElement ||
-        e.target instanceof HTMLInputElement
-      )
-        return;
-      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-        e.preventDefault();
-        if (e.key === "ArrowRight" && step === 4) close();
-        else if (e.key === "ArrowLeft" || valid || step < 2)
-          send({ type: e.key === "ArrowLeft" ? "back" : "next" });
-      }
-    }
-    document.addEventListener("keydown", keyboard);
-    return () => document.removeEventListener("keydown", keyboard);
-  }, [open, step, valid]);
+const instructions = [
+  [
+    "Real GDP",
+    "The value of final goods and services produced after adjusting for inflation.",
+  ],
+  [
+    "Choose a period",
+    "A quarter covers three months. India’s financial year runs from April to March.",
+  ],
+  [
+    "Compare",
+    "Select two periods to discover how much economic output changed.",
+  ],
+];
+function Tutorial() {
+  const [step, set] = useState(-1),
+    button = useRef<HTMLButtonElement>(null),
+    dialog = useRef<HTMLDialogElement>(null);
   return (
     <>
       <button
-        className="startTour"
         ref={button}
-        aria-expanded={open}
+        aria-haspopup="dialog"
         onClick={() => {
-          mark(true);
-          send({ type: "start" });
+          set(0);
+          dialog.current?.showModal();
         }}
       >
-        <span aria-hidden="true">ⓘ </span>
-        {seen ? "Replay · " : ""}How does this work?
+        ⓘ How it works
       </button>
-      <div data-highlight={open && step === 0}>
-        <Pick items={["Quarterly", "Financial years"]} i={year} set={choose} />
-      </div>
-      {rows.length < 2 ? (
-        <p role="alert">
-          Two complete periods are needed. Choose quarterly data or see the{" "}
-          <Link href="/intelligence/history">archive</Link>.
-        </p>
-      ) : (
-        <>
-          <div className="pair">
-            <label data-highlight={open && step === 1}>
-              From
-              <select value={a} onChange={(e) => set(e.target.value, b)}>
-                {options}
-              </select>
-            </label>
-            <label data-highlight={open && step === 2}>
-              To
-              <select value={b} onChange={(e) => set(a, e.target.value)}>
-                {options}
-              </select>
-            </label>
-          </div>
-          {x && y && pair ? (
-            <>
-              <div data-highlight={open && step === 3} className="realBars">
-                {[x, y].map((r, j) => (
-                  <div key={r.period}>
-                    <div className="barLabel">
-                      <b>{label(r)}</b> <span>{lakh(r.value)}</span>
-                    </div>
-                    <div
-                      className="bar"
-                      style={{ width: pair.widths[j] + "%" }}
-                    />
-                  </div>
-                ))}
-                <small>
-                  Longer bars represent greater inflation-adjusted economic
-                  output.
-                </small>
-              </div>
-              <div data-highlight={open && step === 4}>
-                <Stats
-                  items={{
-                    "Earlier ₹ crore": show(x.value),
-                    "Later ₹ crore": show(y.value),
-                    "Calculated change": pct(pair.change),
-                  }}
-                />
-              </div>
-              <div className="explain" key={a + b} role="status">
-                <strong>What does this mean?</strong>
-                <p>
-                  {pair.difference === 0
-                    ? "Real output was unchanged."
-                    : "India produced approximately " +
-                      lakh(Math.abs(pair.difference)) +
-                      (pair.difference > 0 ? " more" : " less") +
-                      " in " +
-                      label(y) +
-                      " than in " +
-                      label(x) +
-                      "."}{" "}
-                  {pct(Math.abs(pair.change))}{" "}
-                  {pair.change === 0
-                    ? "change"
-                    : pair.change > 0
-                      ? "growth"
-                      : "decline"}{" "}
-                  over {pair.duration}, after adjusting for inflation.
-                </p>
-                <p>
-                  For every ₹100 of real output in the earlier period, India
-                  produced approximately {rupees.format(pair.per100)} in the
-                  later period.
-                </p>
-                {pair.seasonal && (
-                  <p>
-                    These quarters cover different seasons, which can influence
-                    the comparison.
-                  </p>
-                )}
-              </div>
-              <details>
-                <summary>Exact values and comparison method</summary>
-                <p>
-                  {x.value.toLocaleString("en-IN", {
-                    maximumFractionDigits: 12,
-                  })}{" "}
-                  →{" "}
-                  {y.value.toLocaleString("en-IN", {
-                    maximumFractionDigits: 12,
-                  })}{" "}
-                  crore rupees · Base {x.base}.{" "}
-                  {year
-                    ? "Each financial year sums four complete quarters."
-                    : "The levels are for individual quarters."}
-                </p>
-              </details>
-              <details>
-                <summary>Why is this different from the homepage?</summary>
-                <p>
-                  The homepage prioritises the latest published year-on-year GDP
-                  growth. Here the change covers your selected interval.
-                  Adjacent quarters show quarter-on-quarter change. Matching
-                  quarters a year apart show annual change. Other intervals show
-                  cumulative change. Rounding and publication methods can affect
-                  calculated rates.
-                </p>
-              </details>
-            </>
-          ) : (
-            <p role="alert">
-              Choose comparable periods with the earlier one first.{" "}
-              <button onClick={() => set(rows[0].period, rows.at(-1)!.period)}>
-                Compare {label(rows[0])} to {label(rows.at(-1)!)}
+      <dialog
+        className="miniGuide"
+        ref={dialog}
+        aria-label="How it works"
+        onClose={() => {
+          set(-1);
+          button.current?.focus({ preventScroll: true });
+        }}
+      >
+        {step >= 0 && (
+          <>
+            <div role="status">
+              <b>
+                {step + 1}/3 · {instructions[step][0]}
+              </b>
+              <p>{instructions[step][1]}</p>
+            </div>
+            <div className="pick">
+              <button disabled={!step} onClick={() => set(step - 1)}>
+                Previous
               </button>
-            </p>
-          )}
-        </>
-      )}
-      {open && (
-        <div
-          className="guideCard"
-          role="dialog"
-          tabIndex={-1}
-          aria-label="GDP walkthrough"
-          ref={dialog}
-        >
-          <div aria-live="polite">
-            <strong>
-              {step + 1} of 5 · {guide[step][0]}
-            </strong>
-            <p>{guide[step][1]}</p>
-            {!valid && <p>Choose a valid pair before reading the results.</p>}
-          </div>
-          <div className="pick">
-            <button disabled={!step} onClick={() => send({ type: "back" })}>
-              Previous
-            </button>
-            <button
-              disabled={step >= 2 && !valid}
-              onClick={() => (step === 4 ? close() : send({ type: "next" }))}
-            >
-              {step === 4 ? "Finish" : "Next"}
-            </button>
-            <button onClick={close}>Skip</button>
+              <button onClick={() => set((step + 1) % 3)}>
+                {step === 2 ? "Replay" : "Next"}
+              </button>
+              <button onClick={() => dialog.current?.close()}>Close</button>
+            </div>
+          </>
+        )}
+      </dialog>
+    </>
+  );
+}
+function Output({ s }: { s: Book }) {
+  const [year, choose] = useState(0),
+    [dates, change] = useState<Record<number, string[]>>({});
+  const rows = year ? fiscal(s) : s.history,
+    starts = pairs(rows);
+  const [a, b] = dates[year] ?? [starts[0]?.period, rows.at(-1)?.period];
+  const x = starts.find((r) => r.period === a),
+    ends = successive(rows, a),
+    y = ends.find((r) => r.period === b) ?? ends.at(-1);
+  const pair = x && y ? outputPair(x, y, !!year) : null;
+  const label = (r: Reading) => yearLabel(r, !!year);
+  const controls = (
+    <div className="pick outputMode">
+      <button aria-pressed={!year} onClick={() => choose(0)}>
+        Quarterly
+      </button>
+      <button aria-pressed={!!year} onClick={() => choose(1)}>
+        Financial years
+      </button>
+      <Tutorial />
+    </div>
+  );
+  if (!x || !y || !pair)
+    return (
+      <>
+        {controls}
+        <p>Two complete, comparable periods are needed.</p>
+      </>
+    );
+  const measure =
+    shift(a, 12) === y.period
+      ? year
+        ? "financial-year"
+        : "year-on-year"
+      : shift(a, 3) === y.period
+        ? "quarter-on-quarter"
+        : "total";
+  const amount = pair.difference;
+  return (
+    <>
+      {controls}
+      <div className="pair">
+        {[x, y].map((r, i) => (
+          <label key={i}>
+            {i ? "To" : "From"}
+            <span className="shortPeriod">
+              {label(r)} ▾
+              <select
+                aria-label={i ? "To" : "From"}
+                value={r.period}
+                onChange={(e) =>
+                  change({
+                    ...dates,
+                    [year]: i
+                      ? [a, e.target.value]
+                      : [e.target.value, y.period],
+                  })
+                }
+              >
+                {(i ? ends : starts).map((o) => (
+                  <option key={o.period} value={o.period}>
+                    {year ? label(o) : fy(o.period) + " · " + label(o)}
+                  </option>
+                ))}
+              </select>
+            </span>
+          </label>
+        ))}
+      </div>
+      {[x, y].map((r, i) => (
+        <div className="thinBar" key={i}>
+          <b>{label(r)}</b>
+          <strong>{lakh(r.value)}</strong>
+          <div>
+            <span style={{ width: pair.widths[i] + "%" }} />
           </div>
         </div>
-      )}
+      ))}
+      <div role="status" className="growthResult">
+        <strong>
+          {direction(amount)[0]} {pct(Math.abs(pair.change))} {measure}{" "}
+          {amount > 0 ? "growth" : amount < 0 ? "decline" : "change"}
+        </strong>
+        <p>
+          {amount
+            ? "India produced approximately " +
+              lakh(Math.abs(amount)) +
+              (amount > 0 ? " more" : " less") +
+              " in the later " +
+              (year ? "financial year." : "quarter.")
+            : "Output was unchanged."}
+        </p>
+        {pair.seasonal && (
+          <small>Different quarters may reflect seasonal differences.</small>
+        )}
+      </div>
+      <SeriesNote
+        book={s}
+        label="View calculation and source ↓"
+        rows={
+          year
+            ? [x, y].flatMap((r) =>
+                [0, 3, 6, 9].map((n) => at(s, shift(r.period, n))!),
+              )
+            : [x, y]
+        }
+        method={
+          label(x) +
+          " ₹" +
+          x.value +
+          " crore to " +
+          label(y) +
+          " ₹" +
+          y.value +
+          " crore · Constant prices, base " +
+          x.base +
+          ". Difference ₹" +
+          amount +
+          " crore over " +
+          pair.duration +
+          ". (Later ÷ earlier − 1) × 100 = " +
+          pair.change +
+          "%. Financial years sum four quarters. The homepage prioritises the latest published annual growth. This comparison covers your selected interval. Rounding and publication methods may differ."
+        }
+      />
     </>
   );
 }
@@ -1656,6 +1771,7 @@ export function Atlas({ data }: { data: Payload }) {
               label="Headline source and revision history"
             />
             {k !== "iip" && <Credits />}
+            {(k === "gdp" || k === "iip") && <ViewCredits />}
           </>
         ) : (
           <p role="alert">

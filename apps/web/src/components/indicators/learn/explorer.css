@@ -106,7 +106,7 @@
     font-size: clamp(2rem, 4vw, 4rem);
     line-height: 1.1;
     margin-bottom: 9px;
-    animation: labNumber 0.3s ease;
+    animation: labNumber 0.15s ease;
   }
   & .history {
     background: linear-gradient(135deg, var(--deep), #091c26);
@@ -227,7 +227,7 @@
     border-radius: 12px;
     background: color-mix(in srgb, var(--tint) 8%, var(--surface));
     margin-block: 10px;
-    animation: labNumber 0.3s ease-out;
+    animation: labNumber 0.15s ease-out;
     overflow-wrap: anywhere;
   }
   & .labResult p,
@@ -436,4 +436,124 @@
   #main .journey.intelligenceLab .basis small {
     margin: 0;
   }
+}
+
+@media (min-width: 981px) {
+  #main .journey.intelligenceLab {
+    & .labScene {
+      padding-block: 12px;
+    }
+    & .history-frame > .history svg {
+      height: 190px;
+    }
+    & .history {
+      padding-block: 9px;
+    }
+    & .labPanel {
+      padding-block: 10px;
+    }
+    & .labPanel .tools {
+      gap: 5px;
+    }
+    & .tools input[type="search"],
+    & .tools select {
+      min-width: 0;
+      max-width: min(190px, 100%);
+      font: inherit;
+      font-size: 14px;
+      padding: 5px;
+      border: 1px solid #829692;
+      border-radius: 8px;
+      background: white;
+      color: #183935;
+    }
+    & .tools input[type="search"] {
+      width: 144px;
+    }
+    & .labTiles .tile {
+      height: 48px;
+    }
+    & .labTiles span {
+      line-height: 1.15;
+    }
+    & .labTiles.bars {
+      grid-template-columns: 1fr;
+      gap: 3px;
+    }
+    & .bars button {
+      position: relative;
+      display: grid;
+      grid-template-columns: 42px 1fr auto;
+      align-items: center;
+      text-align: left;
+      padding: 2px 8px;
+      min-height: 35px;
+      gap: 8px;
+      isolation: isolate;
+    }
+    & .bars button i {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      z-index: -1;
+      background: #1e998828;
+      border-radius: 6px;
+      transition: width 0.2s;
+    }
+    & .bars .tile {
+      height: 31px;
+      width: 42px;
+    }
+    & .spark {
+      display: inline-block;
+      width: 92px;
+      height: 24px;
+      margin-inline: 6px;
+      vertical-align: middle;
+    }
+    & .paired {
+      display: block;
+      width: 100%;
+      height: 60px;
+      margin-block: 5px;
+    }
+    & .labResult p {
+      margin: 2px 0;
+    }
+    & .labResult {
+      font-size: 14px;
+    }
+    & .labSource summary {
+      font-size: 13px;
+    }
+    & .labScene a {
+      text-decoration: underline;
+    }
+    & .labPanel path:hover {
+      stroke-width: 2.5;
+      stroke: #131313;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intelligenceLab * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+.intelligenceLab .tileTrend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  background: #edf4f6;
+  border-radius: 6px;
+  color: #133453;
+}
+.intelligenceLab .tileTrend small {
+  font-size: 12px;
+  line-height: 1.1;
+  margin: 0;
 }

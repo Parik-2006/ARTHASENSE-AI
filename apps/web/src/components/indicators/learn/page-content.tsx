@@ -2,7 +2,8 @@ import { Suspense, type ReactNode } from "react";
 import { getHeadlines } from "@/lib/api";
 import { readHistory } from "@/components/intelligence/life/data";
 import { validHistory } from "@/components/research/validation";
-import observations from "./observations.json";
+import { Health, snapshot } from "./release";
+import { Refresh } from "@/components/intelligence/story/refresh";
 import Link from "next/link";
 import { monthNumber } from "@/lib/indicator";
 import { indiaStamp } from "@/lib/presentation";
@@ -58,21 +59,25 @@ export async function PageContent({
     archive(story.id),
     story.id === "wpi" ? archive("cpi") : [],
   ]);
-  const rows = observations.data[story.id].map((r) => ({
-    ...r,
-    url: observations.links[r.url],
-  }));
+  const data = await snapshot(story.id);
+  const rows = data.rows;
   return (
-    <Experience
-      story={story}
-      release={
-        <Suspense fallback={<small>Checking publication…</small>}>
-          <Release story={story} />
-        </Suspense>
-      }
-      dataset={{ rows, records, consumer }}
-    >
-      {children}
-    </Experience>
+    <>
+      <Refresh />
+      <Experience
+        story={story}
+        health={
+          <Health id={story.id} data={data} headline={story.rows.at(-1)?.n} />
+        }
+        release={
+          <Suspense fallback={<small>Checking publication…</small>}>
+            <Release story={story} />
+          </Suspense>
+        }
+        dataset={{ rows, records, consumer }}
+      >
+        {children}
+      </Experience>
+    </>
   );
 }

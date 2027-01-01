@@ -102,11 +102,13 @@ export function Experience({
   story,
   dataset,
   release,
+  health,
   children,
 }: {
   story: Story;
   dataset: Dataset;
   release: ReactNode;
+  health?: ReactNode;
   children: ReactNode;
 }) {
   const search = useSearchParams();
@@ -124,6 +126,7 @@ export function Experience({
           <Follow story={story} />
         </details>
       </div>
+      {health}
       <Explorer story={story} dataset={dataset} release={release} />
       <details
         id="research"

@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, type ReactNode } from "react";
+import { useState, useEffect, useRef, type ReactNode } from "react";
 import { type Story, type Row, fmt, level } from "./economics";
 import { History } from "./history";
 import { iso, period } from "@/components/overview/pulse-data";
@@ -46,7 +46,7 @@ const identity = {
     "Behind the price tag",
     "Are wholesale prices rising?",
     "port",
-    "Which commodities are driving wholesale prices?",
+    "Which wholesale prices changed most?",
   ],
   iip: [
     "India’s industrial engine",
@@ -76,7 +76,11 @@ function Evidence({ rows, children }: { rows: Entry[]; children?: ReactNode }) {
   return (
     <details className="labSource">
       <summary>
-        Source · {w ? "Office of the Economic Adviser" : "MoSPI"} · readings
+        {rows[0] &&
+          (rows[0].url.includes("/nas/")
+            ? label(rows[0].n)
+            : period("cpi", rows[0].n))}{" "}
+        · Source · {w ? "Office of the Economic Adviser" : "MoSPI"} · readings
         &amp; method
       </summary>
       <p>
@@ -132,29 +136,48 @@ function Evidence({ rows, children }: { rows: Entry[]; children?: ReactNode }) {
   );
 }
 function useChoice() {
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const clear = () => clearTimeout(timer.current);
+  useEffect(() => () => clear(), []);
+
   const [saved, set] = useState(""),
     [temp, preview] = useState("");
   return {
     key: temp || saved,
     select: (s: string) => {
+      clear();
       preview("");
       set(s);
     },
-    area: { onPointerLeave: () => preview(""), onBlur: () => preview("") },
+    area: {
+      onPointerLeave: () => {
+        clear();
+        preview("");
+      },
+      onBlur: () => {
+        clear();
+        preview("");
+      },
+    },
     bind: (key: string) => ({
       onPointerUp: (e: React.PointerEvent) => {
         if (e.pointerType === "touch") {
+          clear();
           preview("");
           set(key);
         }
       },
       onPointerEnter: (e: React.PointerEvent) => {
-        if (e.pointerType === "mouse") preview(key);
+        if (e.pointerType === "mouse") {
+          clear();
+          timer.current = setTimeout(() => preview(key), 70);
+        }
       },
       onFocus: (e: React.FocusEvent) => {
         if (e.currentTarget.matches(":focus-visible")) preview(key);
       },
       onClick: () => {
+        clear();
         preview("");
         set(key);
       },
@@ -327,9 +350,20 @@ function Explore({ story, dataset, release }: Props & { release: ReactNode }) {
         </p>
         {delta != null && (
           <p>
-            Previous annual rate {fmt(prev!.rate)} ·{" "}
-            {delta > 0 ? "↑" : delta < 0 ? "↓" : "→"} {pp(Math.abs(delta))}
+            {active.rate != null &&
+              active.rate > 0 &&
+              delta !== 0 &&
+              (delta > 0 ? "Faster rise. " : "Slower rise. ")}
+            {id === "gdp" ? label(prev!.n, annual) : period(id, prev!.n)}{" "}
+            {fmt(prev!.rate)} · {delta > 0 ? "↑" : delta < 0 ? "↓" : "→"}{" "}
+            {pp(Math.abs(delta))}
           </p>
+        )}
+        {id === "cpi" && active.level != null && prev?.level != null && (
+          <small>
+            Month on month {fmt(growth(active.level, prev.level))} · Index{" "}
+            {active.level}
+          </small>
         )}
         <details>
           <summary>
@@ -341,7 +375,9 @@ function Explore({ story, dataset, release }: Props & { release: ReactNode }) {
           <p>
             Base {story.base} · {level(id, active.level)}. Annual change =
             (current ÷ year-earlier level − 1) × 100. Published rates can use
-            unrounded inputs.
+            unrounded inputs.{" "}
+            {id === "cpi" &&
+              "Monthly change compares the index with the previous month on the same base."}
           </p>
           {nominal
             ? nominalRows
@@ -438,6 +474,8 @@ function Ranking({ story, dataset, use = false }: Props & { use?: boolean }) {
             : "Sectoral"
           : "Divisions",
   );
+  const [search, find] = useState(""),
+    [against, compareWith] = useState("");
   const [sort, order] = useState(g ? 2 : 0),
     pick = useChoice();
   const entries = dataset.rows.filter(
@@ -452,7 +490,7 @@ function Ranking({ story, dataset, use = false }: Props & { use?: boolean }) {
     (r) => r.name.startsWith("Total Gross") && r.n === n - 12,
   );
   const general = story.rows.find((r) => r.n === n)?.rate;
-  const list = entries
+  const matches = entries
     .filter((r) => r.n === n && !r.name.startsWith("Total Gross"))
     .map((r) => {
       const prior = entries.find(
@@ -476,20 +514,26 @@ function Ranking({ story, dataset, use = false }: Props & { use?: boolean }) {
         part,
         key: r.code + r.name,
         score:
-          sort === 2
-            ? part
-            : sort === 3
-              ? delta == null
-                ? null
-                : Math.abs(delta)
-              : rate == null
-                ? null
-                : sort === 1
-                  ? -rate
-                  : rate,
+          sort === 4
+            ? r.weight
+            : sort === 2
+              ? part
+              : sort === 3
+                ? delta == null
+                  ? null
+                  : Math.abs(delta)
+                : rate == null
+                  ? null
+                  : sort === 1
+                    ? -rate
+                    : rate,
       };
     })
     .sort((a, b) => (b.score ?? -Infinity) - (a.score ?? -Infinity));
+  const filtered = matches.filter((t) =>
+    t.r.name.toLowerCase().includes(search.trim().toLowerCase()),
+  );
+  const list = filtered.length ? filtered : matches;
   const [page, turn] = useState(0);
   const offset = page * 6 < list.length ? page * 6 : 0;
   const visible = list.slice(offset, offset + 6);
@@ -509,6 +553,27 @@ function Ranking({ story, dataset, use = false }: Props & { use?: boolean }) {
         "Electricity & Gas Supply",
         "Water Supply, Sewerage & Waste Management",
       ].filter((v) => dataset.rows.some((x) => x.group === v));
+  const history = entries
+    .filter((t) => t.name === r.name && t.code === r.code && t.n <= n)
+    .sort((a, b) => a.n - b.n)
+    .slice(-12);
+  const benchmark = matches.find((x) => x.key === against && x !== current);
+  const gva = entries.find(
+    (t) => t.n === n && t.name.startsWith("Total Gross"),
+  );
+  const useText: Record<string, string> = {
+    "Primary Goods":
+      "Raw materials such as coal enter production or supply energy.",
+    "Capital Goods":
+      "Businesses use machines and equipment to make other goods.",
+    "Intermediate Goods":
+      "Parts and materials go into products that need more work.",
+    "Infrastructure/ Construction Goods":
+      "Materials such as cement help build homes, bridges and roads.",
+    "Consumer Durables":
+      "Households use appliances and vehicles for several years.",
+    "Consumer Non-durables": "Food and everyday supplies are used up quickly.",
+  };
   const headline = use
     ? "From factory floors to everyday life"
     : identity[id][3];
@@ -519,11 +584,14 @@ function Ranking({ story, dataset, use = false }: Props & { use?: boolean }) {
       num={use ? 3 : 2}
       copy={
         use
-          ? "Explore what industry produces. Output alone cannot establish changes in demand or sales."
+          ? (useText[r.name] ??
+            "Explore what industry produces. Output alone cannot establish changes in demand or sales.")
           : g
             ? "A large industry can add more to growth than a smaller one expanding faster."
             : w
-              ? "Compare selected wholesale indices. A fast price rise alone cannot establish the largest impact on inflation."
+              ? "Price changes for " +
+                new Set(dataset.rows.map((x) => x.code)).size +
+                " selected series. Rankings cover this selection only. A fast rise alone cannot establish the largest impact."
               : i
                 ? "Compare output across industries, then look inside a sector."
                 : "Choose an expense to see how its annual price change compares with the national basket."
@@ -537,6 +605,9 @@ function Ranking({ story, dataset, use = false }: Props & { use?: boolean }) {
             value={group}
             onChange={(e) => {
               change(e.target.value);
+              find("");
+              compareWith("");
+              order(0);
               turn(0);
             }}
           >
@@ -570,10 +641,45 @@ function Ranking({ story, dataset, use = false }: Props & { use?: boolean }) {
           {(g || id === "cpi") && (
             <option value={2}>Largest contribution</option>
           )}
+          {i && group === "Sectoral" && (
+            <option value={4}>Highest weight</option>
+          )}
           {!g && <option value={3}>Largest rate change</option>}
         </select>
+        {w && (
+          <input
+            type="search"
+            aria-label="Search commodities"
+            placeholder="Search commodities"
+            value={search}
+            onChange={(e) => {
+              find(e.target.value);
+              turn(0);
+            }}
+          />
+        )}
+        {w && !filtered.length && (
+          <small>No matching commodity. Showing this group.</small>
+        )}
+        {i && !use && (
+          <select
+            aria-label="Compare industry"
+            value={against}
+            onChange={(e) => compareWith(e.target.value)}
+          >
+            <option value="">Compare with…</option>
+            {matches.map((t) => (
+              <option key={t.key} value={t.key}>
+                {t.r.name}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
-      <div className="labTiles" {...pick.area}>
+      <div
+        className={"labTiles" + (id === "cpi" ? " bars" : "")}
+        {...pick.area}
+      >
         {visible.map((t) => (
           <button
             key={t.key}
@@ -581,10 +687,47 @@ function Ranking({ story, dataset, use = false }: Props & { use?: boolean }) {
             aria-pressed={current.key === t.key}
             title={t.r.name}
           >
-            <Landscape name={t.r.photo as View} kind="tile" />
+            {w && visible.find((o) => o.r.photo === t.r.photo) !== t ? (
+              <div className="tile tileTrend">
+                <Trend
+                  lines={[
+                    entries
+                      .filter((o) => o.code === t.r.code && o.n <= n)
+                      .sort((a, b) => a.n - b.n)
+                      .slice(-12)
+                      .map((o) => o.value),
+                  ]}
+                  title={
+                    t.r.name + " · recent index levels through " + period(id, n)
+                  }
+                />
+                <small>Index trend</small>
+              </div>
+            ) : (
+              <Landscape name={t.r.photo as View} kind="tile" />
+            )}
             <span>{t.r.name}</span>
+            {id === "cpi" && (
+              <i
+                style={{
+                  width:
+                    (Math.abs((sort === 2 ? t.part : t.rate) ?? 0) * 100) /
+                      Math.max(
+                        0.001,
+                        ...list.map((x) =>
+                          Math.abs((sort === 2 ? x.part : x.rate) ?? 0),
+                        ),
+                      ) +
+                    "%",
+                }}
+              />
+            )}
             <b>
-              {(g || sort === 2) && t.part != null ? pp(t.part) : fmt(t.rate)}
+              {sort === 4
+                ? t.r.weight + "%"
+                : sort === 2 && t.part != null
+                  ? pp(t.part)
+                  : fmt(t.rate)}
             </b>
           </button>
         ))}
@@ -614,6 +757,7 @@ function Ranking({ story, dataset, use = false }: Props & { use?: boolean }) {
       )}
       <div className="labResult" role="status" key={current.key + n}>
         <b>
+          {w && "Rank " + (list.indexOf(current) + 1) + " · "}
           {r.name} · {fmt(rate)} annual {g || i ? "growth" : "inflation"}
         </b>
         {id === "cpi" && part != null && (
@@ -621,6 +765,25 @@ function Ranking({ story, dataset, use = false }: Props & { use?: boolean }) {
             Weight {r.weight}% · Estimated contribution {pp(part)} to national
             inflation.
           </p>
+        )}
+        {(i || w) && (
+          <Trend
+            lines={[history.map((t) => t.value)]}
+            title={
+              r.name +
+              " · index points · " +
+              period(id, history[0].n) +
+              " to " +
+              period(id, n)
+            }
+          />
+        )}
+        {benchmark && rate != null && benchmark.rate != null && (
+          <small>
+            {" "}
+            vs {benchmark.r.name} {fmt(benchmark.rate)} ·{" "}
+            {pp(rate - benchmark.rate)}
+          </small>
         )}
         {i && (
           <small>
@@ -630,6 +793,7 @@ function Ranking({ story, dataset, use = false }: Props & { use?: boolean }) {
         )}
         {g && prior && part != null ? (
           <p>
+            {gva && fmt((100 * r.value) / gva.value)} of GVA ·{" "}
             {money(prior.value)} → {money(r.value)} · Change{" "}
             {money(r.value - prior.value)}. This sector contributed {pp(part)}{" "}
             to real GVA growth. GDP also includes product taxes less subsidies.
@@ -670,7 +834,17 @@ function Ranking({ story, dataset, use = false }: Props & { use?: boolean }) {
       )}
       <Evidence
         rows={[
-          ...list.map((t) => t.r),
+          r,
+          ...matches.filter((t) => t !== current).map((t) => t.r),
+          ...entries.filter(
+            (x) =>
+              w &&
+              visible.some((t) => t.r.code === x.code) &&
+              x.n < n - 1 &&
+              x.n >= n - 11,
+          ),
+          ...history.filter((x) => i && x.n < n - 1),
+          ...(gva ? [gva] : []),
           ...list.flatMap((t) => (t.prior ? [t.prior] : [])),
           ...(total ? [total] : []),
         ]}
@@ -693,6 +867,18 @@ function Ranking({ story, dataset, use = false }: Props & { use?: boolean }) {
               ? "Calculated annual and monthly changes compare the index with its level 12 months and one month earlier. Weights alone do not establish a contribution ranking."
               : "Rates come from the official tables. A percentage point measures the difference between two rates."}
         </p>
+        {(w || i) && (
+          <p>
+            Mini chart · {r.name} index points from {period(id, history[0].n)}{" "}
+            through {period(id, n)}. The scale follows this selection.
+          </p>
+        )}
+        {g && (
+          <p>
+            Share = sector output divided by total real GVA for the same
+            quarter, expressed as a percentage.
+          </p>
+        )}
         {w && (
           <p>
             Year-earlier index for this selection ·{" "}
@@ -743,6 +929,25 @@ function Geography({ rows }: { rows: Entry[] }) {
     >
       <div className="tools">
         <Dates id="cpi" n={n} dates={dates} set={set} />
+        <input
+          type="search"
+          list="regionNames"
+          aria-label="Find state or territory"
+          placeholder="Find state or UT"
+          onChange={(e) => {
+            const value = e.target.value.toLowerCase();
+            const exact = regions.find((r) => r.toLowerCase() === value);
+            if (exact) {
+              pick.select(exact);
+              e.currentTarget.value = "";
+            }
+          }}
+        />
+        <datalist id="regionNames">
+          {regions.map((r) => (
+            <option key={r} value={r} />
+          ))}
+        </datalist>
         {["Combined", "Rural", "Urban"].map((v) => (
           <button key={v} aria-pressed={group === v} onClick={() => change(v)}>
             {v}
@@ -976,6 +1181,60 @@ function Demand({ rows }: { rows: Entry[] }) {
     </Scene>
   );
 }
+function Trend({
+  lines,
+  title,
+  active,
+  choose,
+}: {
+  lines: number[][];
+  title: string;
+  active?: number;
+  choose?: (i: number) => void;
+}) {
+  const low = Math.min(...lines.flat()),
+    span = Math.max(...lines.flat()) - low || 1;
+  const x = (i: number) => 2 + (296 * i) / Math.max(1, lines[0].length - 1);
+  return (
+    <svg
+      role="img"
+      className={choose ? "paired" : "spark"}
+      aria-label={title}
+      viewBox="0 0 300 48"
+      preserveAspectRatio="none"
+      onPointerMove={(e) => {
+        const b = e.currentTarget.getBoundingClientRect();
+        choose?.(
+          Math.round(((e.clientX - b.left) / b.width) * (lines[0].length - 1)),
+        );
+      }}
+    >
+      <title>{title}</title>
+      {lines.map((line, j) => (
+        <polyline
+          key={j}
+          fill="none"
+          stroke={j ? "#934417" : "#006b61"}
+          strokeWidth="2"
+          vectorEffect="non-scaling-stroke"
+          strokeDasharray={j ? "5 3" : undefined}
+          points={line
+            .map((v, i) => x(i) + "," + (45 - (42 * (v - low)) / span))
+            .join(" ")}
+        />
+      ))}
+      {active != null && (
+        <line
+          x1={x(active)}
+          x2={x(active)}
+          y1="0"
+          y2="48"
+          stroke="currentColor"
+        />
+      )}
+    </svg>
+  );
+}
 function Timeline({ story, dataset }: Props) {
   const rates = (rs: RecordRow[], official: Row[]) => {
     const out = new Map<number, number>();
@@ -1021,9 +1280,15 @@ function Timeline({ story, dataset }: Props) {
         <Dates id="wpi" n={r.n} set={set} dates={points.map((x) => x.n)} />
       </div>
       <small>
-        Top WPI · Bottom CPI. Arrows show changes in annual inflation from the
-        previous month. A dot means no comparison.
+        Solid WPI · Dashed CPI · Arrows WPI over CPI. Arrows show changes in
+        annual inflation from the previous month. A dot means no comparison.
       </small>
+      <Trend
+        lines={[points.map((t) => t.price), points.map((t) => t.consumer)]}
+        title="Annual inflation · WPI solid · CPI dashed"
+        active={points.indexOf(r)}
+        choose={(j) => set(points[j].n)}
+      />
       <div className="timeline">
         {points.map((t) => (
           <button
@@ -1048,7 +1313,24 @@ function Timeline({ story, dataset }: Props) {
         <b>
           {period("wpi", r.n)} · WPI {fmt(r.price)} · CPI {fmt(r.consumer)}
         </b>
-        <p>Wholesale minus consumer inflation · {pp(r.gap)}</p>
+        <p>
+          Wholesale minus consumer inflation · {pp(r.gap)} ·{" "}
+          {Math.abs(r.gap) < 0.1
+            ? "Rates nearly equal"
+            : r.w == null || r.c == null
+              ? "No previous comparison"
+              : r.w * r.c < 0
+                ? "Rates moved in opposite directions"
+                : r.w === r.c
+                  ? r.w > 0
+                    ? "Both rates rose"
+                    : r.w < 0
+                      ? "Both rates fell"
+                      : "Both rates held steady"
+                  : r.w > r.c
+                    ? "Wholesale inflation accelerated relative to CPI"
+                    : "Household inflation accelerated relative to WPI"}
+        </p>
       </div>
       <p>
         {together} moved together · {opposite} moved oppositely ·{" "}

@@ -61,7 +61,7 @@ export function Landscape({
                       { opacity: 0, transform: "scale(1.03)" },
                       { opacity: 1, transform: "scale(1)" },
                     ],
-                    { duration: 510, easing: "ease-out", fill: "forwards" },
+                    { duration: img.closest(".intelligenceLab") ? 300 : 510, easing: "ease-out", fill: "forwards" },
                   )
                   .finished.catch(() => {});
               if (img.isConnected) setShown(id);

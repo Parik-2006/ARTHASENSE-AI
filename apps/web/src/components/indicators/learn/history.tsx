@@ -328,6 +328,7 @@ export function History({
       <div className="line">
         <b>
           {code} · {unit}
+          {peer && " · WPI solid / CPI dashed"}
         </b>
         {large ? (
           <button onClick={() => modal.current?.close()}>Close chart</button>

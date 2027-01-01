@@ -187,7 +187,7 @@ export function MonthlyDetail({ config, bundles }: { config: IndicatorConfig; bu
         {header}
         <div role="alert" className="rounded-md border border-up bg-surface px-6 py-10 text-center">
           <p className="font-serif text-xl font-semibold">Unable to load {config.shortName} data right now.</p>
-          <p className="mt-2 text-sm text-ink-muted">The data service did not answer. No figures are shown rather than old or estimated ones. Please try again later.</p>
+          <p className="mt-2 text-sm text-ink-muted"><ReadFailure reason={res.error} /></p>
         </div>
         <Links code={k} /><Tutorial k={k} />
       </div>
@@ -373,6 +373,16 @@ const GVA_SHORT: Record<string, string> = {
   public: "Public administration & other",
 };
 
+function ReadFailure({ reason }: { reason: string }) {
+  const message = /timed out/i.test(reason) ? "The request timed out."
+    : /database unavailable|not configured|not migrated/i.test(reason) ? "The service could not read the database."
+    : /No usable/.test(reason) ? "No usable observations were returned for this series."
+    : /422/.test(reason) ? "This selection is unsupported. Choose another period or series."
+    : /Unexpected response/.test(reason) ? "The data service returned an unexpected response."
+    : "The data service is unavailable.";
+  return <>{message} <button className="underline" onClick={() => window.location.reload()}>Retry</button></>;
+}
+
 export function GdpDetail({ gdp, gva }: { gdp: GdpResult; gva: GvaResult }) {
   const search = useSearchParams();
   const gdpRows = useMemo(() => (gdp.ok ? deriveGdp(gdp.data) : []), [gdp]);
@@ -433,7 +443,7 @@ export function GdpDetail({ gdp, gva }: { gdp: GdpResult; gva: GvaResult }) {
           <p className="mt-2 text-sm text-ink-muted">
             {gdp.state === "not_stored"
               ? "Official quarterly GDP from MoSPI's National Accounts has not been loaded into this database yet. No GDP figures are shown until it is, and none are estimated."
-              : "The data service did not answer. No GDP figures are shown rather than old or estimated ones."}
+              : <ReadFailure reason={gdp.reason} />}
           </p>
           <p className="mt-2 text-sm">
             Official source:{" "}
@@ -444,10 +454,10 @@ export function GdpDetail({ gdp, gva }: { gdp: GdpResult; gva: GvaResult }) {
         </div>
         <div className="grid gap-4 xl:grid-cols-2">
           <ChartCard title="Real GDP quarterly level" cls="official">
-            <Empty>Not available: GDP is not stored.</Empty>
+            <Empty>{gdp.state === "not_stored" ? "GDP is not stored." : "GDP could not be loaded."}</Empty>
           </ChartCard>
           <ChartCard title="Official real GDP growth, year-on-year (%)" cls="official">
-            <Empty>Not available: GDP is not stored.</Empty>
+            <Empty>{gdp.state === "not_stored" ? "GDP is not stored." : "GDP could not be loaded."}</Empty>
           </ChartCard>
         </div>
         <Links code="gdp" /><Tutorial k="gdp" />

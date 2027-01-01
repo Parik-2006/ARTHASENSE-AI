@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
-import { ForecastIndicatorPage } from "@/components/forecasting/forecast-pages";
+import {
+  PredictionPage,
+  type Props,
+} from "@/components/forecasting/predict/page";
 import { INDICATOR_NAMES } from "@/lib/forecasting";
 
 export const metadata: Metadata = { title: `${INDICATOR_NAMES.wpi} forecasts` };
 
-export default function Page() {
-  return <ForecastIndicatorPage id="wpi" />;
+export default function Page(props: Props) {
+  return <PredictionPage {...props} fixed="wpi" />;
 }

@@ -10,7 +10,7 @@ export function AskEntry() {
     params = useSearchParams();
   const ref = useRef<HTMLDialogElement>(null);
   const [open, set] = useState(false);
-  if (path === "/ask") return null;
+  if ((["/forecasting","/forecasting/cpi","/forecasting/wpi"].includes(path) && params.get("view") !== "research") || ["/", "/ask", "/intelligence", "/intelligence/explorer"].includes(path)) return null;
   const series = path.split("/").at(-1) ?? "";
   const candidate = params.get("indicator") ?? "";
   const code = /^(cpi|iip|gdp|wpi)$/.test(series) ? series : /^(cpi|iip|gdp|wpi)$/.test(candidate) ? candidate : "";

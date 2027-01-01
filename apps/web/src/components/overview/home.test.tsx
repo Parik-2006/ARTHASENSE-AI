@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { Buy, purchasing } from "./buy";
+import { Buy, purchasing } from "../intelligence/buy";
 import { Pillars } from "./pillars";
 import { Pulse } from "./pulse";
-import { Outlook } from "./outlook";
+
 import {
   compareRate,
+  describeChange,
+  explanation,
   iso,
   observation,
   points,
@@ -16,6 +18,7 @@ import {
 import { preview } from "./preview-data";
 import type { LatestForecast, Comparison } from "@/lib/forecasting";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 afterEach(cleanup);
 const n = 2024 * 12;
 const series: Series = {
@@ -60,11 +63,10 @@ it("switches from quarterly history to genuine overlapping months", () => {
   expect(screen.getByText(/dashed WPI/)).toBeTruthy();
 });
 it("joins adjacent GDP quarters in the pillar sparkline", () => {
-  const { container } = render(
-    <Pillars series={[gdp]} explain={() => null} />,
-  );
-  expect(container.querySelector(".mini path")?.getAttribute("d")?.split("L"))
-    .toHaveLength(gdp.rows.length);
+  const { container } = render(<Pillars series={[gdp]} />);
+  expect(
+    container.querySelector(".mini path")?.getAttribute("d")?.split("L"),
+  ).toHaveLength(gdp.rows.length);
 });
 it("pins history and restores latest", () => {
   render(<Pulse series={[series]} />);
@@ -138,7 +140,9 @@ it("clears an invalid assumption and resets", () => {
   });
   expect(screen.getByRole("alert")).toBeTruthy();
   fireEvent.click(screen.getByText("Reset example"));
-  expect(screen.getByRole("status").textContent?.includes("78,352.62")).toBeTruthy();
+  expect(
+    screen.getByRole("status").textContent?.includes("78,352.62"),
+  ).toBeTruthy();
 });
 const stored = {
   run: {
@@ -179,19 +183,11 @@ const comparison = {
     },
   ],
 } as unknown as Comparison;
-it("refuses to rank GDP, preserves intervals and links to a matched test", () => {
+it("refuses to rank GDP, preserves intervals and retains the matched test ID", () => {
   const f = preview("gdp", stored, comparison)!;
   expect(f.evidence?.rankable).toBe(false);
   expect(f.rows[0].band).toEqual([102, 119]);
-  render(
-    <Outlook
-      items={[{ key: "gdp", base: "2022", past: [{ n, v: 100 }], f }]}
-    />,
-  );
-  fireEvent.click(screen.getByText("GDP"));
-  expect(screen.getByText("Report Card").getAttribute("href")).toContain(
-    "run=7",
-  );
+  expect(f.evidence?.run).toBe(7);
 });
 it("excludes mismatched evaluations and wrong forecast periods", () => {
   const mismatch = {
@@ -217,4 +213,92 @@ it("withholds an inverted interval", () => {
       null,
     )?.rows[0].band,
   ).toBeNull();
+});
+
+it("changes the chart definition, period, source and destination with each switch", () => {
+  const iip: Series = { ...series, key: "iip" };
+  const { container } = render(
+    <Pulse series={[gdp, series, wholesale, iip]} />,
+  );
+  const definitions = [
+    ["gdp", "economy is growing", "constant prices"],
+    ["cpi", "everyday consumers", "basket of consumer goods"],
+    ["wpi", "wholesale markets", "Wholesale prices relative"],
+    ["iip", "industrial production is changing", "Industrial output relative"],
+  ] as const;
+  for (const [key, rate, level] of definitions) {
+    fireEvent.click(screen.getByText(key.toUpperCase()));
+    expect(container.querySelector(".pulse-meaning")?.textContent).toContain(
+      rate,
+    );
+    expect(
+      container.querySelector(".chart-links a")?.getAttribute("href"),
+    ).toBe("/indicators/" + key);
+    expect(
+      container
+        .querySelector(".chart-links a:last-child")
+        ?.getAttribute("href"),
+    ).toContain("indicator=" + key);
+    fireEvent.change(screen.getByLabelText("Pulse measure"), {
+      target: { value: "level" },
+    });
+    expect(container.querySelector(".pulse-meaning")?.textContent).toContain(
+      level,
+    );
+    expect(explanation(key, true)).not.toBe(explanation(key, false));
+    expect(
+      container.querySelector(".pulse-line strong")?.textContent,
+    ).not.toContain("%");
+  }
+});
+it.each([
+  ["cpi", 2, 4, "Inflation increased."],
+  ["cpi", 5, 4, "Inflation eased."],
+  ["wpi", 1, -2, "Wholesale prices fell compared with a year ago."],
+  ["cpi", -1, 0, "Consumer prices were unchanged from a year ago."],
+  ["gdp", 1, -1, "India’s economy contracted."],
+  ["gdp", -2, -1, "The contraction eased."],
+  ["gdp", -1, -2, "The contraction deepened."],
+  ["iip", 4, 1, "Industrial growth slowed."],
+  ["iip", -1, 1, "Industrial production returned to growth."],
+  ["wpi", 3, 3, "Wholesale inflation held steady."],
+] as const)(
+  "describes %s moving from %s to %s",
+  (key, previous, now, description) => {
+    expect(
+      describeChange(key, {
+        previous,
+        now,
+        change: now - previous,
+        prior: "previous",
+      }),
+    ).toBe(description);
+  },
+);
+it("makes no comparison across a missing prior reading", () => {
+  expect(describeChange("iip", null)).toBeNull();
+});
+it("keeps shortcuts outside the hero and retains dedicated source links", () => {
+  const { container } = render(<Pulse series={[series]} />);
+  expect(container.querySelector(".questions")).toBeNull();
+  expect(container.querySelector(".chart-links a")?.getAttribute("href")).toBe(
+    "/indicators/cpi",
+  );
+});
+it("keeps evidence for the featured and supporting readings", () => {
+  const { container } = render(
+    <Pillars series={[gdp, series, wholesale, { ...series, key: "iip" }]} />,
+  );
+  expect(screen.getByText("How is India doing?")).toBeTruthy();
+  expect(container.querySelectorAll("#indicators details")).toHaveLength(4);
+  for (const k of ["gdp", "cpi", "wpi", "iip"]) {
+    expect(screen.getByTestId("card-" + k).getAttribute("href")).toBe(
+      "/intelligence?indicator=" + k,
+    );
+    expect(
+      container.querySelector(
+        '#indicators details a[href="/indicators/' + k + '"]',
+      ),
+    ).toBeTruthy();
+  }
 });

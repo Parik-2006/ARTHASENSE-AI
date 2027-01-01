@@ -1,0 +1,53 @@
+{
+  "updated": "2026-12-31T19:30:18.163578+05:30",
+  "articles": [
+    {
+      "title": "Lending and Deposit Rates of Scheduled Commercial Banks – December 2026",
+      "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64301",
+      "date": "2026-12-31",
+      "code": "Money",
+      "what": "The RBI published commercial bank lending and deposit rates.",
+      "why": "These rates help households compare borrowing costs with what savings earn."
+    },
+    {
+      "title": "Monthly Data on India’s International Trade in Services for the Month of November 2026",
+      "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64299",
+      "date": "2026-12-31",
+      "code": "gdp",
+      "what": "India released monthly figures for services bought and sold abroad.",
+      "why": "Exports of services contribute to domestic output. Imports count separately."
+    },
+    {
+      "title": "Sectoral Deployment of Bank Credit – November 2026",
+      "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64297",
+      "date": "2026-12-31",
+      "code": "iip",
+      "what": "The RBI reported how bank lending is spread across sectors.",
+      "why": "Manufacturers can use credit to fund machinery or inventories."
+    },
+    {
+      "title": "Review of Ways and Means Advances to State Governments",
+      "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64302",
+      "date": "2026-12-31",
+      "code": "gdp",
+      "what": "The RBI reviewed short-term funding for states.",
+      "why": "Advances can bridge gaps between tax receipts and public spending."
+    },
+    {
+      "title": "India’s International Investment Position (IIP), September 2026",
+      "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64300",
+      "date": "2026-12-31",
+      "code": "gdp",
+      "what": "The RBI updated India’s overseas assets and liabilities.",
+      "why": "These balances describe cross-border exposure. They measure a stock, while GDP measures output over time."
+    },
+    {
+      "title": "Data on India’s Invisibles for Second Quarter (July-September) of 2026-27",
+      "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64303",
+      "date": "2026-12-31",
+      "code": "gdp",
+      "what": "The RBI released cross-border services, income and transfer data.",
+      "why": "This includes money sent home by workers abroad, which can support household budgets."
+    }
+  ]
+}

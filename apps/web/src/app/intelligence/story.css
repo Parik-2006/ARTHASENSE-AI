@@ -1,0 +1,815 @@
+.econ {
+  max-width: 1240px;
+  margin: auto;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  line-height: 1.48;
+}
+.econ :is(h1, h2, h3) {
+  font-family: var(--font-serif);
+  line-height: 1.12;
+  font-weight: 550;
+  letter-spacing: -0.025em;
+}
+.econ h1 {
+  font-size: clamp(2rem, 4vw, 3.7rem);
+}
+.econ h2 {
+  font-size: clamp(1.65rem, 2.6vw, 2.45rem);
+}
+.econ h3 {
+  font-size: clamp(1.35rem, 2vw, 1.85rem);
+}
+.econ p {
+  margin: 0.5rem 0;
+  color: var(--secondary);
+}
+.econ > p {
+  font-size: clamp(1rem, 1.5vw, 1.2rem);
+}
+.econ section {
+  padding-block: clamp(24px, 3vw, 44px);
+  border-bottom: 1px solid var(--rule);
+  scroll-margin-top: 100px;
+}
+.econ section:first-of-type {
+  padding-top: 20px;
+}
+.econ section:first-of-type h2 {
+  font: 600 1rem/1.5 var(--font-sans);
+  color: var(--target);
+}
+.econ :is(select, button, input, summary, a) {
+  min-height: 44px;
+  max-width: 100%;
+  font-size: 1rem;
+}
+.econ :is(button, summary, a) {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+.econ button {
+  padding: 6px 12px;
+  border-radius: 8px;
+  transition: background 160ms;
+}
+.econ button:disabled {
+  color: var(--ink-muted);
+  cursor: default;
+  font-weight: 400;
+}
+.econ :is(button:enabled:hover, button[aria-pressed="true"]) {
+  background: var(--soft);
+  color: var(--accent);
+}
+.econ :is(select, input:not([type="range"])) {
+  border: 1px solid var(--field);
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  min-width: 0;
+}
+.econ a {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.econ .econAction,
+.econ .solid {
+  display: inline-flex;
+  background: var(--accent);
+  color: var(--accent-ink);
+  text-decoration: none;
+  padding: 10px 18px;
+  border-radius: 8px;
+  margin-top: 10px;
+}
+.econ :focus-visible,
+.econPlot:focus-within {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.econ small {
+  font-size: 0.89rem;
+  color: var(--ink-muted);
+  display: block;
+}
+.econ details {
+  border-top: 1px solid var(--rule);
+  margin-top: 8px;
+}
+.econ summary {
+  padding: 10px 0;
+}
+.econ [data-code="gdp"] {
+  --tone: var(--ind-gdp);
+}
+.econ [data-code="iip"] {
+  --tone: var(--ind-iip);
+}
+.econ [data-code="cpi"] {
+  --tone: var(--ind-cpi);
+}
+.econ [data-code="wpi"] {
+  --tone: var(--ind-wpi);
+}
+.econTabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-bottom: 1px solid var(--rule);
+  margin: 8px 0 24px;
+}
+.econ .econTabs button {
+  border-radius: 6px 6px 0 0;
+  color: var(--ink);
+  border-bottom: 3px solid transparent;
+}
+.econ .econTabs button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--tone) 10%, var(--surface));
+  color: var(--tone);
+  border-color: var(--tone);
+}
+.econLead,
+.econSplit {
+  display: grid;
+  grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+  gap: clamp(20px, 3vw, 52px);
+  align-items: start;
+}
+.econLead > * {
+  min-width: 0;
+}
+.econSplit {
+  margin-top: 20px;
+}
+.econMetric,
+.econLine,
+.econIcons,
+.econAxis,
+.econ nav,
+.econDates,
+.econDates > div > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.econMetric {
+  justify-content: start;
+  gap: 16px;
+  margin: 18px 0 12px;
+}
+.econMetric strong {
+  font-size: clamp(3rem, 5vw, 4.6rem);
+  line-height: 1;
+  color: var(--tone);
+  letter-spacing: -0.045em;
+  font-weight: 550;
+}
+.econIcons {
+  margin: 16px 0;
+  align-items: flex-start;
+  gap: 4px;
+}
+.econIcons > * {
+  flex: 1 1 90px;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  font-size: 0.91rem;
+}
+.econIcons svg {
+  color: var(--tone, var(--accent));
+  margin-bottom: 4px;
+}
+.econ .econIcons button {
+  padding: 6px 2px;
+  font-size: 0.9rem;
+}
+.econIcons strong,
+.econRow strong {
+  font-size: clamp(1.15rem, 1.8vw, 1.55rem);
+  font-weight: 550;
+}
+.econPanel,
+.econNote {
+  border: 1px solid var(--rule);
+  padding: clamp(14px, 2vw, 26px);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.econGraph {
+  background: inherit;
+  color: var(--ink);
+}
+.econGraph:fullscreen {
+  padding: 4vw;
+  background: var(--surface);
+  overflow: auto;
+  --tone: var(--accent);
+}
+.econPlot {
+  height: clamp(190px, 16vw, 260px);
+  position: relative;
+  margin: 18px 12px 14px 68px;
+  color: var(--tone);
+}
+.econGraph:fullscreen .econPlot,
+.econPlot.tall {
+  height: 50vh;
+}
+.econPlot > div {
+  position: absolute;
+  width: 100%;
+  border-top: 1px solid var(--rule);
+}
+.econPlot span {
+  position: absolute;
+  right: calc(100% + 9px);
+  transform: translateY(-50%);
+  color: var(--ink-muted);
+  font-size: 0.84rem;
+  white-space: nowrap;
+}
+.econPlot svg,
+.econPlot input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.econPlot input {
+  opacity: 0;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.econPlot i {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: currentColor;
+  border: 2px solid var(--surface);
+}
+.econAxis {
+  padding-left: 54px;
+  color: var(--ink-muted);
+  font-size: 0.88rem;
+}
+.econRead {
+  background: var(--subtle);
+  padding: 4px 10px;
+  border-radius: 8px;
+  margin: 10px 0;
+  min-height: 54px;
+}
+.econEvidence {
+  padding-block: 10px;
+  font-size: 0.93rem;
+}
+.econRow {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr auto 1fr 1.7fr;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 0;
+  border-top: 1px solid var(--rule);
+}
+.econRow > b:first-letter {
+  text-transform: uppercase;
+}
+.econRow > span {
+  color: var(--tone);
+  font-size: 1.6rem;
+}
+.econNote {
+  margin-top: 10px;
+  border-left: 4px solid var(--target);
+}
+.econ #travel > .econLine,
+.econMoney .econLine,
+.econDates,
+.econ nav {
+  justify-content: flex-start;
+  margin-top: 12px;
+}
+.econDates {
+  gap: 16px;
+}
+.econDates > div > div {
+  flex-wrap: nowrap;
+}
+.econDates button {
+  width: 44px;
+  font-size: 1.4rem;
+}
+.econ table {
+  width: 100%;
+  text-align: right;
+  border-collapse: collapse;
+  margin: 12px 0;
+}
+.econ :is(td, th) {
+  border-bottom: 1px solid var(--rule);
+  padding: 8px 3px;
+}
+.econ tr > :first-child {
+  text-align: left;
+}
+.econMoney input {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+  font-size: 1.25rem !important;
+}
+.econMoney .econIcons > * {
+  flex-basis: 150px;
+}
+.econ #learn details[open] {
+  padding-bottom: 12px;
+}
+.econ #learn details > b {
+  color: var(--target);
+}
+.econ nav {
+  gap: 4px 24px;
+}
+.econLoad {
+  min-height: 80vh;
+  padding-top: 32px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .econLead,
+  .econ details[open] > p,
+  .econSplit > div[data-code] {
+    animation: econEnter 210ms ease-out;
+  }
+  @keyframes econEnter {
+    from {
+      opacity: 0.75;
+      transform: translateY(3px);
+    }
+  }
+}
+@media (max-width: 960px) {
+  .econLead,
+  .econSplit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .econTabs span {
+    display: none;
+  }
+  .econRow {
+    grid-template-columns: 1fr auto 1fr;
+    gap: 5px;
+  }
+  .econRow > b,
+  .econRow p {
+    grid-column: 1/-1;
+  }
+  .econRow small {
+    display: block;
+  }
+  .econRow > div:nth-of-type(2) {
+    text-align: right;
+  }
+  .econDates > div {
+    max-width: 100%;
+  }
+  .econDates select {
+    width: clamp(130px, 47vw, 200px);
+  }
+}
+@media (max-width: 540px) {
+  .econ .econTabs button {
+    padding-inline: 4px;
+  }
+  .econAxis {
+    padding-left: 0;
+  }
+  .econ table {
+    font-size: 0.9rem;
+  }
+  .econ :is(td, th) {
+    padding-inline: 2px;
+  }
+  .econIcons > * {
+    flex-basis: 30%;
+  }
+  .econ .econIcons button {
+    flex-basis: 46%;
+  }
+  .econ .econIcons b {
+    font-size: 0.84rem;
+  }
+  .econMoney .econIcons > * {
+    flex-basis: 100px;
+  }
+  .econ .econPanel {
+    padding: 12px;
+  }
+  .econ .econRow strong {
+    font-size: 1.2rem;
+  }
+  .econ .econDates button {
+    padding: 4px;
+    width: 36px;
+  }
+}
+
+.eyeline,
+.chapter small,
+.atlas .econTabs small {
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  font-size: 0.76rem;
+  font-weight: 650;
+}
+.eyeline {
+  margin: 1rem 0;
+  color: var(--accent);
+}
+.econ .atlas .econTabs {
+  display: grid;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 20px;
+  padding: 6px;
+  gap: 5px;
+  margin: 26px 0 12px;
+  box-shadow: 0 9px 26px #15232209;
+}
+.atlas .econTabs a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 15px;
+  border: 1px solid transparent;
+  line-height: 1.25;
+}
+.atlas .econTabs a:is([aria-current], :hover) {
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  border-color: currentColor;
+}
+.atlas .econTabs span,
+.atlas .econTabs small {
+  display: block;
+}
+.atlas .fpArt {
+  width: 30%;
+  max-width: 84px;
+  flex: none;
+}
+.atlas .topic {
+  color: var(--ink);
+}
+.atlas:has([data-topic="cpi"]) {
+  --hue: var(--ind-cpi);
+}
+.atlas:has([data-topic="gdp"]) {
+  --hue: var(--ind-gdp);
+}
+.atlas:has([data-topic="iip"]) {
+  --hue: var(--ind-iip);
+}
+.atlas:has([data-topic="wpi"]) {
+  --hue: var(--ind-wpi);
+}
+.atlas .topic :is(button, a, summary),
+.chapter > div > small,
+.atlas .context {
+  color: var(--hue);
+}
+.atlas .context {
+  text-align: center;
+  font-size: 0.93rem;
+}
+.atlas .chapter {
+  display: grid;
+  grid-template-columns: 0.85fr 1.65fr;
+  gap: clamp(20px, 5vw, 75px);
+  align-items: center;
+}
+.atlas .chapter > div {
+  min-width: 0;
+}
+.econ .atlas .chapter h2 {
+  font: 550 clamp(1.85rem, 3.2vw, 3.15rem)/1.08 var(--font-serif);
+  color: var(--ink);
+  margin-block: 14px;
+}
+.chapter > div:first-child p {
+  font-size: 1.06rem;
+  max-width: 36ch;
+  line-height: 1.65;
+}
+.studio {
+  background: linear-gradient(
+    125deg,
+    color-mix(in srgb, var(--hue) 7%, var(--surface)),
+    var(--surface)
+  );
+  border-radius: 24px;
+  border: 1px solid color-mix(in srgb, var(--hue) 23%, var(--rule));
+  padding: clamp(16px, 2.4vw, 32px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.studio label {
+  display: grid;
+  gap: 5px;
+  font-weight: 550;
+  min-width: 0;
+}
+.studio :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  background: var(--surface);
+  accent-color: var(--hue);
+}
+.scene {
+  width: 100%;
+  max-height: 205px;
+  color: var(--hue);
+}
+.studio :is(.pair, .segments) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.studio .pick,
+.atlas .further {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.studio button {
+  border: 1px solid var(--rule);
+  background: var(--surface);
+  line-height: 1.25;
+}
+.studio .pick button {
+  flex: auto;
+}
+.atlas .studio button[aria-pressed="true"] {
+  outline: 2px solid var(--hue);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--hue) 9%, var(--surface));
+}
+.studio dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  border-top: 1px solid var(--rule);
+  padding-top: 14px;
+}
+.studio dt {
+  font-size: 0.86rem;
+  color: var(--ink-muted);
+}
+.studio dd {
+  margin-top: 4px;
+  color: var(--hue);
+  font-size: clamp(1rem, 1.55vw, 1.4rem);
+  font-weight: 600;
+}
+.wallet {
+  position: relative;
+  isolation: isolate;
+  padding: 24px;
+  max-width: 360px;
+  width: 100%;
+  margin: auto;
+  border: 2px solid var(--hue);
+  border-radius: 16px;
+  font: 600 1.65rem var(--font-serif);
+}
+.wallet span {
+  position: absolute;
+  inset: 0;
+  background: var(--hue);
+  opacity: 0.16;
+  z-index: -1;
+}
+.wallet:after {
+  content: "";
+  position: absolute;
+  right: -2px;
+  top: 25%;
+  width: 15%;
+  height: 50%;
+  border: 2px solid var(--hue);
+  border-radius: 22px 0 0 22px;
+}
+.studio .months {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.studio .months button {
+  padding: 12px 3px;
+  color: var(--ink);
+}
+.studio .bar {
+  height: 34px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--hue) 0 22px,
+    transparent 22px 25px
+  );
+  border-radius: 5px;
+}
+.studio .coin {
+  height: 190px;
+  width: 190px;
+  border-radius: 50%;
+  margin: auto;
+  display: grid;
+  place-items: center;
+}
+.coin strong {
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  width: 70%;
+  height: 70%;
+  border-radius: 50%;
+  font-size: 1.6rem;
+}
+.studio .segments button {
+  text-align: left;
+  font-size: 0.9rem;
+}
+.segments i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  margin-right: 7px;
+}
+.atlas .further {
+  padding-block: 20px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scene g,
+  .wallet span,
+  .studio .bar {
+    transition:
+      transform 0.35s,
+      opacity 0.25s,
+      width 0.35s;
+  }
+  .studio {
+    animation: econEnter 0.25s ease-out;
+  }
+}
+@media (max-width: 940px) {
+  .atlas .chapter {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .chapter > div:first-child p {
+    max-width: none;
+  }
+  .atlas .econTabs a {
+    flex-direction: column;
+    text-align: center;
+    font-size: 0.86rem;
+  }
+  .atlas .fpArt {
+    width: 50px;
+  }
+}
+@media (max-width: 590px) {
+  .econ .atlas .econTabs {
+    grid-template-columns: 1fr 1fr;
+    gap: 3px;
+    padding: 4px;
+  }
+  .atlas .econTabs a {
+    flex-direction: row;
+    text-align: left;
+    font-size: 0.8rem;
+    gap: 4px;
+    padding: 4px;
+  }
+  .atlas .econTabs small {
+    font-size: 0.65rem;
+  }
+  .atlas .fpArt {
+    width: 36px;
+  }
+  .studio :is(.pair, .segments),
+  .studio dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .studio dl > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .studio dd {
+    margin: 0;
+    text-align: right;
+  }
+  .studio .months {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .studio .months button {
+    font-size: 0.85rem;
+  }
+  .studio button {
+    padding-inline: 8px;
+  }
+  .scene {
+    min-height: 84px;
+  }
+}
+
+.atlas .econTabs a {
+  text-decoration: none;
+}
+.atlas .topic :is(button, input, select, summary, a) {
+  scroll-margin-top: 175px;
+}
+.atlas .chapter .studio small {
+  letter-spacing: normal;
+  text-transform: none;
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+.atlas .grocer {
+  border: 1px solid var(--rule);
+  border-top: 0;
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+  padding-bottom: 8px;
+}
+.grocer:before {
+  content: "";
+  display: block;
+  height: 17px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--hue) 0 8.33%,
+    #e9b66b 8.33% 16.66%
+  );
+  opacity: 0.8;
+}
+.twins {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1fr 1fr;
+  color: var(--hue);
+}
+.twins > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 12px 5px;
+  border-radius: 16px;
+  border: 1px solid var(--rule);
+  background: var(--surface);
+  min-width: 0;
+}
+.twins svg {
+  width: 75%;
+  max-width: 125px;
+  margin: 9px auto;
+}
+.twins strong {
+  font-size: clamp(1rem, 1.7vw, 1.4rem);
+  max-width: 100%;
+}
+.twins span {
+  font-size: 0.9rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .twins strong {
+    animation: econEnter 0.25s ease-out;
+  }
+}
+@media (max-width: 540px) {
+  .twins {
+    gap: 6px;
+  }
+  .grocer .scene {
+    min-height: 0;
+  }
+  .twins span {
+    font-size: 0.8rem;
+  }
+}

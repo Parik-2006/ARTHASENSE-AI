@@ -1,0 +1,126 @@
+{
+  "water": {
+    "source": "https://commons.wikimedia.org/wiki/File:40_MGD_Water_Treatment_Plant%2C_Akra.jpg",
+    "author": "Soumava2002",
+    "terms": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "licence": "CC0",
+    "widths": [
+      160,
+      320,
+      480,
+      768,
+      1280,
+      1920
+    ]
+  },
+  "health": {
+    "source": "https://commons.wikimedia.org/wiki/File:Aditya_pharmacy_maktha_hmt_hyd.jpg",
+    "author": "Curvasingh",
+    "terms": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "licence": "CC0",
+    "widths": [
+      160,
+      320,
+      480,
+      768,
+      1280,
+      1920
+    ]
+  },
+  "garment": {
+    "source": "https://commons.wikimedia.org/wiki/File:%27Max_fashion%27%2C_Chennai%2C_Tamil_Nadu%2C_India.jpg",
+    "author": "Helppublic",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licence": "CC BY-SA 4.0",
+    "widths": [
+      160,
+      320,
+      480,
+      768,
+      1280
+    ]
+  },
+  "home": {
+    "source": "https://commons.wikimedia.org/wiki/File:Aaiferi_Enclave_Apartment_Complex_%E2%80%93_Amolapatty_region%2C_Golaghat.png",
+    "author": "OmerMarcel",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licence": "CC BY-SA 4.0",
+    "widths": [
+      160,
+      320,
+      480,
+      768,
+      1280
+    ]
+  },
+  "port": {
+    "source": "https://commons.wikimedia.org/wiki/File:Haldia_Dock_WP_20180710_20_17_30_Pro_%282%29%281%29.jpg",
+    "author": "খাঁ শুভেন্দু",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licence": "CC BY-SA 4.0",
+    "widths": [
+      160,
+      320,
+      480,
+      768,
+      1280,
+      1920
+    ]
+  },
+  "tech": {
+    "source": "https://commons.wikimedia.org/wiki/File:Bangalore_Cellphones_for_sale_November_2011_-26.jpg",
+    "author": "Victorgrigas",
+    "terms": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licence": "CC BY-SA 3.0",
+    "widths": [
+      160,
+      320,
+      480,
+      768,
+      1280,
+      1920
+    ]
+  },
+  "fuel": {
+    "source": "https://commons.wikimedia.org/wiki/File:A_petrol_pump_at_night_near_Nandikkara_ksrtmun2k24.jpg",
+    "author": "Vinayaraj",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licence": "CC BY-SA 4.0",
+    "widths": [
+      160,
+      320,
+      480,
+      768,
+      1280,
+      1920
+    ]
+  },
+  "dine": {
+    "source": "https://commons.wikimedia.org/wiki/File:%22A%22_Lodi_Garden_restaurant%2C_New_Delhi_India_2012.jpg",
+    "author": "Laura Blankenship",
+    "terms": "https://creativecommons.org/licenses/by-sa/2.0",
+    "licence": "CC BY-SA 2.0",
+    "widths": [
+      160,
+      320,
+      480,
+      768,
+      1280,
+      1920
+    ]
+  },
+  "market": {
+    "source": "https://commons.wikimedia.org/wiki/File:Chickpet_Sabzi_Mandi.jpg",
+    "author": "RioRiyoRio",
+    "terms": "https://creativecommons.org/licenses/by/4.0",
+    "licence": "CC BY 4.0",
+    "widths": [
+      160,
+      320,
+      480,
+      768,
+      1280,
+      1920
+    ]
+  }
+}

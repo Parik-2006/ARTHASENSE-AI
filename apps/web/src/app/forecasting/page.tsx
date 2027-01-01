@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
-import { ForecastOverviewPage } from "@/components/forecasting/forecast-pages";
-
+import {
+  PredictionPage,
+  type Props,
+} from "@/components/forecasting/predict/page";
 export const metadata: Metadata = { title: "AI Economic Forecasting" };
 
-export default function Page() {
-  return <ForecastOverviewPage />;
+export default function Page(props: Props) {
+  return <PredictionPage {...props} />;
 }

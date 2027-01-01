@@ -1,11 +1,21 @@
-import { deriveGdp, quarterShort, type GdpResult } from "@/lib/gdp";
+import {
+  deriveGdp,
+  quarterLabel,
+  quarterShort,
+  type GdpResult,
+} from "@/lib/gdp";
 import { derive } from "@/lib/overview";
 import { formatPeriod } from "@/lib/indicator";
 import type { IndicatorBundle } from "@/lib/overview-data";
 import type { ViewKey } from "@/lib/indicator-view";
 import { seriesPrecision } from "@/lib/calc-explain";
 
-export type Sample = { n: number; level: number | null; rate: number | null };
+export type Sample = {
+  n: number;
+  level: number | null;
+  rate: number | null;
+  calculated?: boolean;
+};
 export type Series = {
   key: ViewKey;
   source: string;
@@ -14,6 +24,10 @@ export type Series = {
   calculated: boolean;
   failed: boolean;
   digits: number;
+  delayed?: boolean;
+  evidence?: ReturnType<
+    typeof import("../intelligence/story/canonical").record
+  >;
 };
 export const meanings = {
   gdp: "Real GDP growth",
@@ -40,7 +54,7 @@ export function currentSeries(
       key: "gdp",
       source: "MoSPI · NSO",
       base: gdp.ok ? gdp.data.baseYear : "",
-      failed: !gdp.ok,
+      failed: !gdp.ok && gdp.state === "error",
       calculated: false,
       digits: 2,
       rows: gdp.ok
@@ -141,4 +155,68 @@ export function trend<T extends { n: number }>(
         (i && p.n - data[i - 1].n === stride ? "L" : "M") + x(p.n) + "," + y(p),
     )
     .join(" ");
+}
+
+export const subjects = {
+  gdp: "India’s economy",
+  cpi: "Consumer prices",
+  wpi: "Wholesale prices",
+  iip: "Industrial production",
+};
+
+export function readingDate(key: ViewKey, n: number) {
+  return key === "gdp"
+    ? quarterLabel(n).split("(")[1].replace(")", "")
+    : formatPeriod(iso(n), true);
+}
+
+export function explanation(key: ViewKey, level: boolean) {
+  const rates = {
+    gdp: "How fast India’s economy is growing.",
+    cpi: "How prices are changing for everyday consumers.",
+    wpi: "How prices are changing in wholesale markets.",
+    iip: "How India’s industrial production is changing.",
+  };
+  const levels = {
+    gdp: "The value of India’s output at constant prices.",
+    cpi: "The cost of a basket of consumer goods and services relative to the base year.",
+    wpi: "Wholesale prices relative to the base year.",
+    iip: "Industrial output relative to the base year.",
+  };
+  return (level ? levels : rates)[key];
+}
+
+export function describeChange(
+  key: ViewKey,
+  c: ReturnType<typeof compareRate>,
+) {
+  if (!c) return null;
+  const { now, previous, change } = c;
+  const prices = key === "cpi" || key === "wpi";
+  if (now === 0)
+    return (
+      subjects[key] +
+      (prices ? " were" : " was") +
+      " unchanged from a year ago."
+    );
+  if (now < 0) {
+    if (prices) return subjects[key] + " fell compared with a year ago.";
+    if (previous < 0 && change !== 0)
+      return change > 0
+        ? "The contraction eased."
+        : "The contraction deepened.";
+    return subjects[key] + " contracted.";
+  }
+  if (!prices && previous < 0) return subjects[key] + " returned to growth.";
+  const subject = prices
+    ? key === "wpi"
+      ? "Wholesale inflation"
+      : "Inflation"
+    : key === "gdp"
+      ? "Economic growth"
+      : "Industrial growth";
+  if (change === 0 || pct(now) === pct(previous))
+    return subject + " held steady.";
+  if (prices) return subject + (change > 0 ? " increased." : " eased.");
+  return subject + (change > 0 ? " accelerated." : " slowed.");
 }

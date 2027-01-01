@@ -1,0 +1,401 @@
+[
+  {
+    "id": "trade-0",
+    "product": "Biscuits",
+    "stage": "Materials",
+    "widths": [
+      480,
+      768,
+      1200,
+      1600
+    ],
+    "author": "Veganbaking.net from USA",
+    "licence": "CC BY-SA 2.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:All-Purpose_Flour_%284107895947%29.jpg",
+    "width": 4272,
+    "height": 2848
+  },
+  {
+    "id": "trade-1",
+    "product": "Biscuits",
+    "stage": "Manufacturing",
+    "widths": [
+      480,
+      768,
+      1200,
+      1600
+    ],
+    "author": "awyu322",
+    "licence": "CC BY-SA 2.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Cookies_about_to_bake.jpg",
+    "width": 1984,
+    "height": 1488
+  },
+  {
+    "id": "trade-2",
+    "product": "Biscuits",
+    "stage": "Transportation",
+    "widths": [
+      480,
+      768,
+      1200,
+      1600
+    ],
+    "author": "Goterrestrial",
+    "licence": "CC BY 4.0",
+    "terms": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Container_loading_with_forklift_at_warehouse_in_Thailand.jpg",
+    "width": 3024,
+    "height": 4032
+  },
+  {
+    "id": "trade-3",
+    "product": "Biscuits",
+    "stage": "Wholesale",
+    "widths": [
+      480,
+      768,
+      1200,
+      1600
+    ],
+    "author": "Brassluff",
+    "licence": "CC0",
+    "terms": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Boxes_of_Strawberry_and_Vanilla_Heart_Biscuits_on_the_Tray_At_Ferguson_Plarre%27s_Bakehouse_of_Southland.jpg",
+    "width": 4032,
+    "height": 3024
+  },
+  {
+    "id": "trade-4",
+    "product": "Biscuits",
+    "stage": "Retail",
+    "widths": [
+      480,
+      768,
+      1200,
+      1600
+    ],
+    "author": "Sahana CP",
+    "licence": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Britannia_industries_ltd_product.jpg",
+    "width": 2845,
+    "height": 2387
+  },
+  {
+    "id": "trade-5",
+    "product": "Biscuits",
+    "stage": "Household",
+    "widths": [
+      480,
+      768,
+      1200,
+      1600
+    ],
+    "author": "Nenad Stojkovic from Srbija",
+    "licence": "CC BY 2.0",
+    "terms": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Cute_young_woman_eating_cookies_at_home._%2849138379573%29.jpg",
+    "width": 4016,
+    "height": 6016
+  },
+  {
+    "id": "trade-6",
+    "product": "Cotton shirt",
+    "stage": "Materials",
+    "widths": [
+      480
+    ],
+    "author": "Claude Renault (Crop applied by uploader)",
+    "licence": "CC BY 2.0",
+    "terms": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Cotton_picking_in_India.jpg",
+    "width": 698,
+    "height": 465
+  },
+  {
+    "id": "trade-7",
+    "product": "Cotton shirt",
+    "stage": "Manufacturing",
+    "widths": [
+      480,
+      768,
+      1200,
+      1600
+    ],
+    "author": "Tareq Salahuddin from Dhaka, Bangladesh",
+    "licence": "CC BY 2.0",
+    "terms": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Garment_factory_in_Bangladesh_Women_working.jpg",
+    "width": 4224,
+    "height": 3168
+  },
+  {
+    "id": "trade-8",
+    "product": "Cotton shirt",
+    "stage": "Transportation",
+    "widths": [
+      480,
+      768,
+      1200,
+      1600
+    ],
+    "author": "Aashaa",
+    "licence": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Bangladeshi_Garment_%2820%29.jpg",
+    "width": 4272,
+    "height": 2848
+  },
+  {
+    "id": "trade-9",
+    "product": "Cotton shirt",
+    "stage": "Wholesale",
+    "widths": [
+      480,
+      768,
+      1200,
+      1600
+    ],
+    "author": "McKay Savage from London, UK",
+    "licence": "CC BY 2.0",
+    "terms": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:India_-_Chennai_-_Colours_-_material_for_sale_%283059508200%29.jpg",
+    "width": 3264,
+    "height": 2448
+  },
+  {
+    "id": "trade-10",
+    "product": "Cotton shirt",
+    "stage": "Retail",
+    "widths": [
+      480,
+      768,
+      1200,
+      1600
+    ],
+    "author": "HSGTLAEHRE 3041",
+    "licence": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:HK_TKO_%E5%B0%87%E8%BB%8D%E6%BE%B3_Tseung_Kwan_O_PopCorn_mall_shop_Uniqlo_Clothing_Store_May_2022_Px3_41.jpg",
+    "width": 3000,
+    "height": 4000
+  },
+  {
+    "id": "trade-11",
+    "product": "Cotton shirt",
+    "stage": "Household",
+    "widths": [
+      480,
+      768,
+      1200,
+      1600
+    ],
+    "author": "\u00a9 Markus Felix ( talk to me )",
+    "licence": "CC BY-SA 3.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:20140531_Dortmund_RuhrRaggaeSummer_0006.jpg",
+    "width": 5193,
+    "height": 3466
+  },
+  {
+    "id": "trade-12",
+    "product": "Rice",
+    "stage": "Materials",
+    "widths": [
+      480,
+      768,
+      1200,
+      1600
+    ],
+    "author": "Augustus Binu : flickr : Instagram",
+    "licence": "CC BY-SA 3.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Mature_Rice_%28India%29_by_Augustus_Binu.jpg",
+    "width": 3020,
+    "height": 2000
+  },
+  {
+    "id": "trade-13",
+    "product": "Rice",
+    "stage": "Manufacturing",
+    "widths": [
+      480,
+      768,
+      1200,
+      1600
+    ],
+    "author": "Oklo2020",
+    "licence": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Local_Rice_Milling.jpg",
+    "width": 2448,
+    "height": 3264
+  },
+  {
+    "id": "trade-14",
+    "product": "Rice",
+    "stage": "Transportation",
+    "widths": [
+      480,
+      768,
+      1200,
+      1600
+    ],
+    "author": "Gautam Kumar Maurya",
+    "licence": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Cargo_truck_carrying_yellow_sacks_on_New_Yamuna_Bridge%2C_Prayagraj_%282026-12-23%29.jpg",
+    "width": 4096,
+    "height": 1842
+  },
+  {
+    "id": "trade-15",
+    "product": "Rice",
+    "stage": "Wholesale",
+    "widths": [
+      480,
+      768
+    ],
+    "author": "David Stanley from Nanaimo, Canada",
+    "licence": "CC BY 2.0",
+    "terms": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Grain_Market_%288383370757%29.jpg",
+    "width": 1024,
+    "height": 768
+  },
+  {
+    "id": "trade-16",
+    "product": "Rice",
+    "stage": "Retail",
+    "widths": [
+      480,
+      768,
+      1200,
+      1600
+    ],
+    "author": "Takeaway",
+    "licence": "CC BY-SA 3.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Saigon_Rice_shop.jpg",
+    "width": 1920,
+    "height": 1272
+  },
+  {
+    "id": "trade-17",
+    "product": "Rice",
+    "stage": "Household",
+    "widths": [
+      480,
+      768,
+      1200,
+      1600
+    ],
+    "author": "ManasaRao",
+    "licence": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:A_traditional_south_Indian_home_cooked_meal.jpg",
+    "width": 2733,
+    "height": 2268
+  },
+  {
+    "id": "trade-18",
+    "product": "Shoes",
+    "stage": "Materials",
+    "widths": [
+      480,
+      768,
+      1200,
+      1600
+    ],
+    "author": "m0851",
+    "licence": "CC0",
+    "terms": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:A_bunch_of_magenta_leather.jpg",
+    "width": 7360,
+    "height": 4912
+  },
+  {
+    "id": "trade-19",
+    "product": "Shoes",
+    "stage": "Manufacturing",
+    "widths": [
+      480,
+      768,
+      1200,
+      1600
+    ],
+    "author": "Ourytima",
+    "licence": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Shoe-making_by_artisans_at_Medina_01.jpg",
+    "width": 3060,
+    "height": 4080
+  },
+  {
+    "id": "trade-20",
+    "product": "Shoes",
+    "stage": "Transportation",
+    "widths": [
+      480,
+      768,
+      1200,
+      1600
+    ],
+    "author": "Corvettec6r",
+    "licence": "CC0",
+    "terms": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:2012_Nike_Blazers.JPG",
+    "width": 3387,
+    "height": 2972
+  },
+  {
+    "id": "trade-21",
+    "product": "Shoes",
+    "stage": "Wholesale",
+    "widths": [
+      480,
+      768
+    ],
+    "author": "IISG",
+    "licence": "CC BY-SA 2.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:03-01-1948_04155_Verkoopster_in_schoenenwinkel_%285786243120%29.jpg",
+    "width": 1200,
+    "height": 895
+  },
+  {
+    "id": "trade-22",
+    "product": "Shoes",
+    "stage": "Retail",
+    "widths": [
+      480,
+      768,
+      1200,
+      1600
+    ],
+    "author": "No machine-readable author provided. Jgonzalezc assumed (based on copyright claims).",
+    "licence": "Public domain",
+    "terms": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Calzados_La_Americana.JPG",
+    "width": 2272,
+    "height": 1704
+  },
+  {
+    "id": "trade-23",
+    "product": "Shoes",
+    "stage": "Household",
+    "widths": [
+      480,
+      768
+    ],
+    "author": "Kelly Bailey from Kent, USA",
+    "licence": "CC BY 2.0",
+    "terms": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Two_different_shoes_on.jpg",
+    "width": 1024,
+    "height": 819
+  }
+]

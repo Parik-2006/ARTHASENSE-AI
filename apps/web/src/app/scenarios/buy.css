@@ -1,0 +1,90 @@
+.buy {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  align-items: start;
+  gap: 24px;
+  margin: 24px 0;
+  border-radius: var(--radius);
+  border: 1px solid var(--rule);
+  padding: var(--panel);
+  background: var(--surface);
+}
+.buy h2 {
+  font: 550 2rem/1.2 var(--font-serif);
+}
+.buy p {
+  margin: 10px 0;
+}
+.buy > div {
+  min-width: 0;
+}
+.buy .result {
+  display: block;
+  font-size: clamp(1.8rem, 3.2vw, 3rem);
+  line-height: 1.18;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  margin: 16px 0;
+  overflow-wrap: anywhere;
+}
+.buy .assumption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+.buy .assumption label {
+  font-size: 0.93rem;
+  flex: 1;
+  min-width: 130px;
+}
+.buy .assumption input[type="number"] {
+  width: 115px;
+  text-align: right;
+}
+.buy .assumption:first-of-type input,
+.buy #buy-0 {
+  width: min(185px, 100%);
+}
+.buy .assumption input[type="range"] {
+  flex: 1;
+  min-width: 80px;
+}
+.buy button {
+  margin-top: 16px;
+  color: var(--accent);
+  border: 1px solid var(--field);
+  border-radius: 7px;
+  padding: 9px 16px;
+}
+.buy .receipt {
+  background: var(--soft);
+  border-radius: 10px;
+  padding: var(--panel);
+  overflow-wrap: anywhere;
+}
+.buy .projection {
+  display: flex;
+  align-items: end;
+  gap: 6px;
+  height: 68px;
+  margin-top: 16px;
+}
+.buy .projection > span {
+  width: min(40px, 14%);
+  background: var(--accent);
+  border-radius: 4px 4px 0 0;
+}
+
+@media (max-width: 600px) {
+  .buy {
+    padding: 14px;
+  }
+  .buy .assumption label {
+    flex-basis: 100%;
+  }
+  .buy .receipt {
+    padding: 14px;
+  }
+}

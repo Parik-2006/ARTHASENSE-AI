@@ -116,9 +116,13 @@ export function IntelligencePage() {
     <>
       <PageHeader
         eyebrow="Economic Intelligence"
-        title="India’s economic story"
-        lede="Choose a topic to explore the latest available readings and the history behind them."
+        title="Economic research"
+        lede="Explore updated figures, quarterly output, sectors and forecast evidence."
       />
+      <Link href="/intelligence" className="text-accent">← India’s economic story</Link><nav aria-label="Historical comparisons" className="mb-6 flex flex-wrap gap-4 text-accent underline">
+        <Link prefetch={false} href="/intelligence/history#changes">Explore historical levels, growth and earlier base years</Link>
+        <Link prefetch={false} href="/intelligence/history#compare">Compare all four indicators by quarter</Link>
+      </nav>
       <Suspense fallback={<LoadingPanel />}><Briefing /></Suspense>
       <p className="mb-6 rounded-md border border-rule bg-surface px-4 py-3 text-sm text-ink-muted">
         These statements are template-based, not written by an AI language model, and they are not investment or policy

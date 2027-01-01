@@ -6,20 +6,26 @@ export function History({
   story,
   onPick,
   selected,
+  render,
+  annual = false,
+  nominal = false,
 }: {
   story: Story;
   onPick: (n: number) => void;
   selected: number;
+  render?: (r: Row, level: boolean) => import("react").ReactNode;
+  annual?: boolean;
+  nominal?: boolean;
 }) {
   const { id, base } = story,
     code = id.toUpperCase();
-  const [extended, extend] = useState(false);
+  const [extended, extend] = useState(!!story.back?.length);
   const rows = extended ? [...(story.back ?? []), ...story.rows] : story.rows;
   const [months, zoom] = useState(0),
     [levels, measure] = useState(
       rows.some((r) => r.n === selected && r.rate == null && r.level != null),
     ),
-    [peer, toggle] = useState(id === "wpi" && common(rows).length > 0),
+    [peer, toggle] = useState(false),
     [hover, inspect] = useState<number | null>(null),
     [large, expand] = useState(false);
   const modal = useRef<HTMLDialogElement>(null),
@@ -40,9 +46,9 @@ export function History({
   };
   const reset = () => {
     zoom(0);
-    extend(false);
+    extend(!!story.back?.length);
     measure(!story.rows.some((r) => r.rate != null));
-    const both = id === "wpi" && common(rows).length > 0;
+    const both = false;
     toggle(both);
     select(
       (both ? common(rows) : story.rows.filter((r) => r.rate != null)).at(-1)
@@ -99,7 +105,7 @@ export function History({
             select(story.rows.at(-1)!.n);
           }}
         >
-          Include back series
+          Include earlier history
         </button>
       )}
       {choices.map((m) => (
@@ -143,7 +149,13 @@ export function History({
   const x = (n: number) =>
     first === end ? 324 : 72 + (534 * (n - first.n)) / (end.n - first.n);
   const y = (v: number) => 185 - (160 * (v - min)) / span;
-  const label = (n: number) => period(id, n);
+  const label = (n: number) =>
+    annual
+      ? "FY " +
+        Math.floor(n / 12) +
+        "–" +
+        String(Math.floor(n / 12) + 1).slice(-2)
+      : period(id, n);
   function pick(e: PointerEvent<SVGSVGElement>) {
     const rect = e.currentTarget.getBoundingClientRect(),
       px =
@@ -159,11 +171,17 @@ export function History({
       ? levels
         ? "OEA via MoSPI · official index"
         : "OEA via MoSPI · WPI calculated from index"
-      : "MoSPI · official") +
+      : "MoSPI · " +
+        (nominal ? "nominal " : "") +
+        (annual
+          ? "financial years · calculated"
+          : levels
+            ? "published levels"
+            : "annual rates · see reading details")) +
     " · base " +
     base +
     (peer ? " · CPI official, base 2024" : "") +
-    (extended ? " · official back series to Dec 2024" : "");
+    (extended ? " · earlier history included" : "");
   const read = (r: Row) =>
     levels
       ? id === "gdp"
@@ -205,7 +223,7 @@ export function History({
         </g>
       ))}
       <path
-        d={trend(data, step(id), x, (r) => y(val(r)))}
+        d={trend(data, annual ? 12 : step(id), x, (r) => y(val(r)))}
         stroke="#8cead5"
         strokeWidth="3.5"
         fill="none"
@@ -310,6 +328,7 @@ export function History({
       <div className="line">
         <b>
           {code} · {unit}
+          {peer && " · WPI solid / CPI dashed"}
         </b>
         {large ? (
           <button onClick={() => modal.current?.close()}>Close chart</button>
@@ -329,8 +348,9 @@ export function History({
       {controls}
       {extended && (
         <p>
-          MoSPI · base 2024 · official back series through Dec 2024, then
-          current observations.
+          {id === "cpi"
+            ? "MoSPI · base 2024 · back series through Dec 2024."
+            : "Earlier observations include linked history. Annual changes on earlier levels are calculated."}
         </p>
       )}
       {id === "wpi" && !levels && !common(rows).length && (
@@ -415,21 +435,24 @@ export function History({
     </div>
   );
   return (
-    <div className="history-frame">
-      {!large && body}
-      <dialog
-        aria-label="Expanded history"
-        ref={modal}
-        onClose={() => {
-          expand(false);
-          requestAnimationFrame(() => {
-            opener.current?.focus({ preventScroll: true });
-            window.scrollTo(0, scroll.current);
-          });
-        }}
-      >
-        {large && body}
-      </dialog>
-    </div>
+    <>
+      {render?.(active, levels)}
+      <div className="history-frame">
+        {!large && body}
+        <dialog
+          aria-label="Expanded history"
+          ref={modal}
+          onClose={() => {
+            expand(false);
+            requestAnimationFrame(() => {
+              opener.current?.focus({ preventScroll: true });
+              window.scrollTo(0, scroll.current);
+            });
+          }}
+        >
+          {large && body}
+        </dialog>
+      </div>
+    </>
   );
 }

@@ -227,6 +227,11 @@ const gvaOk = (): GvaResult => ({
 const notStored: GdpResult = { ok: false, state: "not_stored", reason: "x" };
 
 describe("GDP view", () => {
+  it.each(["timed out", "database unavailable", "HTTP 503"])("does not infer missing rows from %s", (reason) => {
+    render(<GdpDetail gdp={{ ok: false, state: "error", reason }} gva={{ ok: false, state: "error", reason }} />);
+    expect(document.body.textContent).not.toMatch(/not stored|not been loaded/);
+    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+  });
   it("exactly two charts: real GDP quarterly level and official real GDP growth", () => {
     render(<GdpDetail gdp={gdpOk()} gva={gvaOk()} />);
     expect(charts().map((c) => c.getAttribute("aria-label"))).toEqual(["Real GDP quarterly level", "Official real GDP growth, year-on-year (%)"]);

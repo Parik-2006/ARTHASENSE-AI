@@ -1,3 +1,4 @@
+import {HealthList} from "@/components/indicators/learn/release";
 import { Retry } from "@/components/layout/retry";
 import { LoadingPanel } from "@/components/ui/loading";
 import { Archive } from "@/components/research/archive";
@@ -199,7 +200,7 @@ export default function StatusPage({ searchParams }: { searchParams: Params }) {
               <LoadingPanel size="services" label="Checking services…" />
             }
           >
-            <ServiceStatus />
+            <ServiceStatus /><HealthList/>
           </Suspense>
         </Panel>
       </details>

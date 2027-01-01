@@ -161,14 +161,14 @@ export async function getIndicator(
 export async function getGdp(): Promise<GdpResult> {
   try {
     const res = await apiGet("/api/v1/indicators/gdp?limit=80");
-    if (res.status === 404) {
+    if (res.status === 404 && (res.body as { detail?: unknown } | null)?.detail === "GDP is not stored in this database") {
       return { ok: false, state: "not_stored", reason: "The ArthaSense API has no GDP data yet: official GDP has not been ingested into the database." };
     }
     if (res.status < 200 || res.status >= 300) return { ok: false, state: "error", reason: httpError(res) };
     const data = parseGdpResponse(res.body);
     if (!data) return { ok: false, state: "error", reason: "Unexpected response shape from the API" };
     if (!data.observations.some((o) => o.level !== null || o.growthYoy !== null)) {
-      return { ok: false, state: "not_stored", reason: "The GDP endpoint answered but holds no observations." };
+      return { ok: false, state: "error", reason: "No usable GDP observations returned." };
     }
     return { ok: true, data };
   } catch (err) {

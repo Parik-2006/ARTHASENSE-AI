@@ -1,20 +1,11 @@
 import Link from "next/link";
-import { type ReactNode } from "react";
-import { quarterLabel } from "@/lib/gdp";
-import { formatPeriod } from "@/lib/indicator";
+import { pathFor, VIEW_NAME, VIEW_COLOR } from "@/lib/indicator-view";
 import {
-  pathFor,
-  VIEW_NAME,
-  VIEW_COLOR,
-  type ViewKey,
-} from "@/lib/indicator-view";
-import {
-  compareRate,
-  delta,
-  iso,
   meanings,
-  num,
-  observation,
+  compareRate,
+  describeChange,
+  readingDate,
+  subjects,
   pct,
   points,
   step,
@@ -43,127 +34,84 @@ function Mini({ s }: { s: Series }) {
     </svg>
   );
 }
-export function Pillars({
-  series,
-  explain,
-}: {
-  series: Series[];
-  explain: (k: ViewKey) => ReactNode;
-}) {
+export function Pillars({ series }: { series: Series[] }) {
   return (
     <>
       <section id="indicators" data-tour="cards" className="home-block">
         <div className="title-row">
-          <h2>Four economic pillars</h2>
-          <span>Year-on-year changes · current bases</span>
+          <h2>How is India doing?</h2>
+          <span>Each percentage shows the change from a year earlier.</span>
         </div>
         <div className="pillars">
           {series.map((s) => {
             const k = s.key,
-              last = points(s, false).at(-1),
-              level = points(s, true).at(-1);
-            const c = last && compareRate(s, last.n);
+              row = s.rows.at(-1),
+              last = row?.rate == null ? undefined : { n: row.n, v: row.rate };
+            const c = last ? compareRate(s, last.n) : null;
             return (
               <article key={k}>
                 <Link
                   data-testid={"card-" + k}
                   prefetch={false}
-                  href={pathFor(k)}
+                  href={"/intelligence?indicator=" + k}
                   style={{ color: VIEW_COLOR[k] }}
                 >
-                  <span className="pillar-name">
-                    {k.toUpperCase()} <span aria-hidden="true">↗</span>
-                  </span>
-                  <span>{meanings[k]}</span>
+                  <span className="pillar-name">{subjects[k]}</span>
                   <span className="sr-only">{VIEW_NAME[k].full}</span>
                   {last ? (
                     <>
                       <strong>{pct(last.v)}</strong>
-                      <small>
-                        {k === "gdp"
-                          ? quarterLabel(last.n)
-                          : formatPeriod(iso(last.n), true)}
-                      </small>
-                      <small>
-                        {c
-                          ? delta(c.change) + " vs " + c.prior
-                          : "Prior rate unavailable"}
-                      </small>
+                      <small>{readingDate(k, last.n)}</small>
+                      {c && (
+                        <small>
+                          Previous · {readingDate(k, row!.n - step(k))} ·{" "}
+                          {pct(c.previous)}
+                        </small>
+                      )}
+                      <span className="movement">{describeChange(k, c)}</span>
                       <Mini s={s} />
+                      {s.delayed && (
+                        <small>
+                          Latest release check incomplete · data may be stale
+                        </small>
+                      )}
+                      {s.calculated && <small>Calculated by ArthaSense</small>}
                     </>
                   ) : (
                     <span
                       data-testid={k === "gdp" ? "gdp-unavailable" : undefined}
                     >
-                      {k === "gdp"
-                        ? "GDP data is not available yet."
-                        : s.failed
-                          ? "Data could not be loaded."
-                          : "YoY rate unavailable."}
+                      {s.failed
+                        ? "Data could not be loaded."
+                        : "Annual change is not available yet."}
                     </span>
                   )}
-                  {level && k !== "gdp" && (
-                    <small>
-                      {num(level.v, s.digits)}
-                      <span>
-                        {" "}
-                        Index, base {s.base} = 100 ·{" "}
-                        {formatPeriod(iso(level.n), true)}
-                      </span>
-                    </small>
-                  )}
-                  <small>
-                    {s.source} ·{" "}
-                    <span>
-                      {s.calculated
-                        ? "Calculated by ArthaSense"
-                        : "Official data"}
-                    </span>
-                  </small>
+                  <span className="card-link">
+                    Explore the {k.toUpperCase()} story →
+                  </span>
                 </Link>
-                {explain(k)}
-              </article>
-            );
-          })}
-        </div>
-      </section>
-      <section className="home-block" id="insights" data-tour="insight">
-        <div className="title-row">
-          <h2>What changed?</h2>
-          <Link href="/intelligence">Read economic intelligence ↗</Link>
-        </div>
-        <div className="stories">
-          {series.map((s) => {
-            const point = points(s, false).at(-1);
-            if (!point) return null;
-            const c = compareRate(s, point.n);
-            return (
-              <article key={s.key}>
-                <div className="kicker">{VIEW_NAME[s.key].full}</div>
-                <p>{observation(s, point.n)}</p>
                 <details>
-                  <summary>View evidence</summary>
-                  <p>
-                    {s.source} · {s.base} base.{" "}
-                    {s.calculated
-                      ? "Calculated from the current index divided by the same month a year earlier, minus one, times 100."
-                      : "Published year-on-year rate."}
-                  </p>
-                  <p>
-                    {c
-                      ? num(c.now) +
-                        "% − " +
-                        num(c.previous) +
-                        "% = " +
-                        delta(c.change) +
-                        " (percentage points, before rounding)."
-                      : "No consecutive comparison available."}{" "}
-                    Earlier releases can be revised. These movements do not
-                    establish a cause.
-                  </p>
-                  <Link prefetch={false} href={pathFor(s.key)}>
-                    Inspect {s.key.toUpperCase()} data ↗
-                  </Link>
+                  <summary>How to read {k.toUpperCase()}</summary>
+                  <p>{meanings[k]} compares the same period a year apart.</p>
+                  {s.evidence && (
+                    <p>
+                      {s.source} · Base {s.base} · {s.evidence.value}{" "}
+                      {s.evidence.unit} ·{" "}
+                      {s.evidence.classification ?? "Status unknown"} ·{" "}
+                      {s.evidence.published?.slice(0, 10) ??
+                        "Publication date unavailable"}{" "}
+                      · {s.evidence.method} headline · Calculated{" "}
+                      {s.evidence.calculated == null
+                        ? "unavailable"
+                        : s.evidence.calculated + "%"}{" "}
+                      · {s.evidence.release} ·{" "}
+                      <a href={s.evidence.source}>Original release ↗</a>
+                    </p>
+                  )}
+                  <Link href={pathFor(k)}>
+                    Detailed {k.toUpperCase()} data ↗
+                  </Link>{" "}
+                  · <Link href={"/forecasting/" + k}>Forecasts ↗</Link>
                 </details>
               </article>
             );

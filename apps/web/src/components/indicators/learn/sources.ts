@@ -8,7 +8,12 @@ export function national(gdp: GdpResult, gva: GvaResult): Story | null {
   if (!gdp.ok) return null;
   const base = gdp.data.baseYear;
   const rows = deriveGdp(gdp.data)
-    .map((r) => ({ n: r.n, level: r.level, rate: r.growthOfficial }))
+    .map((r) => ({
+      n: r.n,
+      level: r.level,
+      rate: r.growthOfficial ?? r.yoyCalc,
+      calculated: r.growthOfficial == null,
+    }))
     .filter((r) => r.level != null || r.rate != null);
   const groups =
     gva.ok && gva.data.baseYear === base
@@ -37,7 +42,8 @@ export function monthly(
       .map((r) => ({
         n: r.n,
         level: r.index,
-        rate: id === "wpi" ? r.yoyCalc : r.rate,
+        rate: id === "wpi" ? r.yoyCalc : (r.rate ?? r.yoyCalc),
+        calculated: id === "wpi" || r.rate == null,
         status: r.sourceStatus,
       }))
       .filter((r) => r.level != null || r.rate != null);

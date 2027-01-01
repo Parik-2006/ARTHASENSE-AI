@@ -65,6 +65,22 @@ def test_nas_contract(monkeypatch, k, v):
         list(c.import_rows("gdp", 2026))
 
 
+def test_nas_accepts_official_rupee_unit(monkeypatch):
+    data = dict(
+        unit="\u20b9 Crore",
+        frequency="Quarterly",
+        base_year="2022-23",
+        quarter="Q1",
+        year="2026-27",
+        series="Current",
+        indicator="Gross Value Added",
+        constant_price="100",
+        current_price="110",
+    )
+    monkeypatch.setattr(c, "pages", lambda _: [(data, "")])
+    assert next(c.import_rows("gdp", 2026))["value"] == 100
+
+
 def test_wpi_headers(monkeypatch, tmp_path):
     file = tmp_path / "index"
     file.write_text("indx_download_2223/wpi_monthly_index_202612.xlsx")

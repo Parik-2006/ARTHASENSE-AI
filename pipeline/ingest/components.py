@@ -180,7 +180,7 @@ def import_rows(code, year):
             for x, url in pages(nas(j)):
                 check(
                     x["frequency"] == "Quarterly"
-                    and x["unit"] == "â‚¹ Crore"
+                    and x["unit"] == "₹ Crore"
                     and x["base_year"] == "2022-23"
                     and x["series"] == "Current"
                     and x["quarter"] in ("Q1", "Q2", "Q3", "Q4"),

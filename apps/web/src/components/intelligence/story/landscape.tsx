@@ -1,20 +1,13 @@
 import { useState } from "react";
-import views from "./views.json";
+import original from "./views.json";
+import explorer from "../../indicators/learn/assets.json";
+const views = { ...original, ...explorer };
+const base = (name: string) =>
+  name in explorer ? "/images/explorer/" : "/images/economic-story/views/";
 export type View = keyof typeof views;
 export function sources(name: View, ext = "avif") {
   return views[name].widths
-    .map(
-      (w) =>
-        "/images/economic-story/views/" +
-        name +
-        "-" +
-        w +
-        "." +
-        ext +
-        " " +
-        w +
-        "w",
-    )
+    .map((w) => base(name) + name + "-" + w + "." + ext + " " + w + "w")
     .join(", ");
 }
 export function Landscape({
@@ -43,7 +36,7 @@ export function Landscape({
         >
           <source type="image/avif" srcSet={sources(id)} sizes={sizes} />
           <img
-            src={"/images/economic-story/views/" + id + "-480.webp"}
+            src={base(id) + id + "-480.webp"}
             srcSet={sources(id, "webp")}
             sizes={sizes}
             alt=""
@@ -91,7 +84,7 @@ export function ViewCredits() {
         retains the linked licence. Industrial processes include international
         examples.
       </p>
-      {Object.entries(views).map(([id, m]) => (
+      {Object.entries(original).map(([id, m]) => (
         <p key={id}>
           <a href={m.source}>{id}</a> · {m.author} ·{" "}
           {m.terms ? <a href={m.terms}>{m.licence}</a> : m.licence}

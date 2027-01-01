@@ -1,0 +1,439 @@
+.journey.intelligenceLab {
+  --deep: #0b4842;
+  --tint: #147569;
+}
+.intelligenceLab[data-series="wpi"] {
+  --deep: #133453;
+  --tint: #3567a2;
+}
+.intelligenceLab[data-series="iip"] {
+  --deep: #372755;
+  --tint: #8251ab;
+}
+.intelligenceLab[data-series="gdp"] {
+  --deep: #50301e;
+  --tint: #ab5a28;
+}
+.journey.intelligenceLab {
+  & h1 {
+    font-size: clamp(2rem, 4vw, 3.6rem);
+    margin: 8px 0 24px;
+  }
+  & .labNav {
+    display: flex;
+    gap: 18px;
+    align-items: baseline;
+    justify-content: flex-end;
+    font-size: 0.91rem;
+    flex-wrap: wrap;
+  }
+  & .labNav details[open] {
+    max-width: 380px;
+  }
+  & .labScene {
+    display: grid;
+    grid-template-columns: minmax(0, 0.76fr) minmax(0, 1.35fr);
+    align-items: center;
+    gap: clamp(20px, 3vw, 44px);
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    border-radius: 24px;
+    background: var(--deep);
+    padding: clamp(20px, 2.2vw, 36px);
+    min-height: 450px;
+    margin-block: 26px;
+  }
+  & .labScene:before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+      85deg,
+      #09171ceb 0%,
+      #0b161db5 36%,
+      #10212e20 85%
+    );
+  }
+  & .landscape {
+    position: relative;
+    overflow: hidden;
+  }
+  & .landscape.wall,
+  & .landscape picture,
+  & .landscape img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+  & .landscape.wall {
+    z-index: -2;
+  }
+  & .incoming img {
+    opacity: 0;
+  }
+  & .labLead {
+    color: #fff;
+    align-self: end;
+    padding: 12px 0;
+    text-shadow: 0 1px 6px #0005;
+    overflow-wrap: anywhere;
+  }
+  & .labLead :is(h2, small, summary, a) {
+    color: inherit;
+  }
+  & .labLead > b:first-child {
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    font-size: 0.76rem;
+    color: #ffefc8;
+  }
+  & .labLead h2 {
+    font-size: clamp(1.85rem, 2.8vw, 2.85rem);
+  }
+  & .labLead p {
+    line-height: 1.45;
+  }
+  & .labLead details {
+    font-size: 0.88rem;
+  }
+  & .labValue {
+    font-family: var(--font-serif);
+    font-size: clamp(2rem, 4vw, 4rem);
+    line-height: 1.1;
+    margin-bottom: 9px;
+    animation: labNumber 0.3s ease;
+  }
+  & .history {
+    background: linear-gradient(135deg, var(--deep), #091c26);
+    padding: 17px;
+    border: 1px solid #ffffff35;
+  }
+  & .history-frame > .history svg {
+    height: clamp(205px, 18vw, 300px);
+  }
+  & .history .tools {
+    margin-block: 7px;
+  }
+  & .history .tools button {
+    padding: 4px 8px;
+    font-size: 0.83rem;
+  }
+  & .history .line {
+    justify-content: space-between;
+  }
+  & .history .line strong {
+    font-size: 1rem;
+  }
+  & .basis {
+    grid-column: 1/-1;
+    color: white;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    background: var(--deep);
+    padding: 8px 12px;
+    border-radius: 13px;
+  }
+  & .basis small {
+    color: inherit;
+  }
+  & .basis button {
+    color: #fff;
+    background: transparent;
+    border: 1px solid #ffffff70;
+  }
+  & .basis button[aria-pressed="true"] {
+    background: #fff;
+    color: var(--deep);
+  }
+  & .labPanel {
+    min-width: 0;
+    border-radius: 18px;
+    background: var(--surface);
+    padding: 18px;
+    box-shadow: 0 12px 30px #00131622;
+  }
+  & .labPanel .tools,
+  & .basis .tools {
+    margin: 0;
+    gap: 6px;
+    font-size: 0.85rem;
+  }
+  & .labPanel select {
+    border: 1px solid var(--rule);
+    background: var(--surface);
+    color: var(--ink);
+    border-radius: 10px;
+    padding: 7px;
+    max-width: 100%;
+    min-width: 0;
+    font-size: 0.86rem;
+  }
+  & .labPanel .tools select {
+    flex: 1 1 108px;
+  }
+  & .labTiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 12px 0;
+  }
+  & .labTiles.spending {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  & .labTiles button {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    font-size: 0.82rem;
+    line-height: 1.25;
+    padding: 4px 4px 7px;
+    border: 2px solid var(--rule);
+    border-radius: 12px;
+    gap: 5px;
+    overflow-wrap: anywhere;
+    color: var(--ink);
+    background: var(--surface);
+    transition: transform 0.18s;
+  }
+  & .labTiles .tile {
+    height: 72px;
+    border-radius: 8px;
+  }
+  & .labTiles span {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  & .labTiles b {
+    margin-top: auto;
+    font-size: 0.96rem;
+  }
+  & .labTiles button[aria-pressed="true"] {
+    transform: translateY(-2px);
+    border-color: var(--tint);
+    background: color-mix(in srgb, var(--tint) 10%, var(--surface));
+    color: var(--ink);
+  }
+  & .labResult {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--tint) 8%, var(--surface));
+    margin-block: 10px;
+    animation: labNumber 0.3s ease-out;
+    overflow-wrap: anywhere;
+  }
+  & .labResult p,
+  & .labSource p {
+    font-size: 0.88rem;
+    margin: 4px 0;
+  }
+  & .labSource {
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+  }
+  & .region {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    align-items: center;
+    gap: 12px;
+  }
+  & .region svg {
+    width: 100%;
+    display: block;
+    max-height: 360px;
+  }
+  & .region path {
+    cursor: pointer;
+    transition: fill 0.18s;
+  }
+  & .region path:hover {
+    stroke: black;
+    stroke-width: 2;
+  }
+  & .region strong {
+    display: block;
+    font-size: 1.5rem;
+  }
+  & .equation {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  & .equation button {
+    min-width: 40px;
+  }
+  & .timeline {
+    display: flex;
+    overflow-x: auto;
+    gap: 4px;
+    padding: 8px 2px;
+  }
+  & .timeline button {
+    flex: 1 0 36px;
+    padding: 5px 2px;
+    font-size: 1.1rem;
+    line-height: 1.65;
+  }
+  & :is(select, button, summary):focus-visible {
+    outline: 3px solid var(--tint);
+    outline-offset: 2px;
+  }
+  @media (max-width: 980px) {
+    & .labScene {
+      grid-template-columns: 100%;
+      padding: 14px;
+      gap: 10px;
+    }
+    & .labLead {
+      padding: 72px 8px 12px;
+    }
+    & .labScene:before {
+      background: linear-gradient(#08111938, #071720d9 260px, #0d273290);
+    }
+    & .landscape.wall {
+      height: 540px;
+      mask-image: linear-gradient(black 80%, transparent);
+    }
+    & .labPanel {
+      padding: 12px;
+    }
+  }
+  @media (max-width: 580px) {
+    & .labScene {
+      padding: 8px;
+    }
+    & .labTiles,
+    & .labTiles.spending {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    & .region {
+      grid-template-columns: 100%;
+    }
+    & .region svg {
+      max-height: 290px;
+    }
+    & .labNav {
+      justify-content: space-between;
+      gap: 5px;
+    }
+    & .history {
+      padding: 11px;
+    }
+    & .history-frame > .history svg {
+      height: auto;
+    }
+    & .timeline button {
+      flex-basis: 42px;
+    }
+    & .labPanel select {
+      flex-basis: 120px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    & * {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
+@keyframes labNumber {
+  from {
+    opacity: 0.5;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (min-width: 981px) {
+  #main .journey.intelligenceLab .labScene {
+    padding: 22px 26px;
+    gap: 16px 30px;
+  }
+  #main .journey.intelligenceLab .labPanel {
+    padding: 14px;
+  }
+  #main .journey.intelligenceLab .labTiles {
+    margin: 8px 0;
+    gap: 6px;
+  }
+  #main .journey.intelligenceLab .labTiles .tile {
+    height: 62px;
+  }
+  #main .journey.intelligenceLab .labResult {
+    padding: 7px 10px;
+    margin: 6px 0;
+  }
+  #main .journey.intelligenceLab .labPanel .tools {
+    margin: 0;
+  }
+  #main .journey.intelligenceLab .history-frame > .history svg {
+    height: 250px;
+  }
+  #main .journey.intelligenceLab .history {
+    padding: 12px 16px;
+  }
+  #main .journey.intelligenceLab .history .tools {
+    margin: 4px 0;
+  }
+  #main .journey.intelligenceLab .history button {
+    min-height: 34px;
+  }
+  #main .journey.intelligenceLab .region svg {
+    max-height: 327px;
+  }
+}
+
+@media (min-width: 981px) {
+  #main .journey.intelligenceLab .labScene {
+    padding-block: 16px;
+  }
+  #main .intelligenceLab .history p {
+    margin-block: 2px;
+    font-size: 12px;
+  }
+  #main .intelligenceLab .history .line {
+    margin-block: 0;
+  }
+  #main .intelligenceLab .history .tools {
+    gap: 4px;
+  }
+  #main .intelligenceLab .history .tools button {
+    padding-block: 3px;
+  }
+  #main .intelligenceLab .labPanel .labTiles button {
+    padding-block: 3px;
+  }
+  #main .intelligenceLab .labPanel .labTiles {
+    margin-block: 5px;
+  }
+}
+.intelligenceLab .labTiles button {
+  touch-action: manipulation;
+}
+
+@media (min-width: 981px) {
+  #main .journey.intelligenceLab .labHero:has(.basis) {
+    gap: 6px 30px;
+    padding-block: 12px;
+  }
+  #main .journey.intelligenceLab .basis {
+    padding: 4px 10px;
+    gap: 8px;
+  }
+  #main .journey.intelligenceLab .basis small {
+    margin: 0;
+  }
+}

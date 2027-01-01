@@ -32,6 +32,9 @@ export async function snapshot(id: Code): Promise<Snapshot> {
     })),
     revisions: [],
   });
+  // The worker publishes to a local filesystem. Serverless deployments use
+  // the reviewed edition shipped in this build until a shared store exists.
+  if (process.env.VERCEL) return { ...fallback(), error: true };
   try {
     const release: Snapshot = JSON.parse(
       await readFile(

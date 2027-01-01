@@ -7,6 +7,7 @@ from ARTHASENSE_CORS_ORIGINS, never a wildcard) for any browser client that does
 
 import logging
 import os
+import re
 from typing import Literal
 
 from fastapi import FastAPI, Request, Response
@@ -89,6 +90,10 @@ def create_app() -> FastAPI:
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["X-Frame-Options"] = "DENY"
+        if request.url.path == "/healthz":
+            commit = os.getenv("RENDER_GIT_COMMIT", "")
+            if re.fullmatch(r"[0-9a-f]{40}", commit):
+                response.headers["X-ArthaSense-Commit"] = commit
         if request.url.path.startswith(("/health", "/api/")):
             response.headers["Cache-Control"] = "no-store"
         return response

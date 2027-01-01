@@ -82,7 +82,8 @@ def run(w):
         for i in range(4):
             click(second.locator(".photoChoices button").nth(i))
             mode = second.locator(".costMode:visible")
-            assert len(set(mode.locator(".twins img").evaluate_all("els=>els.map(i=>i.src)"))) == 1
+            assert not mode.locator("img").count()
+            assert second.locator(".photoChoices img").count() == 4
             start, end = [(113.6, 113.3), (108.8, 108.2), (124.4, 123.7), (111.6, 112.9)][i]
             assert f"{500 * end / start:.2f}" in mode.inner_text()
 
@@ -99,56 +100,55 @@ def run(w):
             click(mode.get_by_text("Reset costs", exact=True))
             assert "₹100" in mode.locator("dl").inner_text()
             click(second.get_by_text("Actual WPI comparison", exact=True))
+        click(mode.get_by_label("Custom dates"))
         mode.locator("select").first.select_option("2021-11-01")
         assert "General WPI" in mode.inner_text()
-        mode.locator("select").first.select_option("2026-11-01")
-        assert mode.get_by_role("alert").count()
+        assert not mode.locator("select").first.locator('option[value="2026-11-01"]').count()
+        assert (
+            min(mode.locator("select").last.locator("option").evaluate_all("opts=>opts.map(o=>o.value)"))
+            > "2021-11-01"
+        )
         third.locator("select").select_option("2025-09-01")
         for text in ["998.02", "1,014.08", "1.61 percentage points"]:
             assert text in third.inner_text()
 
         click(third.get_by_text("Why can these prices move differently?", exact=False))
-        for i in range(4):
-            click(third.locator(".photoChoices button").nth(i))
+        assert third.locator(".reasons p:visible").count() == 4
         tab("gdp")
         for i in range(8):
-            click(first.locator(".photoChoices button").nth(i))
-        for j in range(3):
-            click(second.locator(".lessons summary").nth(j))
-            assert second.locator(".lessons details[open]").count() == 1
-
+            tile = first.locator(".sectorTiles button").nth(i)
+            click(tile)
+            assert tile.get_attribute("aria-pressed") == "true"
         second.locator(".pair select").first.select_option("2024-07-01")
-        assert "16.68%" in second.inner_text() and "116.68" in second.inner_text()
-        bars = second.locator(".bar").evaluate_all("els=>els.map(e=>e.getBoundingClientRect().width)")
+        assert "16.68%" in second.inner_text()
+        bars = second.locator(".thinBar span").evaluate_all(
+            "els=>els.map(e=>e.getBoundingClientRect().width)"
+        )
         assert abs(bars[0] / bars[1] - 6975107 / 8138585) < 0.001
-
-        launch = second.locator(".startTour")
+        launch = second.locator(".outputMode button").last
         click(launch)
-        p.keyboard.press("ArrowRight")
         p.keyboard.press("Escape")
         assert launch.evaluate("e=>e===document.activeElement")
-        assert second.locator(".pair select").first.input_value() == "2024-07-01"
         click(launch)
-        for i in range(5):
-            card = p.locator(".guideCard")
-            assert f"{i + 1} of 5" in card.inner_text()
-            p.wait_for_timeout(350)
-
+        card = p.locator(".miniGuide")
+        for i, heading in enumerate(["Real GDP", "Choose a period", "Compare"]):
+            assert heading in card.inner_text()
             if i == 1:
                 click(card.get_by_text("Previous", exact=True))
-                p.keyboard.press("ArrowRight")
-            click(card.get_by_text("Finish" if i == 4 else "Next", exact=True))
-        assert not p.locator(".guideCard").count()
-        click(launch)
-        click(p.locator(".guideCard").get_by_text("Skip", exact=True))
+                assert "Real GDP" in card.inner_text()
+                click(card.get_by_text("Next", exact=True))
+            click(card.get_by_text("Replay" if i == 2 else "Next", exact=True))
+        assert "Real GDP" in card.inner_text()
+        click(card.get_by_text("Close", exact=True))
+        assert not card.is_visible()
         click(second.get_by_text("Financial years", exact=True))
-        assert second.locator(".bar").count() == 2
+        assert second.locator(".thinBar").count() == 2
 
         click(second.get_by_text("Quarterly", exact=True))
         assert second.locator(".pair select").first.input_value() == "2024-07-01"
-        assert third.locator(".segments button").count() == 8
+        assert third.locator(".shares button").count() == 8
         third.locator("select").select_option(index=0)
-        assert third.locator(".segments button").count() == 8
+        assert third.locator(".shares button").count() == 8
 
         p.go_back()
         p.locator("[data-topic=wpi]").wait_for()

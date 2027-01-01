@@ -1,3 +1,12 @@
+import {
+  pairs,
+  successive,
+  ranked,
+  sharedMonths,
+  exactStart,
+  arc,
+} from "./explore";
+import { csv, nasQuarterly, nasJson } from "@/components/research/math";
 import { describe, expect, it } from "vitest";
 import {
   annualExample,
@@ -159,4 +168,46 @@ it("keeps all 44 monthly columns including Excel column AB", () => {
   for (const row of edition.series) {
     expect(row.values).toHaveLength(44);
   }
+});
+
+describe("Economic story controls", () => {
+  it("excludes the final start and reversed dates", () => {
+    const rows = fixture().history;
+    expect(pairs(rows)).toEqual(rows.slice(0, -1));
+    expect(successive(rows, rows.at(-2)!.period)).toEqual([rows.at(-1)]);
+  });
+  it("does not snap to another month across a gap", () => {
+    const s = fixture(),
+      end = s.history.pop()!;
+    s.history.pop();
+    expect(exactStart(s, end, 1)).toBeNull();
+  });
+  it("compares only shared months including a published zero", () => {
+    const s = fixture(),
+      c = fixture(),
+      r = s.history[0];
+    s.rates[r.period] = 0;
+    c.rates[r.period] = -1;
+    c.history = [r];
+    expect(sharedMonths(s, c)).toEqual([r]);
+  });
+  it("ranks declines below unchanged months and drops missing rates", () => {
+    const s = fixture();
+    const [a, b, c] = s.history.slice(0, 3);
+    s.history = [a, b, c];
+    s.rates = { [a.period]: -2, [b.period]: 0 };
+    expect(ranked(s, a.period.slice(0, 4))).toEqual([b, a]);
+  });
+  it("draws proportional arcs clockwise from twelve o’clock", () => {
+    expect(arc(0, 25)).toBe("M 100 24 A 76 76 0 0 1 176 100");
+    expect(arc(0, 55)).toContain(" 1 1 ");
+  });
+  it("keeps the GDP source address alongside the working representation", () => {
+    const row = { source: nasQuarterly },
+      result = csv([row]);
+    expect(result).toContain(nasJson);
+    expect(result).toContain(nasQuarterly);
+    expect(row.source).toBe(nasQuarterly);
+    expect(csv([{ source: "other" }])).not.toContain("originalSource");
+  });
 });
